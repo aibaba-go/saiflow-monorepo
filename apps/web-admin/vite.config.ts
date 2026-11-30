@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  publicDir: "../../packages/ui/public",
   server: {
     port: 5175,
     strictPort: true,
