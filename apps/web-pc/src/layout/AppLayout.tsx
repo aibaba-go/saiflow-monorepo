@@ -194,9 +194,7 @@ export function AppLayout() {
     <div className={`pc-shell${collapsed ? " pc-shell--collapsed" : ""}`}>
       <aside className="pc-sidebar">
         <div className="pc-sidebar__lockup">
-          <span className="pc-sidebar__mark">
-            <Icon name="file" />
-          </span>
+          <img className="pc-sidebar__mark" src={`${import.meta.env.BASE_URL}saiflow.svg`} alt="" width={34} height={34} />
           <span className="pc-sidebar__product">
             <strong>{t("app.title")}</strong>
             <small>{t("layout.productSubtitle")}</small>

@@ -46,6 +46,14 @@ const endsWith = (text: string) => new RegExp(`${text.replace(/[.*+?^${}()|[\]\\
 const field = (key: Parameters<typeof en>[0]) => screen.getByLabelText(en(key));
 
 describe("email login on web-pc (FR-SYS-090)", () => {
+  it("shows the SaiFlow mark beside the product name", async () => {
+    backend();
+    renderAt("/login");
+    const brand = (await screen.findByText("SaiFlow", { selector: ".pc-auth__brand-name" })).closest(".pc-auth__brand");
+    expect(brand?.querySelector("img")).toHaveAttribute("src", "/saiflow.svg");
+    expect(brand?.querySelector("img")).toHaveAttribute("alt", "");
+  });
+
   it("the login page offers LINE, password (default), code and forgot password", async () => {
     backend();
     renderAt("/login");

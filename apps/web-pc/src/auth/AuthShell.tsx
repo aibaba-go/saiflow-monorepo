@@ -25,7 +25,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
     <div className="pc-auth pc-auth--split">
       <aside className="pc-auth__hero" aria-hidden="true">
         <div className="pc-auth__brand">
-          <span className="pc-auth__mark">S</span>
+          <img className="pc-auth__mark" src={`${import.meta.env.BASE_URL}saiflow.svg`} alt="" width={36} height={36} />
           <span className="pc-auth__brand-name">SaiFlow</span>
         </div>
         <div className="pc-auth__pitch">

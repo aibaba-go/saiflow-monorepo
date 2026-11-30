@@ -42,6 +42,14 @@ async function openSwitcher() {
 }
 
 describe("branded shell (enterprise-ui-redesign, FR-SYS-135, FR-SYS-138)", () => {
+  it("shows the SaiFlow mark beside the product name without repeating the name", async () => {
+    signedIn({ "GET /api/v1/billing/usage": usageFor, "GET /api/v1/me/dashboard": dashboardFor });
+    renderAt("/upload");
+    const brand = (await screen.findByText(en("app.title"), { selector: "strong" })).closest(".pc-sidebar__lockup");
+    expect(brand?.querySelector("img")).toHaveAttribute("src", "/saiflow.svg");
+    expect(brand?.querySelector("img")).toHaveAttribute("alt", "");
+  });
+
   it("keeps the menu order, shows the page title and links AIbaba in a new window", async () => {
     signedIn({ "GET /api/v1/billing/usage": usageFor, "GET /api/v1/me/dashboard": dashboardFor });
     renderAt("/upload");
