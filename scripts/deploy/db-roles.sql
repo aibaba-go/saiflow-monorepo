@@ -21,6 +21,9 @@ $$;
 ALTER ROLE saiflow_v3_migrator LOGIN PASSWORD :'migrate_password';
 GRANT CONNECT, CREATE ON DATABASE saiflow TO saiflow_v3_migrator;
 
+-- Only the named accounts connect to the business database; sync writers (sync-db.sql) and
+-- any other account created later must not (result-sync-db D1).
+REVOKE CONNECT ON DATABASE saiflow FROM PUBLIC;
 GRANT CONNECT ON DATABASE saiflow TO saiflow_v3_app;
 REVOKE CREATE ON DATABASE saiflow FROM saiflow_v3_app;
 -- Before this change the app role created and owned the schema; hand everything over.

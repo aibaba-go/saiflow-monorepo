@@ -22,4 +22,7 @@ if (!window.matchMedia) {
 // over the 1 s default when every package's tests run at once (`pnpm -r test`).
 configure({ asyncUtilTimeout: 5000 });
 
+Range.prototype.getBoundingClientRect = () => new DOMRect();
+Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
+
 afterEach(() => cleanup());

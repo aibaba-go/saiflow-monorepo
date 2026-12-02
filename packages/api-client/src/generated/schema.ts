@@ -667,6 +667,471 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sync/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Events */
+        get: operations["adminSyncListEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/events/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Events */
+        post: operations["adminSyncDeleteEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/events/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Events */
+        post: operations["adminSyncRetryEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["adminSyncOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["adminSyncListRules"];
+        put?: never;
+        /** Create Rule */
+        post: operations["adminSyncCreateRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dry Run Rule */
+        post: operations["adminSyncDryRunRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Preset */
+        post: operations["adminSyncPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Rule */
+        post: operations["adminSyncPreviewRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/sql-example": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Sql Example */
+        post: operations["adminSyncSqlExample"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Rule */
+        post: operations["adminSyncValidateRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rule */
+        get: operations["adminSyncGetRule"];
+        /** Update Rule */
+        put: operations["adminSyncUpdateRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Backfill */
+        post: operations["adminSyncBackfillRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy Rule */
+        post: operations["adminSyncCopyRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Rule Status */
+        post: operations["adminSyncSetRuleStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rule Versions */
+        get: operations["adminSyncListRuleVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/settings/runtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Runtime */
+        get: operations["adminSyncGetRuntime"];
+        /** Put Runtime */
+        put: operations["adminSyncSaveRuntime"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Targets */
+        get: operations["adminSyncListTargets"];
+        put?: never;
+        /** Create Target */
+        post: operations["adminSyncCreateTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Target Defaults */
+        get: operations["adminSyncGetTargetDefaults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Target */
+        post: operations["adminSyncTestTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Target */
+        get: operations["adminSyncGetTarget"];
+        /** Update Target */
+        put: operations["adminSyncUpdateTarget"];
+        post?: never;
+        /** Delete Target */
+        delete: operations["adminSyncDeleteTarget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Target Status */
+        post: operations["adminSyncSetTargetStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/{id}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Target Tables */
+        get: operations["adminSyncListTargetTables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/{id}/tables/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Target Table */
+        get: operations["adminSyncGetTargetTable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/templates/{id}/ddl-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest Ddl */
+        get: operations["adminSyncSuggestDdl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/templates/{id}/sample-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sample Jobs */
+        get: operations["adminSyncListSampleJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/templates/{id}/sample-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sample Job */
+        get: operations["adminSyncGetSampleJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/templates/{id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sources */
+        get: operations["adminSyncGetSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/template-samples": {
         parameters: {
             query?: never;
@@ -3331,6 +3796,17 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** CellPreviewOut */
+        CellPreviewOut: {
+            /** Column */
+            column: string;
+            /** Error */
+            error: string | null;
+            /** Raw */
+            raw: unknown;
+            /** Value */
+            value: unknown;
+        };
         /** ChangeOut */
         ChangeOut: {
             /** After */
@@ -3361,6 +3837,23 @@ export interface components {
             current_password?: string | null;
             /** New Password */
             new_password?: string | null;
+        };
+        /** ColumnInfoOut */
+        ColumnInfoOut: {
+            /** Char Max */
+            char_max?: number | null;
+            /** Data Type */
+            data_type: string;
+            /** Has Default */
+            has_default: boolean;
+            /** Name */
+            name: string;
+            /** Nullable */
+            nullable: boolean;
+            /** Precision */
+            precision?: number | null;
+            /** Scale */
+            scale?: number | null;
         };
         /** ConfigError */
         ConfigError: {
@@ -3527,6 +4020,14 @@ export interface components {
              * @default 0
              */
             items: number;
+        };
+        /** DryRunOut */
+        DryRunOut: {
+            error: components["schemas"]["SyncErrorOut"] | null;
+            /** Ok */
+            ok: boolean;
+            /** Steps */
+            steps: components["schemas"]["SyncDryRunStepOut"][];
         };
         /**
          * EmailAuthCodeRequest
@@ -4737,6 +5238,61 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** RuntimeSettings */
+        RuntimeSettings: {
+            /**
+             * Backfill Max Days
+             * @default 31
+             */
+            backfill_max_days: number;
+            /**
+             * Backfill Max Jobs
+             * @default 10000
+             */
+            backfill_max_jobs: number;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Job Timeout Seconds
+             * @default 30
+             */
+            job_timeout_seconds: number;
+            /**
+             * Max Retries
+             * @default 8
+             */
+            max_retries: number;
+            /**
+             * Poll Seconds
+             * @default 5
+             */
+            poll_seconds: number;
+            /**
+             * Retry First Seconds
+             * @default 10
+             */
+            retry_first_seconds: number;
+            /**
+             * Retry Max Seconds
+             * @default 7200
+             */
+            retry_max_seconds: number;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
+             * Statement Timeout Seconds
+             * @default 10
+             */
+            statement_timeout_seconds: number;
+            /** Updated By Admin Id */
+            updated_by_admin_id?: number | null;
+        };
         /** SampleCandidate */
         SampleCandidate: {
             /** Content */
@@ -5010,6 +5566,772 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+        };
+        /** SyncBackfillIn */
+        SyncBackfillIn: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+        };
+        /** SyncBackfillOut */
+        SyncBackfillOut: {
+            /** Registered */
+            registered: number;
+        };
+        /** SyncCheckItemOut */
+        SyncCheckItemOut: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /** Fix */
+            fix?: string | null;
+            /** Ok */
+            ok: boolean;
+        };
+        /** SyncCheckOut */
+        SyncCheckOut: {
+            /** Current User */
+            current_user?: string | null;
+            /** Items */
+            items?: components["schemas"]["SyncCheckItemOut"][];
+            /** Ok */
+            ok: boolean;
+            /** Server Version */
+            server_version?: string | null;
+        };
+        /** SyncDeleteTargetOut */
+        SyncDeleteTargetOut: {
+            /** Id */
+            id: number;
+            /** Jobs */
+            jobs: number;
+            /** Name */
+            name: string;
+        };
+        /** SyncDetailTableOut */
+        SyncDetailTableOut: {
+            /** Columns */
+            columns: components["schemas"]["SyncFieldOut"][];
+            /** Group */
+            group: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+        };
+        /** SyncDryRunIn */
+        SyncDryRunIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Job Id */
+            job_id: string;
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncDryRunStepOut */
+        SyncDryRunStepOut: {
+            /** Deleted */
+            deleted: number;
+            /** Key */
+            key: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            } | null;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Sql */
+            sql: string | null;
+            /** Views */
+            views: components["schemas"]["SyncDryRunViewOut"][] | null;
+            /** Written */
+            written: number;
+        };
+        /** SyncDryRunViewOut */
+        SyncDryRunViewOut: {
+            /** Columns */
+            columns: components["schemas"]["SyncViewColumnOut"][];
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** SyncErrorOut */
+        SyncErrorOut: {
+            /** Column */
+            column?: string | null;
+            /** Message */
+            message: string;
+            /** Row No */
+            row_no?: number | null;
+            /** Sqlstate */
+            sqlstate?: string | null;
+            /** Step */
+            step: string;
+        };
+        /** SyncEventDeleteFilter */
+        SyncEventDeleteFilter: {
+            /**
+             * Before
+             * Format: date
+             */
+            before: string;
+            /** Rule Id */
+            rule_id?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SUCCEEDED" | "FAILED" | "FINISHED";
+            /** Target Id */
+            target_id?: number | null;
+        };
+        /** SyncEventDeleteIn */
+        SyncEventDeleteIn: {
+            filter?: components["schemas"]["SyncEventDeleteFilter"] | null;
+            /** Ids */
+            ids?: number[] | null;
+            /**
+             * Preview
+             * @default true
+             */
+            preview: boolean;
+        };
+        /** SyncEventDeleteOut */
+        SyncEventDeleteOut: {
+            /** Jobs */
+            jobs: number;
+            /** Purge Event Ids */
+            purge_event_ids: number[];
+            /** Records */
+            records: number;
+        };
+        /** SyncEventDeletePreviewOut */
+        SyncEventDeletePreviewOut: {
+            /** Jobs */
+            jobs: number;
+            /** Records */
+            records: number;
+            /** Targets */
+            targets: components["schemas"]["SyncDeleteTargetOut"][];
+        };
+        /** SyncEventOut */
+        SyncEventOut: {
+            /** Action */
+            action: ("WRITE" | "REVOKE" | "PURGE" | "NONE") | null;
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Job Id */
+            job_id: string;
+            last_error: components["schemas"]["SyncErrorOut"] | null;
+            /**
+             * Next Attempt At
+             * Format: date-time
+             */
+            next_attempt_at: string;
+            /** Note */
+            note: string | null;
+            /** Rule Id */
+            rule_id: number;
+            /** Rule Name */
+            rule_name: string;
+            /** Rule Version */
+            rule_version: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "RETRYING" | "SUCCEEDED" | "FAILED";
+            /** Step Rows */
+            step_rows: {
+                [key: string]: unknown;
+            } | null;
+            /** Target Id */
+            target_id: number;
+            /** Target Name */
+            target_name: string;
+            /** Tenant Id */
+            tenant_id: number;
+            /** Tenant Name */
+            tenant_name: string;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "CONFIRM" | "RESULT_DELETED" | "RETRY" | "BACKFILL" | "RECORD_DELETE";
+        };
+        /** SyncEventRetryIn */
+        SyncEventRetryIn: {
+            /** Ids */
+            ids: number[];
+        };
+        /** SyncEventRetryOut */
+        SyncEventRetryOut: {
+            /** Event Ids */
+            event_ids: number[];
+            /** Retried */
+            retried: number;
+        };
+        /** SyncEventsOut */
+        SyncEventsOut: {
+            /** Items */
+            items: components["schemas"]["SyncEventOut"][];
+            /** Total */
+            total: number;
+        };
+        /** SyncFieldOut */
+        SyncFieldOut: {
+            /** Group */
+            group: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Type */
+            type: string;
+        };
+        /** SyncIssueOut */
+        SyncIssueOut: {
+            /** Code */
+            code: string;
+            /** Column */
+            column: number | null;
+            /** Fix */
+            fix: string | null;
+            /** Line */
+            line: number | null;
+            /** Location */
+            location: string;
+            /** Message */
+            message: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning";
+        };
+        /** SyncLastCheckOut */
+        SyncLastCheckOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Current User */
+            current_user?: string | null;
+            /** Items */
+            items?: components["schemas"]["SyncCheckItemOut"][];
+            /** Ok */
+            ok: boolean;
+            /** Server Version */
+            server_version?: string | null;
+        };
+        /** SyncOverviewOut */
+        SyncOverviewOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Failed */
+            failed: number;
+            /** Targets */
+            targets: components["schemas"]["SyncOverviewTargetOut"][];
+            /** Total Records */
+            total_records: number;
+        };
+        /** SyncOverviewTargetOut */
+        SyncOverviewTargetOut: {
+            /** Id */
+            id: number;
+            last_check: components["schemas"]["SyncLastCheckOut"] | null;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ENABLED" | "DISABLED";
+        };
+        /** SyncPresetIn */
+        SyncPresetIn: {
+            /** Detail Table */
+            detail_table?: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "FIELDS" | "SQL";
+            /**
+             * Preset
+             * @enum {string}
+             */
+            preset: "HEADER" | "HEADER_LINES" | "LINES" | "BLANK";
+            /** Step Tables */
+            step_tables?: string[];
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncPresetOut */
+        SyncPresetOut: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+        };
+        /** SyncPreviewIn */
+        SyncPreviewIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Job Id */
+            job_id: string;
+            /** Step Key */
+            step_key: string;
+            table_columns: components["schemas"]["TableInfoOut"];
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncPreviewOut */
+        SyncPreviewOut: {
+            /** Steps */
+            steps: components["schemas"]["SyncPreviewStepOut"][];
+        };
+        /** SyncPreviewStepOut */
+        SyncPreviewStepOut: {
+            /** Key */
+            key: string;
+            /** Rows */
+            rows: components["schemas"]["CellPreviewOut"][][];
+        };
+        /** SyncRuleCopyIn */
+        SyncRuleCopyIn: {
+            /** Name */
+            name: string;
+            /** Target Id */
+            target_id?: number | null;
+        };
+        /** SyncRuleIn */
+        SyncRuleIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status?: ("ACTIVE" | "PAUSED") | null;
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+            /** Tenant Id */
+            tenant_id?: number | null;
+        };
+        /** SyncRuleOut */
+        SyncRuleOut: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Admin Id */
+            created_by_admin_id: number;
+            /** Description */
+            description: string;
+            /** Failed Count */
+            failed_count: number;
+            /** Id */
+            id: number;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ACTIVE" | "PAUSED" | "DISABLED";
+            /** Step Count */
+            step_count: number;
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+            /** Tenant Id */
+            tenant_id: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By Admin Id */
+            updated_by_admin_id: number;
+            /** Version */
+            version: number;
+        };
+        /** SyncRuleStatusIn */
+        SyncRuleStatusIn: {
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ACTIVE" | "PAUSED" | "DISABLED";
+        };
+        /** SyncRuleUpdateIn */
+        SyncRuleUpdateIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Status */
+            status?: ("ACTIVE" | "PAUSED") | null;
+            /** Target Id */
+            target_id?: number | null;
+            /** Template Id */
+            template_id: number;
+            /** Tenant Id */
+            tenant_id?: number | null;
+        };
+        /** SyncRuleVersionOut */
+        SyncRuleVersionOut: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Admin Id */
+            created_by_admin_id: number;
+            /** Version */
+            version: number;
+        };
+        /** SyncRuleVersionsOut */
+        SyncRuleVersionsOut: {
+            /** Items */
+            items: components["schemas"]["SyncRuleVersionOut"][];
+        };
+        /** SyncRulesOut */
+        SyncRulesOut: {
+            /** Items */
+            items: components["schemas"]["SyncRuleOut"][];
+        };
+        /** SyncSampleJobOut */
+        SyncSampleJobOut: {
+            /** File Name */
+            file_name: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Official At
+             * Format: date-time
+             */
+            official_at: string;
+            /** Template Version */
+            template_version: number;
+            /** Tenant Name */
+            tenant_name: string;
+        };
+        /** SyncSampleJobsOut */
+        SyncSampleJobsOut: {
+            /** Items */
+            items: components["schemas"]["SyncSampleJobOut"][];
+        };
+        /** SyncSampleOut */
+        SyncSampleOut: {
+            /** Sys */
+            sys: {
+                [key: string]: unknown;
+            };
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            };
+            /** Views */
+            views: components["schemas"]["SyncSampleViewOut"][];
+        };
+        /** SyncSampleViewOut */
+        SyncSampleViewOut: {
+            /** Columns */
+            columns: components["schemas"]["SyncViewColumnOut"][];
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: unknown[][];
+        };
+        /** SyncSourcesOut */
+        SyncSourcesOut: {
+            /** Fields */
+            fields: components["schemas"]["SyncFieldOut"][];
+            /** Sys */
+            sys: components["schemas"]["SyncSystemOut"][];
+            /** Tables */
+            tables: components["schemas"]["SyncDetailTableOut"][];
+            /** Views */
+            views: components["schemas"]["SyncViewOut"][];
+        };
+        /** SyncSqlExampleIn */
+        SyncSqlExampleIn: {
+            /** Detail Table */
+            detail_table?: string | null;
+            /** Table */
+            table: string;
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncSqlExampleOut */
+        SyncSqlExampleOut: {
+            /** Delete */
+            delete: string;
+            /** Write */
+            write: string;
+        };
+        /** SyncSqlSuggestionOut */
+        SyncSqlSuggestionOut: {
+            /** Sql */
+            sql: string;
+        };
+        /** SyncSystemOut */
+        SyncSystemOut: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Type */
+            type: string;
+        };
+        /** SyncTableSummaryOut */
+        SyncTableSummaryOut: {
+            /** Column Count */
+            column_count: number;
+            /** Name */
+            name: string;
+        };
+        /** SyncTablesOut */
+        SyncTablesOut: {
+            /** Items */
+            items: components["schemas"]["SyncTableSummaryOut"][];
+        };
+        /** SyncTargetDefaultsOut */
+        SyncTargetDefaultsOut: {
+            /** Database */
+            database: string;
+            /** Host */
+            host: string;
+            /** Port */
+            port: number;
+            /** Schema */
+            schema: string;
+            /**
+             * Ssl Mode
+             * @enum {string}
+             */
+            ssl_mode: "disable" | "require" | "verify-full";
+            /** Username */
+            username: string;
+        };
+        /** SyncTargetIn */
+        SyncTargetIn: {
+            /** Database */
+            database: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Host */
+            host: string;
+            /** Id */
+            id?: number | null;
+            /** Name */
+            name: string;
+            /** Password */
+            password?: string | null;
+            /**
+             * Port
+             * @default 5432
+             */
+            port: number;
+            /** Revision */
+            revision?: number | null;
+            /**
+             * Schema
+             * @default public
+             */
+            schema: string;
+            /**
+             * Ssl Mode
+             * @default disable
+             * @enum {string}
+             */
+            ssl_mode: "disable" | "require" | "verify-full";
+            /** Username */
+            username: string;
+        };
+        /** SyncTargetOut */
+        SyncTargetOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Admin Id */
+            created_by_admin_id: number;
+            /** Database */
+            database: string;
+            /** Description */
+            description: string;
+            /** Host */
+            host: string;
+            /** Id */
+            id: number;
+            last_check?: components["schemas"]["SyncLastCheckOut"] | null;
+            /** Name */
+            name: string;
+            /** Password Configured */
+            password_configured: boolean;
+            /** Port */
+            port: number;
+            /** Revision */
+            revision: number;
+            /** Rule Count */
+            rule_count: number;
+            /** Schema */
+            schema: string;
+            /**
+             * Ssl Mode
+             * @enum {string}
+             */
+            ssl_mode: "disable" | "require" | "verify-full";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ENABLED" | "DISABLED";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By Admin Id */
+            updated_by_admin_id: number;
+            /** Username */
+            username: string;
+        };
+        /** SyncTargetStatusIn */
+        SyncTargetStatusIn: {
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ENABLED" | "DISABLED";
+        };
+        /** SyncTargetsOut */
+        SyncTargetsOut: {
+            /** Items */
+            items: components["schemas"]["SyncTargetOut"][];
+        };
+        /** SyncValidateIn */
+        SyncValidateIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncViewColumnOut */
+        SyncViewColumnOut: {
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Type */
+            type: string;
+        };
+        /** SyncViewOut */
+        SyncViewOut: {
+            /** Columns */
+            columns: components["schemas"]["SyncViewColumnOut"][];
+            /** Name */
+            name: string;
+        };
+        /** TableInfoOut */
+        TableInfoOut: {
+            /** Columns */
+            columns: components["schemas"]["ColumnInfoOut"][];
+            /** Name */
+            name: string;
+            /** Uniques */
+            uniques?: string[][];
         };
         /** TableResult */
         TableResult: {
@@ -5326,6 +6648,13 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ValidationOut */
+        ValidationOut: {
+            /** Errors */
+            errors: components["schemas"]["SyncIssueOut"][];
+            /** Warnings */
+            warnings: components["schemas"]["SyncIssueOut"][];
         };
         /** VerificationIn */
         VerificationIn: {
@@ -6915,6 +8244,1042 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntSettingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListEvents: {
+        parameters: {
+            query?: {
+                ids?: number[] | null;
+                target_id?: number | null;
+                rule_id?: number | null;
+                status?: ("PENDING" | "RETRYING" | "SUCCEEDED" | "FAILED") | null;
+                job_id?: string | null;
+                tenant_id?: number | null;
+                created_from?: string | null;
+                created_to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncEventsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncDeleteEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncEventDeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncEventDeletePreviewOut"] | components["schemas"]["SyncEventDeleteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncRetryEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncEventRetryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncEventRetryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOverviewOut"];
+                };
+            };
+        };
+    };
+    adminSyncListRules: {
+        parameters: {
+            query?: {
+                target_id?: number | null;
+                template_id?: number | null;
+                status?: ("ACTIVE" | "PAUSED" | "DISABLED") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncCreateRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncDryRunRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncDryRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncPresetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPresetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncPreviewRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncSqlExample: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncSqlExampleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSqlExampleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncValidateRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncValidateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncUpdateRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRuleUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncBackfillRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncBackfillIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncBackfillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncCopyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRuleCopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncSetRuleStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRuleStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListRuleVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleVersionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetRuntime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeSettings"];
+                };
+            };
+        };
+    };
+    adminSyncSaveRuntime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuntimeSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListTargets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetsOut"];
+                };
+            };
+        };
+    };
+    adminSyncCreateTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetTargetDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetDefaultsOut"];
+                };
+            };
+        };
+    };
+    adminSyncTestTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncUpdateTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncDeleteTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncSetTargetStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTargetStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListTargetTables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTablesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetTargetTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableInfoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncSuggestDdl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSqlSuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListSampleJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSampleJobsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetSampleJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSampleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSourcesOut"];
                 };
             };
             /** @description Validation Error */

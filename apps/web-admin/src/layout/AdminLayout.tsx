@@ -24,6 +24,10 @@ export const MENU: { path: string; label: MessageKey }[] = [
   { path: "/templates", label: "nav.templates" },
   { path: "/reports", label: "nav.reports" },
   { path: "/data-sources", label: "nav.dataSources" },
+  { path: "/sync/targets", label: "nav.syncTargets" },
+  { path: "/sync/settings", label: "nav.syncSettings" },
+  { path: "/sync/rules", label: "nav.syncRules" },
+  { path: "/sync/events", label: "nav.syncEvents" },
 ];
 
 /** The company behind SaiFlow, linked from the sidebar footer (FR-SYS-135). */
@@ -47,6 +51,10 @@ const ICONS: Record<string, IconName> = {
   "/templates": "template",
   "/reports": "chart",
   "/data-sources": "template",
+  "/sync/targets": "template",
+  "/sync/settings": "settings",
+  "/sync/rules": "chart",
+  "/sync/events": "history",
 };
 
 function selected(pathname: string): string {
@@ -103,7 +111,8 @@ export function AdminLayout() {
   });
   const items = [
     { type: "group" as const, key: "g-ops", label: t("layout.navOperations"), children: MENU.filter((m) => OPERATIONS.has(m.path)).map(item) },
-    { type: "group" as const, key: "g-platform", label: t("layout.navPlatform"), children: MENU.filter((m) => !OPERATIONS.has(m.path)).map(item) },
+    { type: "group" as const, key: "g-platform", label: t("layout.navPlatform"), children: MENU.filter((m) => !OPERATIONS.has(m.path) && !m.path.startsWith("/sync/")).map(item) },
+    { type: "group" as const, key: "g-sync", label: t("nav.sync"), children: MENU.filter((m) => m.path.startsWith("/sync/")).map(item) },
   ];
   const title = pageTitle(location.pathname);
   const name = admin.data?.username ?? "";

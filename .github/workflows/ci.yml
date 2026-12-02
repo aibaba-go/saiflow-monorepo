@@ -124,6 +124,7 @@ jobs:
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
             echo "DB_PASSWORD=$(openssl rand -hex 16)"
             echo "DB_MIGRATE_PASSWORD=$(openssl rand -hex 16)"
+            echo "SYNC_DB_PASSWORD=$(openssl rand -hex 16)"
             echo "APP_HOST=app.localhost"
             echo "ADMIN_HOST=admin.localhost"
             echo "LINE_HOST=line.localhost"

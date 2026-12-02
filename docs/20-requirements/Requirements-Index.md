@@ -3,8 +3,8 @@ doc_id: REQ-INDEX
 title: "SaiFlow — 需求索引与可追溯性矩阵"
 type: index
 status: active
-version: 1.15.0
-updated: 2026-11-07
+version: 1.16.0
+updated: 2026-12-03
 owner: Product Engineering
 ---
 
@@ -97,9 +97,9 @@ owner: Product Engineering
 | FR-ENTRY-007 | 分类文件夹 | P0 | §4.4 | ENTRY-005 | AC-FR-ENTRY-007-01 | DM-ArchiveRecord | active |
 | FR-ENTRY-008 | 私有 GCS 归档 | P0 | §4.4/§5.3 | — | AC-FR-ENTRY-008-01 | Architecture | active |
 | FR-ENTRY-009 | 合并 PDF 账单包 | P1 | §3.1 | VERIFY-006 | AC-FR-ENTRY-009-01 | API-6 | active |
-| FR-ENTRY-010 | 本地 ERP 对接 | P1 | §4.4 | VERIFY-006 | AC-FR-ENTRY-010-01 | API-6 | planned |
-| FR-ENTRY-011 | 手动/自动 ERP 同步 | P1 | §4.4 | ENTRY-010 | AC-FR-ENTRY-011-01 | API-6 | planned |
-| FR-ENTRY-012 | 管理系统字段映射 | P1 | §4.4 | ENTRY-010 | AC-FR-ENTRY-012-01 | API-6 | planned |
+| FR-ENTRY-010 | 独立同步库与管理员配置 | 当前版本 | 负责人 2026-12-02 确认，`result-sync-db` | VERIFY-006 | [OpenSpec 契约](../../openspec/changes/result-sync-db/specs/result-sync/spec.md) | ADR-011、`result-sync-db/design.md` | active（已迁入 OpenSpec change，未归档） |
+| FR-ENTRY-011 | 正式结果自动同步、重试、补数与手动删除 | 当前版本 | 负责人 2026-12-02 确认，`result-sync-db` | ENTRY-010 | [OpenSpec 契约](../../openspec/changes/result-sync-db/specs/result-sync/spec.md) | `result-sync-db/design.md` | active（已迁入 OpenSpec change，未归档） |
+| FR-ENTRY-012 | 字段映射、类型化 SQL 视图与配置引导 | 当前版本 | 负责人 2026-12-02 确认，`result-sync-db` | ENTRY-010 | [OpenSpec 契约](../../openspec/changes/result-sync-db/specs/result-sync/spec.md) | `result-sync-db/design.md` | active（已迁入 OpenSpec change，未归档） |
 | FR-ENTRY-013 | JSON/CSV/Excel 导出 | P1 | §3.1 | ENTRY-002 | AC-FR-ENTRY-013-01 | API-5 | planned |
 | FR-ENTRY-014 | 云端文件夹归档 | P2 | §4.4 | ENTRY-005 | AC-FR-ENTRY-014-01 | API-6 | planned |
 | FR-ENTRY-015 | 已确认结果导出为 XLSX | P0 | EPIC-04（已迁移，`ocr-scan-flow`） | — | `openspec/specs/exports/spec.md` | `openspec/specs/exports/spec.md` | active |
@@ -284,6 +284,7 @@ owner: Product Engineering
 ## 版本历史
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.16.0 | 2026-12-03 | Product Engineering | FR-ENTRY-010/011/012 按负责人 2026-12-02 确认提前至当前版本，行为与 AC 迁入 `result-sync-db` change；未归档，授权归档后进入 `openspec/specs/result-sync/spec.md` |
 | 1.15.0 | 2026-11-07 | Product Engineering | `ui-restyle`：新增 FR-SYS-132…138（`openspec/specs/ui-style`，依据 STD-008、ADR-010）；FR-SYS-118 的颜色、字体、圆角与间距改按 STD-008 |
 | 1.14.0 | 2026-11-07 | Product Engineering | `web-pc-ocr`：新增 FR-SYS-127…131；FR-VERIFY-017 增加按模板与建立日期筛选；FR-MGMT-001、006 由 web-pc 单据库与详情覆盖 |
 | 1.13.0 | 2026-11-07 | Product Engineering | `review-flow`：FR-VERIFY-007、010～013 迁入 `openspec/specs/reviews` 与 `results`；新增 FR-VERIFY-019、FR-SYS-119…126 |

@@ -1,4 +1,5 @@
 import { reportsZh } from "./reports.zh";
+import { syncZh } from "./sync.zh";
 
 /** Chinese is the console's default language and the source of the keys (FR-SYS-062). */
 export const zh = {
@@ -550,6 +551,7 @@ export const zh = {
   "field.tenant_id": "请选择客户租户",
   "field.content": "模板内容必须是 JSON 对象",
   ...reportsZh,
+  ...syncZh,
 } as const;
 
 export type MessageKey = keyof typeof zh;

@@ -104,6 +104,34 @@ def test_password_cipher_is_bound_to_source_and_tenant(settings):
         decrypt_password(settings, first, tenant_id=11, source_id=9)
 
 
+def test_sync_cipher_bound_to_target_id(settings):
+    from app.services.data_source_security import (
+        decrypt_password,
+        decrypt_secret,
+        encrypt_secret,
+        sync_target_context,
+    )
+
+    settings = settings.model_copy(update={"data_source_key": SecretStr("a" * 64)})
+    cipher = encrypt_secret(settings, "pw", sync_target_context(1))
+    assert decrypt_secret(settings, cipher, sync_target_context(1)) == "pw"
+    with pytest.raises(AppError):
+        decrypt_secret(settings, cipher, sync_target_context(2))
+    with pytest.raises(AppError):
+        decrypt_password(settings, cipher, tenant_id=1, source_id=1)
+
+
+@pytest.mark.parametrize("cipher", ["", "not-base64", "YQ==", "a" * 64])
+def test_malformed_secret_fails_closed(settings, cipher):
+    from app.services.data_source_security import decrypt_secret
+
+    settings = settings.model_copy(update={"data_source_key": SecretStr("a" * 64)})
+    with pytest.raises(AppError) as exc:
+        decrypt_secret(settings, cipher, b"sync:target:1")
+    assert exc.value.status == 503
+    assert exc.value.details is None
+
+
 def test_missing_master_key_fails_closed(settings):
     from app.services.data_source_security import encrypt_password
 

@@ -1,4 +1,5 @@
 import { reportsEn } from "./reports.en";
+import { syncEn } from "./sync.en";
 import type { MessageKey } from "./zh";
 
 export const en: Record<MessageKey, string> = {
@@ -550,4 +551,5 @@ export const en: Record<MessageKey, string> = {
   "field.tenant_id": "Choose the customer tenant",
   "field.content": "The template must be a JSON object",
   ...reportsEn,
+  ...syncEn,
 };

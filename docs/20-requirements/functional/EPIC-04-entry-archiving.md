@@ -3,8 +3,8 @@ doc_id: EPIC-04
 title: "EPIC-04 — 多渠道录入与归档"
 type: epic
 status: active
-version: 1.4.0
-updated: 2026-11-07
+version: 1.5.0
+updated: 2026-12-03
 owner: Product Engineering
 priority: P0
 source: "PRD-001 §4.4"
@@ -18,7 +18,8 @@ related: [DM-Document, DM-ArchiveRecord, API-5, API-6]
 ## 1. Epic 摘要
 - **目标：** 将已核验的数据录入企业现有系统，并在**私有 Google Cloud Storage Bucket**中归档原始图像和结构化数据。
 - **范围内（V1.0 / P0）：** Excel 自动录入、GCS 归档（双重存储、自动命名、分类对象前缀）、合并 PDF 账单包。
-- **延后（P1/V2.0）：** ERP 录入和企业管理系统录入。
+- **当前版本追加（负责人 2026-12-02 确认）：** FR-ENTRY-010/011/012 已迁入 [result-sync-db OpenSpec 契约](../../../openspec/changes/result-sync-db/specs/result-sync/spec.md)，仅将正式模板结果同步至管理员配置的独立 PostgreSQL 库；变更未归档。
+- **延后（P1/V2.0）：** 直接调用 ERP 或企业管理系统的录入接口；下游消费独立同步库由其他服务负责。
 - **部署：** FastAPI 运行于 Cloud Run，并使用专用服务账号写入归档；见 ADR-001。
 - **主要参与者：** P-01 文员、P-02 财务人员、P-03 仓库管理员。
 - **关键实体：** `DM-Document`、`DM-ArchiveRecord`、`DM-ExportJob`。
@@ -36,9 +37,9 @@ related: [DM-Document, DM-ArchiveRecord, API-5, API-6]
 | FR-ENTRY-007 | 自动生成分类 GCS 对象前缀（按类型/日期/企业） | P0 | ADR-001 | FR-ENTRY-005 | AC-FR-ENTRY-007-01 |
 | FR-ENTRY-008 | 通过经授权的后端服务账号将归档存储于私有 GCS Bucket | P0 | ADR-001 | FR-ENTRY-005 | AC-FR-ENTRY-008-01 |
 | FR-ENTRY-009 | 将相关文档（PO + DN + Invoice）合并为一个账单 PDF | P1 | §3.1 | FR-VERIFY-006 | AC-FR-ENTRY-009-01 |
-| FR-ENTRY-010 | 对接本地 ERP 接口并同步映射字段 | P1（V2.0） | §4.4 | FR-VERIFY-006 | AC-FR-ENTRY-010-01 |
-| FR-ENTRY-011 | 支持手动与自动 ERP 同步模式 | P1（V2.0） | §4.4 | FR-ENTRY-010 | AC-FR-ENTRY-011-01 |
-| FR-ENTRY-012 | 将自定义字段映射到企业管理系统 | P1（V2.0） | §4.4 | FR-ENTRY-010 | AC-FR-ENTRY-012-01 |
+| FR-ENTRY-010 | **已迁入 OpenSpec change（未归档）** 独立同步库与管理员配置 | 当前版本 | 负责人 2026-12-02 确认 | FR-VERIFY-006 | [OpenSpec 契约](../../../openspec/changes/result-sync-db/specs/result-sync/spec.md) |
+| FR-ENTRY-011 | **已迁入 OpenSpec change（未归档）** 正式结果自动同步、重试、补数与手动删除 | 当前版本 | 负责人 2026-12-02 确认 | FR-ENTRY-010 | [OpenSpec 契约](../../../openspec/changes/result-sync-db/specs/result-sync/spec.md) |
+| FR-ENTRY-012 | **已迁入 OpenSpec change（未归档）** 字段映射、类型化 SQL 视图与配置引导 | 当前版本 | 负责人 2026-12-02 确认 | FR-ENTRY-010 | [OpenSpec 契约](../../../openspec/changes/result-sync-db/specs/result-sync/spec.md) |
 | FR-ENTRY-013 | 将数据导出为 JSON / CSV / Excel 以供下游集成 | P1（V2.0） | §3.1 | FR-ENTRY-002 | AC-FR-ENTRY-013-01 |
 | FR-ENTRY-014 | 归档至云端文件夹（双重存储、自动命名、分类） | P2（V3.0） | §4.4 | FR-ENTRY-005 | AC-FR-ENTRY-014-01 |
 | FR-ENTRY-015 | **已迁移至 `openspec/specs/exports/spec.md`（deprecated，`ocr-scan-flow`）** 在核验确认后的最终结果页提供结果查看与 Excel（XLSX）导出 | P0 | 界面调整 2026-10-17 | FR-VERIFY-016 | AC-FR-ENTRY-015-01 |
@@ -58,9 +59,8 @@ related: [DM-Document, DM-ArchiveRecord, API-5, API-6]
 - 浏览器不得获取 GCS 凭据；对象访问必须经 API 或限时 signed URL 调解。
 - 归档对象的保留与删除必须符合 PDPA 和 `NFR-SEC`。
 
-### 3.4 ERP 对接（FR-ENTRY-010..012，V2.0）
-- 可按 ERP 版本配置字段映射表；未映射字段会被忽略而非丢失。
-- 同步失败将排队重试；通知用户（异常提醒，V2.0）。
+### 3.4 正式结果同步（FR-ENTRY-010..012，当前版本）
+行为与 AC 已迁入 [result-sync-db OpenSpec 契约](../../../openspec/changes/result-sync-db/specs/result-sync/spec.md)，本节不再定义第二份规则。该 change 尚未归档；授权归档后正本落位 `openspec/specs/result-sync/spec.md`。直接 ERP 接口仍不在本次范围。
 
 ### 3.5 最终结果页导出（FR-ENTRY-015）
 - 最终结果页同时提供结构化结果只读查看与 Excel 导出。
@@ -113,6 +113,7 @@ Feature: EPIC-04 录入与归档
 ## 版本历史
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.5.0 | 2026-12-03 | Product Engineering | FR-ENTRY-010/011/012 按负责人 2026-12-02 确认提前至当前版本，行为与 AC 迁入 `result-sync-db` change；仅写独立同步库，不调用下游 ERP；未归档 |
 | 1.4.0 | 2026-11-07 | Product Engineering | FR-ENTRY-015：待复核的单据不能导出，复核通过（或无需复核）后才能导出（变更 `review-flow`，见 `openspec/specs/exports/spec.md`） |
 | 1.3.0 | 2026-11-06 | Product Engineering | FR-ENTRY-015 迁移至 `openspec/specs/`（变更 `ocr-scan-flow`），本文件中对应条目只作参考 |
 | 1.2.2 | 2026-10-18 | Product Engineering | FR-ENTRY-015：XLSX 样式按产品样例 sample-format.xlsx 细化（标题合并、字体、对齐、列宽、行高） |

@@ -9,7 +9,7 @@ script="$here/../deploy/remote-deploy.sh"
 setup() {
   work="$(mktemp -d)"
   printf 'POSTGRES_USER=u\nIMAGE_TAG=oldsha\nAPP_HOST=a\nDB_MIGRATE_PASSWORD=mig-secret-9\n' >"$work/.env"
-  cp "$here/../deploy/db-roles.sh" "$here/../deploy/db-roles.sql" "$here/../deploy/secrets-perms.sh" \
+  cp "$here/../deploy/db-roles.sh" "$here/../deploy/db-roles.sql" "$here/../deploy/sync-db.sql" "$here/../deploy/secrets-perms.sh" \
     "$here/../deploy/secrets-fix.sh" "$work/" 2>/dev/null || true
   # backup.sh has its own test; here a stand-in records the call (and can fail)
   # shellcheck disable=SC2016  # $FAKE_LOG and $FAKE_BACKUP_FAIL expand when the stand-in runs

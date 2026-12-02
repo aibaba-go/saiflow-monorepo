@@ -3,8 +3,8 @@ doc_id: AGENTS
 title: "SaiFlow monorepo — AI 代理入口"
 type: index
 status: active
-version: 3.2.0
-updated: 2026-11-02
+version: 3.3.0
+updated: 2026-12-03
 audience: [ai-agent, engineer, pm]
 ---
 
@@ -95,7 +95,7 @@ AI 开发、分析、转换、调试、测试过程中产生的所有临时文�
 4. **验收优先：** 编码前必须先读取对应的 `AC-*` 验收标准。
 5. **禁止范围蔓延：** 初始版本 V1.0 只包含 P0；不得提前实现 P1/P2/P3 功能。
 6. **同步更新文档：** 改变系统行为时，需求与 AC 只通过 change 的 delta spec 落地（归档后进入 `openspec/specs/`），不再直接改写 `docs/20-requirements`、`docs/40-acceptance` 中的 EPIC/AC（迁移规则见 `AI-WORKFLOW.md` §4）；数据模型、架构等变化同步更新 `docs/30-design/` 及版本历史。
-7. **运行环境与数据边界：** 全部服务与 PostgreSQL 以 Docker Compose 运行在 LightNode VPS（曼谷）；原件等对象存私有 GCS（签名 URL 下载）；表单数据与系统数据都存 PostgreSQL，识别结果（OCR 原始 JSON、结构化 JSON）用 jsonb；见 ADR-008（取代 ADR-001、ADR-007）；凭据只在服务器环境变量文件与 GitHub Secrets 中，仅服务端可访问 GCS、数据库、OCR 与大模型凭据，必须符合 PDPA 与 `NFR-SEC-*`。
+7. **运行环境与数据边界：** 全部服务与 PostgreSQL 以 Docker Compose 运行在 LightNode VPS（曼谷）；原件等对象存私有 GCS（签名 URL 下载）；表单数据与系统数据都存 PostgreSQL，识别结果（OCR 原始 JSON、结构化 JSON）用 jsonb；见 ADR-008（取代 ADR-001、ADR-007）；凭据只在服务器环境变量文件与 GitHub Secrets 中，仅服务端可访问 GCS、数据库、OCR 与大模型凭据，必须符合 PDPA 与 `NFR-SEC-*`。报表数据源与同步库连接口令例外：授权管理员可在界面填写，以 AES-GCM 密文存于 PostgreSQL，主密钥仍只在服务端环境变量中；不回显、不记录，见 [ADR-011](docs/30-design/adr/ADR-011-ui-managed-connection-credentials.md)。
 8. **临时文件隔离：** 所有临时产物必须置于 `./temp/`。
 9. **过程与成果分层：** 过程产物写 `openspec/changes/<change>/`，产品级成果写 `docs/`；同一内容只定义一次，其余链接。验证与部署证据只写 `openspec/changes/<change>/verification.md`，不写入 `docs/`。
 10. **勿手改生成物：** `.claude/commands/opsx/**` 与 `.claude/skills/openspec-*` 由 OpenSpec 生成，升级时会被覆盖；通过 `openspec update` 更新，不手工编辑。
@@ -113,6 +113,7 @@ AI 开发、分析、转换、调试、测试过程中产生的所有临时文�
 
 | Version | Date | Author | Change |
 |---------|------|--------|--------|
+| 3.3.0 | 2026-12-03 | Product Engineering | 规则 7 按 ADR-011 增加报表数据源与同步库口令的界面配置、服务端加密例外 |
 | 3.2.0 | 2026-11-02 | Product Engineering | §1 与规则 7 按 ADR-008 修订：VPS + Docker，表单数据存 PostgreSQL jsonb，对象保持私有 GCS |
 | 3.1.0 | 2026-10-30 | Product Engineering | §1 与规则 7 的存储描述按 ADR-007 修订：表单数据存 Firestore，系统数据存 Cloud SQL |
 | 3.0.0 | 2026-10-30 | Product Engineering | 按 ADR-006：取消 subagent 入口，OpenSpec 管需求、SuperPowers 管实现；读取顺序与规则 6 改为以 `openspec/specs/` 为行为需求正本；新增 legacy/ 只读规则与验证证据位置；标注 apps/、services/ 为待重建目标结构 |

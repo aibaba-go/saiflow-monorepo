@@ -82,4 +82,17 @@ for var in DATA_SOURCE_KEY DATA_SOURCE_ALLOWED_HOSTS REPORT_DB_PASSWORD; do
   check "env.example lists $var" grep -q "^$var=" "$deploy/env.example"
 done
 check "backend pins the reporting account" grep -q 'REPORT_DB_USER: saiflow_v3_reporter' <<<"$backend"
+# result-sync-db: the sync worker (FR-ENTRY-011); it decrypts the sync database passwords
+# with DATA_SOURCE_KEY and never receives the default writer's password
+sync="$(awk '/^  saiflow-be-sync:/{p=1;next} /^  [a-z]/{p=0} p' "$deploy/compose.yaml")"
+check "sync worker service exists" test -n "$sync"
+check "sync worker runs the loop" grep -qF 'command: ["python", "-m", "app.cli", "sync-worker-loop"]' <<<"$sync"
+check "sync worker runs as the app role" grep -q 'DB_USER: saiflow_v3_app' <<<"$sync"
+check "sync worker publishes no ports" bash -c "! grep -v '^ *#' <<<\"\$1\" | grep -q 'ports:'" _ "$sync"
+for var in DATA_SOURCE_KEY DATA_SOURCE_ALLOWED_HOSTS; do
+  check "sync worker receives $var" grep -q "$var: \${$var:-" <<<"$sync"
+done
+check "sync worker never receives SYNC_DB_PASSWORD" bash -c "! grep -q SYNC_DB_PASSWORD <<<\"\$1\"" _ "$sync"
+check "no service receives SYNC_DB_PASSWORD" bash -c "! grep -q SYNC_DB_PASSWORD '$deploy/compose.yaml'"
+check "env.example lists SYNC_DB_PASSWORD" grep -q '^SYNC_DB_PASSWORD=' "$deploy/env.example"
 finish

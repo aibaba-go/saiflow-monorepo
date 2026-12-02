@@ -17,4 +17,29 @@ check "restore verifies the migration version" grep -q 'restore-check OK' "$work
 : >"$FAKE_LOG"
 bash "$here/../deploy/restore-check.sh" "$work/missing.dump" >/dev/null 2>&1; code=$?
 check "missing dump fails before starting any container" test "$code" -ne 0 -a ! -s "$FAKE_LOG"
+
+# AC-FR-PLAT-006-05: the business dump and every sync database dump are restored
+for db in saiflow saiflow_sync saiflow_sync_b; do
+  printf 'PGDMP-fake-dump' >"$work/$db-20261203T010000Z.dump"
+done
+all=("$work/saiflow-20261203T010000Z.dump" "$work/saiflow_sync-20261203T010000Z.dump" "$work/saiflow_sync_b-20261203T010000Z.dump")
+: >"$FAKE_LOG"
+bash "$here/../deploy/restore-check.sh" "${all[@]}" >"$work/output.log" 2>&1; code=$?
+check "three dumps restore successfully" test "$code" -eq 0
+check "three restores" test "$(grep -c 'pg_restore' "$FAKE_LOG")" -eq 3
+check "business dump checks the migration version" test "$(grep -c 'restore-check OK' "$work/output.log")" -eq 3
+check "sync dumps restored without their writer accounts' grants" \
+  bash -c "grep 'pg_restore' '$FAKE_LOG' | grep 'r_saiflow_sync_b' | grep -q -- '--no-acl'"
+check "business dump keeps its grants" bash -c "grep 'pg_restore' '$FAKE_LOG' | grep 'r_saiflow ' | grep -vq -- '--no-acl'"
+: >"$FAKE_LOG"
+FAKE_RESTORE_FAIL_DB=r_saiflow_sync_b bash "$here/../deploy/restore-check.sh" "${all[@]}" >"$work/output.log" 2>&1; code=$?
+check "one failing restore fails the drill" test "$code" -ne 0
+check "failing dump is named" grep -q 'saiflow_sync_b-20261203T010000Z.dump' <<<"$(grep FAILED "$work/output.log")"
+check "the other dumps are still checked" test "$(grep -c 'pg_restore' "$FAKE_LOG")" -eq 3
+printf 'PGDMP-fake-dump' >"$work/invoice_export-20261203T010000Z.dump"
+: >"$FAKE_LOG"
+bash "$here/../deploy/restore-check.sh" "$work/invoice_export-20261203T010000Z.dump" >"$work/output.log" 2>&1; code=$?
+check "custom sync database restores successfully" test "$code" -eq 0
+check "custom sync database skips ACLs" bash -c "grep pg_restore '$FAKE_LOG' | grep -q -- '--no-acl'"
+check "custom sync database does not check business schema" bash -c "! grep -q alembic_version '$FAKE_LOG'"
 finish

@@ -3,8 +3,8 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.12.0
-updated: 2026-11-17
+version: 1.13.0
+updated: 2026-12-03
 owner: Product Engineering
 related: [ADR-008, FR-PLAT-005, FR-PLAT-006]
 doc_source: manual
@@ -231,6 +231,55 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 cd /opt/saiflow && echo "DB_MIGRATE_PASSWORD=$(openssl rand -hex 24)" >> .env
 ```
 
+### 3.2 同步库与专用账号（FR-ENTRY-010/011/012）
+
+默认同步库为 `saiflow_sync`，写入账号为 `saiflow_sync_writer`。部署前由环境维护者生成独立口令，将 `SYNC_DB_PASSWORD` 设置在对应 TEST / Production 环境的 GitHub Secrets 与服务器 `/opt/saiflow/.env` 中；工作流不会自行覆盖服务器口令。此变量只供 `db-roles.sh` 建立账号，不注入应用容器。未设置时部署跳过默认同步库；需要使用数据同步时必须先配置它。
+
+部署后，平台管理员在“数据同步 › 同步库”中点击“使用默认同步库”，填写同一口令，测试连接并保存。应用以 `DATA_SOURCE_KEY` 加密保存连接口令；密钥不得随意更换。之后选择模板、目标表及预设，完成字段映射或 SQL 配置、试运行后启用规则。没有启用的同步库时确认流程仍正常运行。
+
+**增加同服务中的同步库：** 以服务器数据库管理员执行以下命令，替换示例库名、账号名；使用小写字母、数字与下划线命名，且不要复用其他同步库的账号。口令从交互输入经环境传入，不放进命令参数或 shell 历史。
+
+```bash
+cd /opt/saiflow
+read -r -s -p '同步库口令: ' SYNC_DB_PASSWORD
+export SYNC_DB_PASSWORD
+docker compose exec -T -e SYNC_DB_PASSWORD postgres sh -c \
+  'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d saiflow -v sync_db=invoice_export -v sync_user=invoice_export_writer' < sync-db.sql
+unset SYNC_DB_PASSWORD
+```
+
+也可在具备 `psql` 的服务器管理环境中，以同样的 `SYNC_DB_PASSWORD` 环境变量运行 `psql -v sync_db=invoice_export -v sync_user=invoice_export_writer -f sync-db.sql`，明确指定超级账号与管理库。账号只允许连接自己的库，允许 TEMP 与表的 DML，不允许 CREATE；业务库和其他同步库均禁止 PUBLIC 连接。
+
+**目标表：** 由 DBA 以 `POSTGRES_USER` 在对应库执行建表 SQL。界面“生成建表 SQL 建议”仅生成文本，不执行 SQL。默认放在 `public`；模板脚本会授权现有表及以后由该 DBA 账号创建的表。其他 schema 需额外授权，例如（在目标库执行，替换实际账号名）：
+
+```sql
+CREATE SCHEMA export_data;
+REVOKE CREATE ON SCHEMA export_data FROM PUBLIC;
+GRANT USAGE ON SCHEMA export_data TO invoice_export_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA export_data TO invoice_export_writer;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA export_data TO invoice_export_writer;
+ALTER DEFAULT PRIVILEGES FOR ROLE saiflow_admin IN SCHEMA export_data
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO invoice_export_writer;
+ALTER DEFAULT PRIVILEGES FOR ROLE saiflow_admin IN SCHEMA export_data
+  GRANT USAGE, SELECT ON SEQUENCES TO invoice_export_writer;
+```
+
+**下游只读账号：** 由 DBA 单独创建 LOGIN 账号并安全设置口令，再授予目标库 CONNECT、schema USAGE 和表 SELECT；不要复用同步写入账号。示例（在 `invoice_export` 中执行）：
+
+```sql
+CREATE ROLE invoice_export_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+  NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 3;
+GRANT CONNECT ON DATABASE invoice_export TO invoice_export_reader;
+GRANT USAGE ON SCHEMA public TO invoice_export_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO invoice_export_reader;
+ALTER DEFAULT PRIVILEGES FOR ROLE saiflow_admin IN SCHEMA public
+  GRANT SELECT ON TABLES TO invoice_export_reader;
+ALTER ROLE invoice_export_reader SET default_transaction_read_only = on;
+ALTER ROLE invoice_export_reader SET statement_timeout = '10s';
+```
+
+`saiflow_admin` 应替换成实际 `POSTGRES_USER`。各库共享 PostgreSQL 实例的 CPU、内存与磁盘；下游必须限制连接数和查询耗时。同步库不发布端口。其他服务器的同步库须先加入 `DATA_SOURCE_ALLOWED_HOSTS`，使用 SSL，且由该服务器所有者备份。
+
 ## 4. 回滚
 
 - **推荐：** 用 `git revert` 提交一个撤销问题改动的新提交，等 CI 通过后再运行 `Deploy`（工作流总是部署所选分支的最新提交）。
@@ -244,16 +293,16 @@ cd /opt/saiflow && echo "DB_MIGRATE_PASSWORD=$(openssl rand -hex 24)" >> .env
 
 ## 5. 备份与恢复
 
-- **自动：** 每天 03:00（曼谷时间）运行；本地 `/opt/saiflow/backups/` 保留 7 天，同时复制到备份桶（30 天）。查看结果：`journalctl -u saiflow-backup.service`。
+- **自动：** 每天 03:00（曼谷时间）导出实例中的业务库和全部同步库（排除 `postgres` 与模板库），每库一份 `<库名>-<UTC>.dump`；本地 `/opt/saiflow/backups/` 保留 7 天，同时复制到备份桶（30 天）。单库导出失败仍继续其他库，整个运行以失败结束并列出失败库。查看结果：`journalctl -u saiflow-backup.service`。
 - **手动运行：** `sudo systemctl start saiflow-backup.service`。
-- **恢复演练：** `bash /opt/saiflow/restore-check.sh /opt/saiflow/backups/<文件>.dump`（恢复到一个临时数据库并检查 schema，不影响正在运行的数据库）。
+- **恢复演练：** `bash /opt/saiflow/restore-check.sh /opt/saiflow/backups/<文件>.dump`，也可一次传入同一批次的多份 dump。恢复到隔离容器中的临时数据库；业务库检查迁移版本，同步库检查完整恢复成功，不影响正在运行的数据库。同步库演练跳过原账号 ACL，真实恢复时应保留 ACL 并先创建相应账号。
 - **真正恢复（数据丢失时）：** 以 `deploy` 在 `/opt/saiflow` 中执行：
 
   ```bash
-  docker compose stop saiflow-be-api saiflow-be-reminders
+  docker compose stop saiflow-be-api saiflow-be-ocr saiflow-be-reminders saiflow-be-sync
   # 用户名在容器内展开（单引号），文件从宿主机经标准输入传入
   docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d saiflow --clean --if-exists --exit-on-error' < backups/<文件>.dump
-  docker compose start saiflow-be-api saiflow-be-reminders
+  docker compose start saiflow-be-api saiflow-be-ocr saiflow-be-reminders saiflow-be-sync
   curl -s https://saiflow-app.aibaba.asia/api/v1/health
   ```
 
@@ -289,6 +338,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.13.0 | 2026-12-03 | Product Engineering | `result-sync-db`：同步库账号模板、配置步骤、下游只读授权、全库备份与多库恢复演练 |
 | 1.12.0 | 2026-11-17 | Product Engineering | `promote-new-production`：测试域名由 `test-saiflow-*` 改为 `dev-saiflow-*`（旧机 `.env`、Caddy 路由与 GitHub test Environment 变量同步），生产域名与转发桥不变 |
 | 1.11.0 | 2026-11-17 | Product Engineering | `promote-new-production`：生产/测试目标、Environment 凭据、目标隔离镜像标签、独立测试卷及共用桶限制、DNS 过渡转发说明；测试域名统一使用 `test-saiflow-*` 命名 |
 | 1.10.0 | 2026-11-15 | Product Engineering | `docai-backup-engine`：§2.8 以 Document AI OCR 的四个变量取代 `GOOGLE_VISION_API_KEY`，补充 `asia-southeast1` 处理器与服务账号角色的一次性配置；§4 0020 的回退 |

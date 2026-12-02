@@ -4,11 +4,22 @@
 echo "docker $*" >>"${FAKE_LOG:?}"
 args="$*"
 case "$args" in
+  *"SELECT datname FROM pg_database"*)
+    for db in ${FAKE_DATABASES:-saiflow}; do printf '%s\n' "$db"; done
+    ;;
   *pg_dump*)
     [ "${FAKE_DUMP_FAIL:-0}" = "1" ] && { echo "pg_dump: connection refused" >&2; exit 1; }
+    if [ -n "${FAKE_DUMP_FAIL_DB:-}" ] && [[ "$args" == *"-Fc $FAKE_DUMP_FAIL_DB" ]]; then
+      echo "pg_dump: database $FAKE_DUMP_FAIL_DB failed" >&2; exit 1
+    fi
     printf 'PGDMP-fake-dump'
     ;;
   *pg_restore*)
+    if [ -n "${FAKE_RESTORE_FAIL_DB:-}" ] && [[ "$args" == *"-d $FAKE_RESTORE_FAIL_DB "* ]]; then
+      cat >/dev/null
+      echo "pg_restore: error" >&2
+      exit 1
+    fi
     if [ "${FAKE_RESTORE_NEEDS_REPORTER:-0}" = "1" ] && ! grep -q 'CREATE ROLE saiflow_v3_reporter' "$FAKE_LOG"; then
       echo 'pg_restore: role saiflow_v3_reporter does not exist' >&2
       exit 1

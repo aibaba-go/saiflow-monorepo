@@ -207,17 +207,27 @@ def _context(tenant_id: int, source_id: int) -> bytes:
     return f"tenant:{tenant_id}/source:{source_id}".encode()
 
 
-def encrypt_password(settings: Settings, password: str, *, tenant_id: int, source_id: int) -> str:
+def sync_target_context(target_id: int) -> bytes:
+    return f"sync:target:{target_id}".encode()
+
+
+def encrypt_secret(settings: Settings, plain: str, context: bytes) -> str:
     nonce = os.urandom(12)
-    cipher = _cipher(settings).encrypt(nonce, password.encode(), _context(tenant_id, source_id))
+    cipher = _cipher(settings).encrypt(nonce, plain.encode(), context)
     return base64.b64encode(nonce + cipher).decode("ascii")
 
 
-def decrypt_password(settings: Settings, cipher: str, *, tenant_id: int, source_id: int) -> str:
+def decrypt_secret(settings: Settings, cipher: str, context: bytes) -> str:
     try:
         raw = base64.b64decode(cipher, validate=True)
-        return (
-            _cipher(settings).decrypt(raw[:12], raw[12:], _context(tenant_id, source_id)).decode()
-        )
+        return _cipher(settings).decrypt(raw[:12], raw[12:], context).decode()
     except (ValueError, InvalidTag, UnicodeDecodeError):
         raise AppError(503, "data_source_unavailable", "error.data_source_unavailable") from None
+
+
+def encrypt_password(settings: Settings, password: str, *, tenant_id: int, source_id: int) -> str:
+    return encrypt_secret(settings, password, _context(tenant_id, source_id))
+
+
+def decrypt_password(settings: Settings, cipher: str, *, tenant_id: int, source_id: int) -> str:
+    return decrypt_secret(settings, cipher, _context(tenant_id, source_id))

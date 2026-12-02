@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Restore drill (AC-FR-PLAT-006-04): restore a dump into a throwaway PostgreSQL and
-# confirm schema saiflow_v3 and its migration version row exist.
-#   restore-check.sh <dump_file>
+# Restore drill (AC-FR-PLAT-006-04/05): restore the supplied dumps into a throwaway PostgreSQL.
+# The business dump checks saiflow_v3.alembic_version; sync dumps check that pg_restore succeeds
+# without ACLs (the drill need not have their writer accounts). No live database is touched.
+#   restore-check.sh <dump_file> [<dump_file> ...]
 set -euo pipefail
 
-dump="${1:?usage: restore-check.sh <dump_file>}"
-[ -s "$dump" ] || { echo "restore-check: $dump is missing or empty" >&2; exit 1; }
+[ "$#" -gt 0 ] || { echo "usage: restore-check.sh <dump_file> [<dump_file> ...]" >&2; exit 1; }
+for dump in "$@"; do
+  [ -s "$dump" ] || { echo "restore-check: $dump is missing or empty" >&2; exit 1; }
+done
 
 name="saiflow-restore-check-$$"
 password="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
@@ -20,17 +23,41 @@ for _ in $(seq 60); do
   sleep 1
 done
 docker exec "$name" psql -U postgres -d restore -qc "CREATE ROLE saiflow_v3_app" >/dev/null
-# grants and default privileges in the dump name the migration account too
+# grants and default privileges in the business dump name these accounts too
 docker exec "$name" psql -U postgres -d restore -qc "CREATE ROLE saiflow_v3_migrator" >/dev/null
 docker exec "$name" psql -U postgres -d restore -qc "CREATE ROLE saiflow_v3_reporter" >/dev/null
-docker exec -i "$name" pg_restore -U postgres -d restore --no-owner --exit-on-error <"$dump"
 
-result="$(docker exec "$name" psql -U postgres -d restore -tAc \
-  "select count(*) from information_schema.tables where table_schema='saiflow_v3' and table_name='alembic_version'")"
-rows="$(docker exec "$name" psql -U postgres -d restore -tAc "select count(*) from saiflow_v3.alembic_version" 2>/dev/null || echo 0)"
-if [ "$result" = "1" ] && [ "$rows" -ge 1 ]; then
-  echo "restore-check OK: saiflow_v3.alembic_version present ($rows row)"
-  exit 0
-fi
-echo "restore-check FAILED: saiflow_v3.alembic_version missing or empty" >&2
-exit 1
+status=0
+for dump in "$@"; do
+  base="$(basename "$dump" .dump)"
+  db="${base%-*}"
+  [[ "$base" == *-20[0-9]*T*Z ]] || db=saiflow
+  business=false
+  [ "$db" != saiflow ] || business=true
+  if ! [[ "$db" =~ ^[a-z_][a-z0-9_]*$ ]]; then
+    echo "restore-check FAILED: $dump has an unsupported database name" >&2
+    status=1; continue
+  fi
+  restore_db="r_$db"
+  docker exec "$name" psql -U postgres -d restore -qc "DROP DATABASE IF EXISTS $restore_db" >/dev/null
+  docker exec "$name" psql -U postgres -d restore -qc "CREATE DATABASE $restore_db" >/dev/null
+  args=(--no-owner --exit-on-error)
+  $business || args+=(--no-acl)
+  if ! docker exec -i "$name" pg_restore -U postgres -d "$restore_db" "${args[@]}" <"$dump"; then
+    echo "restore-check FAILED: $dump (pg_restore failed)" >&2
+    status=1; continue
+  fi
+  if $business; then
+    result="$(docker exec "$name" psql -U postgres -d "$restore_db" -tAc \
+      "select count(*) from information_schema.tables where table_schema='saiflow_v3' and table_name='alembic_version'")"
+    rows="$(docker exec "$name" psql -U postgres -d "$restore_db" -tAc "select count(*) from saiflow_v3.alembic_version" 2>/dev/null || echo 0)"
+    if [ "$result" != "1" ] || [ "$rows" -lt 1 ]; then
+      echo "restore-check FAILED: $dump (saiflow_v3.alembic_version missing or empty)" >&2
+      status=1; continue
+    fi
+    echo "restore-check OK: $dump — saiflow_v3.alembic_version present ($rows row)"
+  else
+    echo "restore-check OK: $dump — sync dump restored"
+  fi
+done
+exit "$status"

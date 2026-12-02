@@ -43,6 +43,54 @@ async def test_upgrade_creates_version_table_in_schema(db_settings):
     assert {r["table_schema"] for r in rows} == {"saiflow_v3"}
 
 
+async def test_sync_migration_roundtrip(db_settings, db_engine):
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    from sqlalchemy import text
+
+    from tests.db_target_guard import check_settings
+
+    check_settings(db_settings)
+    config = Config(str(API_DIR / "alembic.ini"))
+    config.set_main_option("path_separator", "os")
+    scripts = ScriptDirectory.from_config(config)
+    assert scripts.get_current_head() == "0026"
+    env = {
+        **os.environ,
+        "DB_HOST": db_settings.db_host,
+        "DB_PORT": str(db_settings.db_port),
+        "DB_NAME": db_settings.db_name,
+        "DB_USER": db_settings.db_user,
+        "DB_PASSWORD": db_settings.db_password.get_secret_value(),
+    }
+    async with db_engine.begin() as conn:
+        await conn.execute(
+            text("INSERT INTO system_settings (key, value) VALUES ('sync.runtime', '{}')")
+        )
+    for command in (("downgrade", "0025"), ("upgrade", "head")):
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", *command],
+            cwd=API_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        async with db_engine.connect() as conn:
+            assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == (
+                "0025" if command[0] == "downgrade" else "0026"
+            )
+            assert await conn.scalar(text("SELECT to_regclass('saiflow_v3.sync_events')")) == (
+                None if command[0] == "downgrade" else "sync_events"
+            )
+            assert (
+                await conn.scalar(
+                    text("SELECT count(*) FROM system_settings WHERE key = 'sync.runtime'")
+                )
+                == 0
+            )
+
+
 async def test_card_refs_backfill_uses_each_current_config_and_safe_downgrade(
     api, line, db, db_engine
 ):

@@ -3,8 +3,8 @@ doc_id: DES-003
 title: "SaiFlow — API 规范"
 type: api
 status: active
-version: 2.4.0
-updated: 2026-11-13
+version: 2.5.0
+updated: 2026-12-03
 owner: Product Engineering
 source: "services/api（FastAPI 导出的 OpenAPI）"
 related: [STD-004, FR-PLAT-004]
@@ -18,13 +18,44 @@ doc_source: generated
 - **重新生成：** 在仓库根执行 `pnpm generate:api-client`：先由 `services/api` 导出 `docs/30-design/openapi.json`，再生成前端接口客户端 `packages/api-client/src/generated/schema.ts`。
 - **一致性：** CI 的 `contract` 任务重新生成两者，与仓库中的版本不一致时失败（FR-PLAT-004）。
 - **运行时：** 后端在 `GET /api/v1/openapi.json` 提供同一份描述；接口前缀为 `/api/v1`。
-- **修改接口：** 改 `services/api/app/routers/` 与 `app/schemas/` 中的代码，再重新生成；不要改本页或 `openapi.json`。
+- **修改接口：** 改 `services/api/app/routers/` 与 `app/schemas/` 中的代码，再重新生成；本页只维护导航说明，不定义接口契约，不手改 `openapi.json`。
 - **旧契约：** v1 的接口描述与本页旧内容见 git tag `legacy-v1`。
+
+## 数据同步管理接口导航（FR-ENTRY-010/011）
+
+以下路径均以 `/api/v1/admin/sync` 为前缀，只接受平台管理员会话；写操作要求 `X-Requested-With: SaiFlow`。完整参数与返回类型见生成的 OpenAPI。
+
+| 分组 | 路径与方法 |
+|------|------------|
+| 同步库 | `GET/POST /targets`、`GET /targets/defaults`、`POST /targets/test`、`GET/PUT/DELETE /targets/{id}`、`POST /targets/{id}/status` |
+| 运行设置 | `GET/PUT /settings/runtime` |
+| 目标表元数据 | `GET /targets/{id}/tables`、`GET /targets/{id}/tables/{name}` |
+| 模板来源与样例 | `GET /templates/{id}/sources`、`GET /templates/{id}/sample-jobs`、`GET /templates/{id}/sample-jobs/{job_id}`、`GET /templates/{id}/ddl-suggestion` |
+| 规则与版本 | `GET/POST /rules`、`GET/PUT /rules/{id}`、`POST /rules/{id}/copy`、`POST /rules/{id}/status`、`GET /rules/{id}/versions` |
+| 草稿辅助 | `POST /rules/presets`、`POST /rules/sql-example`、`POST /rules/validate`、`POST /rules/preview`、`POST /rules/dry-run` |
+| 同步记录 | `GET /events`、`POST /events/retry`、`POST /events/delete` |
+| 补数与概览 | `POST /rules/{id}/backfill`、`GET /overview` |
+
+删除预览返回整个“任务 + 规则”的记录数、任务数和同步库；执行返回 202 与 PURGE 事件 ID，目标数据删除成功后才移除同步记录，不删除 SaiFlow 任务或结果。补数的日期按 Asia/Bangkok 计算，含起止两天。试运行实际执行后回滚，不登记同步事件。口令不出现在返回值中。
+
+| 状态 / 错误码 | 含义 |
+|----------------|------|
+| 401 | 缺少有效平台管理员会话，普通成员会话也不授权 |
+| 403 | 写请求缺少 CSRF 请求头 |
+| 409 `sync_revision_conflict` | 修订已变化，应刷新后重新编辑 |
+| 409 `sync_target_in_use` | 同步库被规则引用，详情列出规则名 |
+| 409 `sync_target_disabled` / `sync_no_target` | 目标已停用，或新建规则时没有启用的同步库 |
+| 409 `sync_events_busy` | 同一任务与规则仍有待处理或重试中的记录，整个删除请求不执行 |
+| 422 `sync_target_check_failed` | 连接或最小权限检查未通过，详情含逐项结果及修复建议 |
+| 422 `sync_rule_invalid` | 草稿校验失败，详情含位置、错误与警告 |
+| 422 `sync_backfill_too_large` | 超过运行设置中的补数最大天数或任务数 |
+| 422 `sync_runtime_invalid` | 运行设置无效，包括语句超时大于任务超时 |
 
 ## 版本历史
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.5.0 | 2026-12-03 | Product Engineering | `result-sync-db`：新增平台管理员同步库、运行设置、规则、样例、回滚试运行、记录删除/重试、补数与概览契约；本页仅提供接口导航 |
 | 2.4.0 | 2026-11-13 | Product Engineering | `customer-email-login`：`openapi.json` 新增邮箱验证码发送（`POST /api/v1/auth/email-code`，用途 `login` / `reset`）、邮箱密码登录（`POST /api/v1/auth/password`）、邮箱验证码登录（`POST /api/v1/auth/email-login`）与重置密码（`POST /api/v1/auth/password-reset`）；注册（`POST /api/v1/me/registration`）增加必填 `password` |
 | 2.3.0 | 2026-11-12 | Product Engineering | `admin-impersonate-user`：`openapi.json` 新增管理端签发代登录链接（`POST /api/v1/admin/users/{user_id}/impersonation` → `{url, expires_in}`）与 web-pc 兑换（`POST /api/v1/auth/impersonation`）；`MeResponse` 增加 `impersonated` |
 | 2.2.0 | 2026-11-11 | Product Engineering | `template-report-management`：`openapi.json` 新增客户报表（`/api/v1/reports`：目录、草稿、预览、发布/撤回、查询 `/data`、CSV `/csv`）、LINE 用 60 秒 CSV 下载票据（`/api/v1/reports/{report_id}/csv/ticket` → `/api/v1/report-downloads/{token}`）与管理端报表配置（`/api/v1/admin/reports`）；报表详情含所引用模板的数据来源 `sources` |

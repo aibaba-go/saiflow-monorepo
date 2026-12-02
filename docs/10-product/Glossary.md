@@ -3,8 +3,8 @@ doc_id: GLO-001
 title: "SaiFlow — 术语表（唯一事实来源）"
 type: glossary
 status: active
-version: 1.11.0
-updated: 2026-11-15
+version: 1.12.0
+updated: 2026-12-03
 owner: Product
 ---
 
@@ -112,6 +112,11 @@ owner: Product
 | **报表发布快照（Report snapshot）** | 一次发布的不可变整页配置，不是统计数据快照。 |
 | **数据粒度（Grain）** | 指标计算的一行所代表的对象：一张正式单据，或所选单张明细表的一条有效对象行。 |
 | **合成预览（Synthetic preview）** | 只从配置生成并明确标识的演示效果，不来自客户正式业务数据。 |
+| **同步库（Sync target）** | 接收 SaiFlow 正式业务数据的独立 PostgreSQL 数据库；目标表由 DBA 预建，平台管理员配置连接。 |
+| **同步规则（Sync rule）** | 一个文档格式模板到一个同步库的版本化写入配置，可限定租户，包含有序写入步骤。 |
+| **写入步骤（Write step）** | 同步规则中的单个操作，按字段映射或 SQL 将单据表头或明细写入预建目标表。 |
+| **内置视图（Built-in source view）** | SQL 同步时提供的类型化来源表；在目标事务内以临时表实现，免去手写 JSON 解析，事务结束自动移除。 |
+| **同步记录（Sync record）** | 一次确认、撤销、重试、补数或手动删除的持久处理记录；不自动清理，手动删除须先删除关联目标数据，不修改 SaiFlow 原任务与结果。 |
 
 
 ## 4. 角色（见 `Personas.md`）
@@ -159,6 +164,7 @@ owner: Product
 ## 版本历史
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.12.0 | 2026-12-03 | Product Engineering | 新增同步库、同步规则、写入步骤、内置视图与同步记录术语（`result-sync-db`） |
 | 1.11.0 | 2026-11-15 | Product Engineering | `docai-backup-engine`：Google Cloud Vision API 改为 Google Document AI OCR；原始识别载荷引擎同步 |
 | 1.10.0 | 2026-11-11 | Product Engineering | 新增运营报表、卡片、草稿、发布快照、粒度、合成预览及独立管理/查看权限术语 |
 | 1.9.0 | 2026-11-07 | Product Engineering | 新增“待复核”“复核轮次”“修改记录”（变更 `review-flow`） |

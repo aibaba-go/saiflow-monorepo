@@ -21,6 +21,7 @@ from app.models.report import Report, ReportSnapshot, ReportTemplateRef
 from app.models.review import ResultChange, ReviewLevel, ReviewNotice, ReviewRecord, ReviewRound
 from app.models.session import CustomerSession
 from app.models.setting import SystemSetting
+from app.models.sync import SyncEvent, SyncRule, SyncRuleVersion, SyncState, SyncTarget
 from app.models.template import (
     DocumentTemplate,
     DocumentTemplateVersion,
@@ -72,6 +73,11 @@ __all__ = [
     "OrganizationApplication",
     "Role",
     "SystemSetting",
+    "SyncEvent",
+    "SyncRule",
+    "SyncRuleVersion",
+    "SyncState",
+    "SyncTarget",
     "VerificationApplication",
     "Tenant",
     "User",

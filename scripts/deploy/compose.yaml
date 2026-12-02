@@ -114,6 +114,22 @@ services:
       postgres:
         condition: service_healthy
 
+  saiflow-be-sync:
+    <<: *common
+    image: ${IMAGE_REGISTRY:-ghcr.io/aibaba-go}/saiflow-be-api:${IMAGE_TAG:?}
+    command: ["python", "-m", "app.cli", "sync-worker-loop"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: saiflow
+      DB_USER: saiflow_v3_app
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      DATA_SOURCE_KEY: ${DATA_SOURCE_KEY:-}
+      DATA_SOURCE_ALLOWED_HOSTS: ${DATA_SOURCE_ALLOWED_HOSTS:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # Reminder passes (rebuild-notifications, FR-SYS-037): expiry, usage and free-quota
   # reminders, at least every 30 minutes. REMINDERS_ENABLED=false in .env stops sending.
   saiflow-be-reminders:

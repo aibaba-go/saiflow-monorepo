@@ -35,9 +35,10 @@ def database_url(settings: Settings) -> URL:
     )
 
 
-def create_engine(settings: Settings) -> AsyncEngine:
+def create_engine(settings: Settings, *, pool_size: int = 5) -> AsyncEngine:
     return create_async_engine(
         database_url(settings),
+        pool_size=pool_size,
         pool_pre_ping=True,
         connect_args={"timeout": 3, "server_settings": {"search_path": SCHEMA}},
     )

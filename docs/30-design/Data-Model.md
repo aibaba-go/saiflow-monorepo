@@ -3,8 +3,8 @@ doc_id: DES-002
 title: "SaiFlow — 数据模型"
 type: data-model
 status: active
-version: 2.19.0
-updated: 2026-11-22
+version: 2.20.0
+updated: 2026-12-03
 owner: Product Engineering
 source: "PRD-001 v3.3 §3, §4, §4.9; ADR-008"
 related: [ADR-008, DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, DM-DocumentTemplate, DM-Tenant, DM-Subscription]
@@ -96,7 +96,13 @@ erDiagram
 | `DM-HomepagePreference` | 用户在当前租户的自选报表首页；无记录时使用个人或组织内置基础首页 | PostgreSQL | 用户 × 租户 | N:1 用户、租户；0..1 报表 | 设置 → 替换 / 恢复默认（删除偏好）；所选报表失效只回退显示，不删除偏好；每次读取重新检查授权与发布状态 |
 | `DM-DataSource` | 组织 PostgreSQL 数据源的连接配置；密码用绑定租户与数据源 ID 的 AES-GCM 密文保存，主密钥只在服务器环境变量中 | PostgreSQL | 组织租户 | N:1 租户；1:N 报表引用 | 创建 → 修改 / 停用 → 删除；有草稿或发布引用时禁止删除 |
 | `DM-ReportSourceRef` | 报表草稿与发布配置对 SQL 数据源的引用；与模板引用分开保护删除 | PostgreSQL | 组织租户（随报表） | N:1 报表、数据源 | 随保存 / 发布重写；撤销发布或删除报表时移除对应引用 |
+| `DM-SyncTarget` | 同步库连接配置与最近检查；口令按同步库 ID 绑定加密 | PostgreSQL | 平台 | 1:N 同步规则 | 创建 → 修改 / 停用 → 删除；被规则引用时不可删除 |
+| `DM-SyncRule` | 模板到同步库的当前写入规则，可限定租户；保存生成版本 | PostgreSQL（配置为 jsonb） | 平台 | N:1 同步库、模板；0..1 租户；1:N 规则版本、同步记录 | 启用 ↔ 暂停 / 停用；同步库绑定创建后不可改 |
+| `DM-SyncRuleVersion` | 每次保存的不可变规则配置 | PostgreSQL（jsonb） | 平台 | N:1 同步规则；被同步记录与当前状态引用 | 保存时追加，不修改 |
+| `DM-SyncEvent` | 确认、撤销、重试、补数与手动删除的持久同步记录；也是事务发件箱；`write_intents jsonb` 保存去重的尝试规则版本与来源身份，覆盖目标提交后业务状态未提交的崩溃恢复 | PostgreSQL | 平台 | N:1 任务、租户、同步库、规则；0..1 规则版本 | 待处理 → 重试中 → 成功 / 失败；不自动删除，手动删除须先删除目标数据 |
+| `DM-SyncState` | 当前已同步事实与来源摘要，供撤销及删除目标数据使用 | PostgreSQL | 平台 | 任务 × 同步规则；N:1 同步库、规则版本、租户 | 写入成功时建立 / 更新，撤销或手动删除成功后移除 |
 
+- **`result-sync-db`（迁移 0026）：** 五个同步实体由平台管理员管理，不随游客归集。`DM-SystemSetting` 的 `sync.runtime` 保存运行开关、重试、超时与补数限制。目标数据写入同一 PostgreSQL 服务中的独立同步库，不进入业务 schema；目标表由 DBA 预建。业务库事务仅登记发件箱，目标库写入失败不回滚确认；具体字段与配置结构以 ORM、迁移和服务端模型为准。
 - **`report-designer-v2`（迁移 0024、0025）：** 模板作为现有模板实体的虚拟数据源，不复制连接记录；内置 `system-pg` 也是虚拟来源，只允许平台 admin 通过受限 `reporting` 视图查询，不可绑定客户报表。个人与组织基础 Dashboard 使用固定 SQL，并由服务端绑定租户及提交人范围；不新增统计缓存或报表实体。明细表仅分页投影选定字段，页码为请求状态，不保存到草稿或发布配置。
 - **`report-designer-v2`（迁移 0022）：** 新增 `DM-ReportAsset`、`DM-HomepagePreference`；`DM-Report` 草稿和 `DM-ReportSnapshot` 配置支持类型化卡片筛选、显式映射的页面筛选、静态图片/安全 HTML 与页面/卡片外观。静态内容不查询正式数据、不产生 CSV；图片经后端鉴权读取，外部页面默认拒绝，仅允许服务端配置的 HTTPS 来源；不执行 HTML 脚本。基础首页不受运营报表套餐门槛限制，数据仍走原有授权接口。
 - 登录会话、邮箱验证码等短期技术数据不作为实体登记，设计见 B-2a 的 `openspec/changes/archive/2026-11-03-rebuild-identity/plan.md`。
@@ -169,6 +175,7 @@ erDiagram
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.20.0 | 2026-12-03 | Product Engineering | 新增同步库、规则、不可变版本、发件箱记录与当前同步状态（迁移 0026），说明独立目标库与手动删除生命周期 |
 | 2.19.0 | 2026-11-22 | Product Engineering | PostgreSQL 数据源、报表数据源引用与固定 SQL 基础 Dashboard（迁移 0024、0025）；明细表分页不持久化页码 |
 | 2.18.0 | 2026-11-21 | Product Engineering | 管理端邮箱账号与显式 LINE 双重验证绑定：LINE 身份可空且唯一（迁移 0023），空账号安全硬删除与审计保留 |
 | 2.17.0 | 2026-11-21 | Product Engineering | `report-designer-v2`：新增私有图片 `DM-ReportAsset`、用户 × 租户首页偏好 `DM-HomepagePreference`（迁移 0022）；报表配置增加类型化筛选、静态内容和外观，静态内容不参与统计与 CSV |

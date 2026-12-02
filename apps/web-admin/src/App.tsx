@@ -26,6 +26,11 @@ import { PlansPage } from "./pages/PlansPage";
 import { ReportDesignPage } from "./pages/ReportDesignPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SyncTargetsPage } from "./pages/sync/SyncTargetsPage";
+import { SyncSettingsPage } from "./pages/sync/SyncSettingsPage";
+import { SyncRulesPage } from "./pages/sync/SyncRulesPage";
+import { SyncRulePage } from "./pages/sync/RuleWizard";
+import { SyncEventsPage } from "./pages/sync/SyncEventsPage";
 import { TemplateDetailPage, TemplateNewPage } from "./pages/TemplateEditPage";
 import { TemplateSamplePage } from "./pages/TemplateSamplePage";
 import { TemplatesPage } from "./pages/TemplatesPage";
@@ -87,6 +92,12 @@ export function AppRoutes() {
             <Route path="/templates/:id" element={<TemplateDetailPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/data-sources" element={<DataSourcesPage />} />
+            <Route path="/sync/targets" element={<SyncTargetsPage />} />
+            <Route path="/sync/settings" element={<SyncSettingsPage />} />
+            <Route path="/sync/events" element={<SyncEventsPage />} />
+            <Route path="/sync/rules" element={<SyncRulesPage />} />
+            <Route path="/sync/rules/new" element={<SyncRulePage />} />
+            <Route path="/sync/rules/:id" element={<SyncRulePage />} />
             <Route path="/reports/:id" element={<ReportDesignPage />} />
             <Route path="/password" element={<ChangePasswordPage />} />
             <Route path="*" element={<NotFound />} />
