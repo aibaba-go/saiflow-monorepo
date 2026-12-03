@@ -58,5 +58,21 @@ check "not configured and not published: passes" test $? -eq 0
 published 'POSTGRES_USER=u' '127.0.0.1:5432' >/dev/null 2>&1
 check "not configured but published: fails" test $? -ne 0
 
+# Archery entry on Caddy: both variables or neither; upstream is intranet IPv4:port
+out="$(args_for 'POSTGRES_USER=u')"
+check "no Archery variables: no Archery override" bash -c '[[ "$1" != *"compose.archery.yaml"* ]]' _ "$out"
+out="$(args_for "$(printf 'ARCHERY_HOST=dev-archery.aibaba.asia\nARCHERY_UPSTREAM=172.16.1.185:9123')")"; code=$?
+check "Archery configured: succeeds" test "$code" -eq 0
+check "Archery configured: loads the override" grep -qF -- "-f $work/compose.archery.yaml" <<<"$out"
+for bad in 'ARCHERY_HOST=dev-archery.aibaba.asia' 'ARCHERY_UPSTREAM=172.16.1.185:9123' \
+  "$(printf 'ARCHERY_HOST=dev-archery.aibaba.asia\nARCHERY_UPSTREAM=38.60.254.45:9123')" \
+  "$(printf 'ARCHERY_HOST=dev-archery.aibaba.asia\nARCHERY_UPSTREAM=172.16.1.185')" \
+  "$(printf 'ARCHERY_HOST=dev-archery.aibaba.asia\nARCHERY_UPSTREAM=172.16.1.185:0')" \
+  "$(printf 'ARCHERY_HOST=dev-archery.aibaba.asia\nARCHERY_UPSTREAM=172.16.1.185:65536')"; do
+  out="$(args_for "$bad" 2>&1)"; code=$?
+  check "Archery '${bad//$'\n'/ }' is refused" test "$code" -ne 0
+  check "Archery '${bad//$'\n'/ }' refusal names ARCHERY_" grep -q ARCHERY_ <<<"$out"
+done
+
 rm -rf "$work"
 finish

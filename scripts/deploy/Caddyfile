@@ -28,3 +28,7 @@
 		reverse_proxy saiflow-fe-line-mini:8080
 	}
 }
+
+# Optional sites of this environment (ADR-012), mounted by Compose overrides that
+# compose-files.sh loads from .env, e.g. Archery. None mounted: Caddy only warns.
+import /etc/caddy/sites-enabled/*.caddy

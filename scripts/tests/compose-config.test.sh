@@ -101,4 +101,17 @@ check "intranet override publishes only DB_BIND_IP:5432" bash -c "[ \"\$(grep -v
 check "intranet override changes only postgres ports" bash -c "[ \"\$(grep -v '^ *#' '$intranet' | grep -cE '^ {2}[a-z]')\" = 1 ] && grep -q '^  postgres:' '$intranet'"
 check "deploy copies the intranet override and compose-files.sh" bash -c "grep -q 'scripts/deploy/compose.db-intranet.yaml' '$wf/deploy.yml' && grep -q 'scripts/deploy/compose-files.sh' '$wf/deploy.yml'"
 check "env.example lists DB_BIND_IP" grep -q '^DB_BIND_IP=' "$deploy/env.example"
+# db-intranet-access: optional Archery site, mounted into Caddy only through its override
+archery="$deploy/compose.archery.yaml"
+check "Caddyfile imports optional sites" grep -qxF 'import /etc/caddy/sites-enabled/*.caddy' "$deploy/Caddyfile"
+check "Archery site proxies to ARCHERY_UPSTREAM" bash -c "grep -qF '{\$ARCHERY_HOST}' '$deploy/caddy-sites/archery.caddy' && grep -qF 'reverse_proxy {\$ARCHERY_UPSTREAM}' '$deploy/caddy-sites/archery.caddy'"
+check "Archery override mounts the site into Caddy" grep -qF './caddy-sites/archery.caddy:/etc/caddy/sites-enabled/archery.caddy:ro' "$archery"
+check "Archery override passes both variables" bash -c "grep -qF 'ARCHERY_HOST: \${ARCHERY_HOST:?}' '$archery' && grep -qF 'ARCHERY_UPSTREAM: \${ARCHERY_UPSTREAM:?}' '$archery'"
+check "Archery override publishes no ports" bash -c "! grep -v '^ *#' '$archery' | grep -q 'ports:'"
+check "base compose mounts no optional site" bash -c "! grep -q 'sites-enabled' '$deploy/compose.yaml'"
+check "deploy copies the Archery site and override" bash -c "grep -q 'scripts/deploy/compose.archery.yaml' '$wf/deploy.yml' && grep -q 'scripts/deploy/caddy-sites' '$wf/deploy.yml'"
+check "CI validates the Caddyfile with the Archery site" grep -q 'ARCHERY_UPSTREAM' "$wf/ci.yml"
+for var in ARCHERY_HOST ARCHERY_UPSTREAM; do
+  check "env.example lists $var" grep -q "^$var=" "$deploy/env.example"
+done
 finish

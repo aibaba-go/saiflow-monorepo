@@ -154,6 +154,15 @@ jobs:
           for host in app.localhost admin.localhost line.localhost; do
             bash scripts/smoke-check.sh "https://$host" ci --timeout-seconds 90
           done
+      # The step above runs Caddy with no optional site (empty import glob); this one checks
+      # the same Caddyfile with the Archery site mounted the way compose.archery.yaml does.
+      - name: Caddyfile is valid with the Archery site (ADR-012)
+        working-directory: ${{ env.STACK_DIR }}
+        run: |
+          docker run --rm -e ARCHERY_HOST=archery.localhost -e ARCHERY_UPSTREAM=10.0.0.1:9123 \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -v "$GITHUB_WORKSPACE/scripts/deploy/caddy-sites/archery.caddy:/etc/caddy/sites-enabled/archery.caddy:ro" \
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile
       - name: reminder process runs a pass (FR-SYS-037)
         working-directory: ${{ env.STACK_DIR }}
         run: |

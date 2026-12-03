@@ -1,0 +1,6 @@
+# Archery (database management, ADR-012), on another server of this environment's
+# private VLAN. Mounted into Caddy by compose.archery.yaml only where .env sets
+# ARCHERY_HOST and ARCHERY_UPSTREAM (an intranet IPv4:port, checked by compose-files.sh).
+{$ARCHERY_HOST} {
+	reverse_proxy {$ARCHERY_UPSTREAM}
+}
