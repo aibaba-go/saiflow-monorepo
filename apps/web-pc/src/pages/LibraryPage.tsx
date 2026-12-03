@@ -1,16 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
-import { Button, DatePicker, Input, Select, Tooltip } from "antd";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { App, Button, DatePicker, Input, Modal, Select, Tooltip } from "antd";
 import type { Dayjs } from "dayjs";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { ErrorText } from "../components/ErrorText";
 import { Page } from "../components/Page";
 import { useT, type MessageKey } from "../i18n";
 import { Icon } from "../layout/icons";
-import { useJobs, useStageCounts } from "../ocr/api";
+import { useSubmit } from "../hooks/useSubmit";
+import { deleteUnconfirmedJob, useJobs, useStageCounts, type JobOut } from "../ocr/api";
 import { JobTable } from "../ocr/JobTable";
 import { api, call } from "../services/api";
+import { ApiError, errorMessage } from "../services/errors";
 import { can } from "../tenants/permissions";
 import { useTenant } from "../tenants/useTenant";
 
@@ -36,6 +38,37 @@ function Library() {
   const [keyword, setKeyword] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<JobOut | null>(null);
+  const client = useQueryClient();
+  const { message } = App.useApp();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const refresh = (id: string) => Promise.all([
+    client.invalidateQueries({ queryKey: ["jobs", tenant?.tenant_id] }),
+    client.invalidateQueries({ queryKey: ["job", tenant?.tenant_id, id] }),
+    client.invalidateQueries({ queryKey: ["result", tenant?.tenant_id, id] }),
+    client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] === "dashboard" && queryKey[2] === tenant?.tenant_id }),
+  ]);
+  const submit = useSubmit(async () => {
+    if (!selected) return;
+    try {
+      await deleteUnconfirmedJob(selected.id);
+      await refresh(selected.id);
+      if (mounted.current) {
+        setSelected(null);
+        void message.success(t("library.deleted"));
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "job_state_changed") {
+        await refresh(selected.id);
+        if (mounted.current) setSelected(null);
+      }
+      if (mounted.current) void message.error(errorMessage(error, t));
+    }
+  });
   useEffect(() => {
     // read once: later filters live in the page, and a tenant switch starts empty
     if (params.has("stage")) setParams({}, { replace: true });
@@ -46,12 +79,13 @@ function Library() {
     enabled: tenant !== null,
   });
   useEffect(() => {
+    if (keyword.trim() === q) return;
     const timer = setTimeout(() => {
       setQ(keyword.trim());
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
-  }, [keyword]);
+  }, [keyword, q]);
   const jobs = useJobs({
     page,
     pageSize: PAGE_SIZE,
@@ -62,6 +96,10 @@ function Library() {
     createdTo: range?.[1]?.format("YYYY-MM-DD"),
   });
   const counts = useStageCounts(TABS);
+  if (jobs.data && !jobs.isFetching) {
+    const last = Math.max(1, Math.ceil(jobs.data.total / PAGE_SIZE));
+    if (page > last) setPage(last);
+  }
   const changed = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
     setPage(1);
@@ -152,6 +190,7 @@ function Library() {
           rows={jobs.data?.items ?? []}
           loading={jobs.isPending}
           emptyText={t("library.empty")}
+          onDelete={setSelected}
           pagination={{
             current: page,
             pageSize: PAGE_SIZE,
@@ -162,6 +201,22 @@ function Library() {
           }}
         />
       </section>
+      {selected && <Modal
+        open
+        title={t("library.deleteTitle", { name: selected.file_name })}
+        okText={t("common.delete")}
+        cancelText={t("common.cancel")}
+        okButtonProps={{ danger: true, loading: submit.pending, autoInsertSpace: false, "aria-label": t("common.delete") }}
+        cancelButtonProps={{ disabled: submit.pending, autoInsertSpace: false }}
+        closable={!submit.pending}
+        keyboard={!submit.pending}
+        maskClosable={!submit.pending}
+        onOk={() => void submit.run()}
+        onCancel={() => { if (!submit.pending) setSelected(null); }}
+        destroyOnHidden
+      >
+        <p>{t("library.deleteNotice")}</p>
+      </Modal>}
       <p className="pc-notice">
         <Icon name="info" />
         {t("library.notice")}

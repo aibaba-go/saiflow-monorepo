@@ -34,6 +34,7 @@ export function listJobs(f: JobFilters) {
   return call(api.GET("/api/v1/ocr/jobs", { params: { query } }));
 }
 export const getJob = (jobId: string) => call(api.GET("/api/v1/ocr/jobs/{job_id}", job(jobId)));
+export const deleteUnconfirmedJob = (jobId: string) => call(api.DELETE("/api/v1/ocr/jobs/{job_id}", job(jobId)));
 export const cancelJob = (jobId: string) => call(api.POST("/api/v1/ocr/jobs/{job_id}/cancel", job(jobId)));
 export const rerunJob = (jobId: string) => call(api.POST("/api/v1/ocr/jobs/{job_id}/rerun", job(jobId)));
 export const createJob = (fileId: string, key: string) =>

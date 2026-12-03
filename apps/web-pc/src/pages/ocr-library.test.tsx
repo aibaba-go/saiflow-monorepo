@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { translate } from "../i18n";
 import { useLanguage } from "../stores/language";
 import { en, renderAt, signedIn, userEvent } from "../test/app";
-import { ORG, PERSONAL } from "../test/fixtures";
+import { ORG, PERSONAL, UNREGISTERED } from "../test/fixtures";
 import { json } from "../test/mockApi";
 import { useTenantChoice } from "../tenants/useCurrentTenant";
 
@@ -207,6 +208,162 @@ describe("library (FR-SYS-130)", () => {
     renderAt("/data");
     expect(await screen.findByTestId("page-library")).toBeInTheDocument();
     expect(screen.queryByText(en("common.comingSoon"))).not.toBeInTheDocument();
+  });
+});
+
+describe("library deletion (FR-SYS-130-04–06)", () => {
+  const eligible = (n: number | string, extra: Record<string, unknown> = {}) =>
+    job(n, "VERIFYING", { created_by_user_id: 7, library_delete_eligible: true, ...extra });
+  const pageOf = (items: ReturnType<typeof job>[], page = 1) => ({ items, total: items.length, page, page_size: 20 });
+  const deleteButton = (name: string) => within(screen.getByText(name).closest("tr")!).getByRole("button", { name: "Delete" });
+
+  it("confirms a named library deletion and refreshes to-verify", async () => {
+    let removed = false;
+    let finish!: (r: Response) => void;
+    const api = signedIn({
+      "GET /api/v1/templates": () => json(200, TEMPLATES),
+      "GET /api/v1/ocr/jobs": () => json(200, pageOf(removed ? [] : [eligible(1)])),
+      "DELETE /api/v1/ocr/jobs/j1": () => new Promise<Response>((resolve) => { finish = (r) => { removed = true; resolve(r); }; }),
+    });
+    const { queryClient } = renderAt("/library");
+    const queueKey = ["jobs", 70, { page: 1, pageSize: 50, stage: "VERIFYING" }];
+    queryClient.setQueryData(queueKey, pageOf([eligible(1)]));
+    queryClient.setQueryData(["dashboard", 7, 70], {});
+    queryClient.setQueryData(["job", 70, "j1"], eligible(1));
+    queryClient.setQueryData(["result", 70, "j1"], result());
+    queryClient.setQueryData(["jobs", 5, {}], pageOf([eligible("other")]));
+    await screen.findByText("doc-1.png");
+    await userEvent.click(deleteButton("doc-1.png"));
+    let modal = screen.getByRole("dialog");
+    expect(modal).toHaveTextContent("doc-1.png");
+    expect(modal).toHaveTextContent(/original file.*kept/i);
+    await userEvent.click(within(modal).getByRole("button", { name: en("common.cancel") }));
+    expect(api.count("DELETE /api/v1/ocr/jobs/j1")).toBe(0);
+    await userEvent.click(deleteButton("doc-1.png"));
+    modal = screen.getByRole("dialog");
+    await userEvent.click(within(modal).getByRole("button", { name: "Delete" }));
+    await userEvent.click(within(modal).getByRole("button", { name: "Delete" }));
+    expect(within(modal).getByRole("button", { name: en("common.cancel") })).toBeDisabled();
+    expect(api.count("DELETE /api/v1/ocr/jobs/j1")).toBe(1);
+    finish(json(204, null));
+    await waitFor(() => expect(screen.queryByText("doc-1.png")).not.toBeInTheDocument());
+    expect(await screen.findByText("Record deleted.")).toBeInTheDocument();
+    for (const key of [queueKey, ["dashboard", 7, 70], ["job", 70, "j1"], ["result", 70, "j1"]]) {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    }
+    expect(queryClient.getQueryState(["jobs", 5, {}])?.isInvalidated).toBe(false);
+    await userEvent.click(within(screen.getByRole("menu")).getByText(en("nav.verify")));
+    const queue = await screen.findByTestId("verify-queue");
+    expect(within(queue).queryByText("doc-1.png")).not.toBeInTheDocument();
+  });
+
+  it("offers deletion only on eligible editable jobs and not home", async () => {
+    const items = [eligible("mine"), eligible("colleague", { created_by_user_id: 8 }), eligible("history", { library_delete_eligible: false }), job("confirmed")];
+    signedIn({
+      "GET /api/v1/templates": () => json(200, TEMPLATES),
+      "GET /api/v1/ocr/jobs": () => json(200, pageOf(items)),
+    }, inOrg(["verify_own", "data_browse"]));
+    const view = renderAt("/library");
+    await screen.findByText("doc-mine.png");
+    expect(deleteButton("doc-mine.png")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(1);
+    view.unmount();
+    renderAt("/");
+    await screen.findByTestId("page-home");
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it.each([["th", "ไฟล์ต้นฉบับ"], ["zh", "原件"]] as const)("localizes the deletion dialog in %s", async (lang, wording) => {
+    signedIn({ "GET /api/v1/ocr/jobs": () => json(200, pageOf([eligible(1)])) });
+    useLanguage.getState().setLang(lang);
+    renderAt("/library");
+    await screen.findByText("doc-1.png");
+    await userEvent.click(screen.getByRole("button", { name: translate(lang, "common.delete") }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(wording);
+  });
+
+  it("does not offer unregistered users deletion", async () => {
+    signedIn({ "GET /api/v1/ocr/jobs": () => json(200, pageOf([eligible(1)])) }, { me: UNREGISTERED });
+    renderAt("/library");
+    await screen.findByText(en("guide.title"));
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it("refreshes a stale confirmed row without deleting it", async () => {
+    let confirmed = false;
+    signedIn({
+      "GET /api/v1/templates": () => json(200, TEMPLATES),
+      "GET /api/v1/ocr/jobs": () => json(200, pageOf([confirmed ? job(1) : eligible(1)])),
+      "DELETE /api/v1/ocr/jobs/j1": () => { confirmed = true; return json(409, { code: "job_state_changed" }); },
+    });
+    renderAt("/library");
+    await screen.findByText("doc-1.png");
+    await userEvent.click(deleteButton("doc-1.png"));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("The task status has changed. The list has been refreshed.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument());
+    expect(screen.getByText("doc-1.png")).toBeInTheDocument();
+    expect(screen.queryByText("Record deleted.")).not.toBeInTheDocument();
+  });
+
+  it("retains the record and modal on a failed request", async () => {
+    signedIn({
+      "GET /api/v1/ocr/jobs": () => json(200, pageOf([eligible(1)])),
+      "DELETE /api/v1/ocr/jobs/j1": () => json(403, { code: "permission_denied" }),
+    });
+    renderAt("/library");
+    await screen.findByText("doc-1.png");
+    await userEvent.click(deleteButton("doc-1.png"));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText(en("err.permission_denied"))).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByText("Record deleted.")).not.toBeInTheDocument();
+  });
+
+  it("returns an empty last page to the valid page while retaining filters", async () => {
+    let removed = false;
+    const seen: Record<string, string>[] = [];
+    signedIn({
+      "GET /api/v1/templates": () => json(200, TEMPLATES),
+      "GET /api/v1/ocr/jobs": (r) => {
+        const q = queryOf(r); seen.push(q);
+        const page = Number(q.page);
+        const all = Array.from({ length: removed ? 20 : 21 }, (_, i) => eligible(i + 1));
+        return json(200, { items: all.slice((page - 1) * 20, page * 20), total: all.length, page, page_size: 20 });
+      },
+      "DELETE /api/v1/ocr/jobs/j21": () => { removed = true; return json(204, null); },
+    });
+    renderAt("/library");
+    await screen.findByText("doc-1.png");
+    await pick(en("library.template"), "Tax Invoice");
+    await userEvent.click(screen.getByTitle("2"));
+    await screen.findByText("doc-21.png");
+    await userEvent.click(deleteButton("doc-21.png"));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await screen.findByText("doc-20.png");
+    expect(listCalls(seen).at(-1)).toMatchObject({ page: "1", template: "7" });
+  });
+
+  it("unmounts the old tenant modal and scopes an in-flight response", async () => {
+    let finish!: (r: Response) => void;
+    const api = signedIn({
+      "GET /api/v1/ocr/jobs": (r) => json(200, pageOf([eligible(r.headers.get("X-Tenant-Id") === "5" ? "org" : "personal")])),
+      "DELETE /api/v1/ocr/jobs/jpersonal": () => new Promise<Response>((r) => { finish = r; }),
+    }, { tenants: [PERSONAL, ORG] });
+    const { queryClient } = renderAt("/library");
+    await screen.findByText("doc-personal.png");
+    await userEvent.click(deleteButton("doc-personal.png"));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await userEvent.click(screen.getByRole("button", { name: en("tenant.switch") }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Siam Tools" }));
+    await screen.findByText("doc-org.png");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const orgKey = ["dashboard", 7, 5]; queryClient.setQueryData(orgKey, {});
+    finish(json(204, null));
+    await waitFor(() => expect(queryClient.getQueryState(["jobs", 70, { page: 1, pageSize: 20 }])?.isInvalidated).toBe(true));
+    expect(queryClient.getQueryState(orgKey)?.isInvalidated).toBe(false);
+    expect(screen.getByText("doc-org.png")).toBeInTheDocument();
+    expect(api.count("DELETE /api/v1/ocr/jobs/jorg")).toBe(0);
   });
 });
 

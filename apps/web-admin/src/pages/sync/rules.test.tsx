@@ -1,5 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { useLanguage } from "../../stores/language";
 import { renderAt, signedIn, userEvent } from "../../test/admin";
@@ -7,7 +7,7 @@ import { json } from "../../test/mockApi";
 
 const prefix = "/api/v1/admin/sync";
 const target = { id: 1, name: "PO output", status: "ENABLED" };
-const rule = { id: 7, name: "PO header and lines", description: "Approved orders", target_id: 1, template_id: 3, tenant_id: 9, status: "ACTIVE", version: 2, revision: 4, config: { steps: [] }, step_count: 2, failed_count: 3, last_success_at: "2026-11-01T00:00:00Z", last_failure_at: "2026-11-02T00:00:00Z", created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-02T00:00:00Z", created_by_admin_id: 1, updated_by_admin_id: 1 };
+const rule = { id: 7, name: "PO header and lines", description: "Approved orders", target_id: 1, template_id: 3, tenant_id: 9, tenant: { tenant_id: 9, kind: "organization", name: "Siam Parts", email: null }, status: "ACTIVE", version: 2, revision: 4, config: { steps: [] }, step_count: 2, failed_count: 3, last_success_at: "2026-11-01T00:00:00Z", last_failure_at: "2026-11-02T00:00:00Z", created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-02T00:00:00Z", created_by_admin_id: 1, updated_by_admin_id: 1 };
 
 function setup(extra: Parameters<typeof signedIn>[0] = {}) {
   return signedIn({
@@ -25,7 +25,7 @@ it("lists rule target, template, tenant, steps, status, version and success/fail
   const row = (await screen.findByText("PO header and lines")).closest("tr")!;
   expect(await within(row).findByText("PO output")).toBeInTheDocument();
   expect(await within(row).findByText("Purchase Order")).toBeInTheDocument();
-  expect(within(row).getByText("Tenant #9")).toBeInTheDocument();
+  expect(within(row).getByText("Organization · Siam Parts")).toBeInTheDocument();
   expect(within(row).getByText("2 steps")).toBeInTheDocument();
   expect(within(row).getByText("Active")).toBeInTheDocument();
   expect(within(row).getByText("v2")).toBeInTheDocument();
@@ -61,8 +61,103 @@ it("copy can select another target without changing the original", async () => {
   await userEvent.click(await screen.findByText("Other output"));
   await userEvent.click(within(dialog).getByRole("button", { name: "Create copy" }));
   await waitFor(() => expect(api.count(`POST ${prefix}/rules/7/copy`)).toBe(1));
-  expect(await api.bodies(`POST ${prefix}/rules/7/copy`)).toEqual([{ name: "Another PO", target_id: 2 }]);
+  expect(await api.bodies(`POST ${prefix}/rules/7/copy`)).toEqual([{ name: "Another PO", target_id: 2, tenant_id: 9 }]);
   expect(screen.getByText("PO header and lines")).toBeInTheDocument();
+});
+
+it("all-tenant rules display All tenants", async () => {
+  setup({ [`GET ${prefix}/rules`]: () => json(200, { items: [{ ...rule, tenant_id: null, tenant: null }] }) });
+  renderAt("/sync/rules");
+  const row = (await screen.findByText(rule.name)).closest("tr")!;
+  expect(within(row).getByText("All tenants")).toBeInTheDocument();
+});
+
+it.each([true, false])("delete uses the current revision and refreshes the list (deleted=%s, AC-FR-ENTRY-010-12/13)", async deleted => {
+  let removed = false;
+  const api = setup({
+    [`GET ${prefix}/rules`]: () => json(200, { items: removed ? deleted ? [] : [{ ...rule, status: "DELETING", revision: 5 }] : [rule] }),
+    [`DELETE ${prefix}/rules/7`]: request => {
+      expect(new URL(request.url).searchParams.get("revision")).toBe("4");
+      removed = true;
+      return json(200, { deleted, jobs: deleted ? 0 : 2 });
+    },
+  });
+  renderAt("/sync/rules");
+  await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  expect(await screen.findByText(/sync records and versions.*jobs and results are not affected/i)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "OK" }));
+  await waitFor(() => expect(api.count(`DELETE ${prefix}/rules/7`)).toBe(1));
+  if (deleted) await waitFor(() => expect(screen.queryByText(rule.name)).not.toBeInTheDocument());
+  else {
+    expect(await screen.findByText("Deleting")).toBeInTheDocument();
+    expect(await screen.findByText("Rule deletion is in progress. If cleanup fails, retry Delete.")).toBeInTheDocument();
+  }
+});
+
+it("deleting rules allow only delete and include a status filter (AC-FR-ENTRY-010-16)", async () => {
+  const api = setup({ [`GET ${prefix}/rules`]: () => json(200, { items: [{ ...rule, status: "DELETING" }] }) });
+  renderAt("/sync/rules");
+  const row = (await screen.findByText(rule.name)).closest("tr")!;
+  expect(within(row).getByText("Deleting")).toBeInTheDocument();
+  expect(within(row).getAllByRole("button").map(button => button.textContent)).toEqual(["Delete"]);
+  expect(within(row).queryByRole("link")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
+  await userEvent.click(await screen.findByText("Deleting", { selector: ".ant-select-item-option-content" }));
+  await waitFor(() => expect(api.calls.some(request => new URL(request.url).searchParams.get("status") === "DELETING")).toBe(true));
+});
+
+it("deleting rules disappear automatically after cleanup completes (FR-ENTRY-010)", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  try {
+    let finished = false;
+    setup({ [`GET ${prefix}/rules`]: () => json(200, { items: finished ? [] : [{ ...rule, status: "DELETING" }] }) });
+    renderAt("/sync/rules");
+    await screen.findByText("Deleting");
+    finished = true;
+    await act(async () => { vi.advanceTimersByTime(5000); });
+    await waitFor(() => expect(screen.queryByText(rule.name)).not.toBeInTheDocument());
+  } finally { vi.useRealTimers(); }
+});
+
+it("copy searches another tenant without changing the original (AC-FR-ENTRY-010-21)", async () => {
+  const api = setup({
+    "GET /api/v1/admin/templates/owners": () => json(200, { items: [{ tenant_id: 12, kind: "personal", name: "Somchai", email: "somchai@example.test" }] }),
+    [`POST ${prefix}/rules/7/copy`]: () => json(201, { ...rule, id: 8 }),
+  });
+  renderAt("/sync/rules");
+  await userEvent.click(await screen.findByRole("button", { name: "Copy" }));
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.type(within(dialog).getByRole("combobox", { name: "Tenant" }), "Somchai");
+  await userEvent.click(await screen.findByText("Personal · Somchai (somchai@example.test)"));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Create copy" }));
+  await waitFor(() => expect(api.count(`POST ${prefix}/rules/7/copy`)).toBe(1));
+  expect(await api.bodies(`POST ${prefix}/rules/7/copy`)).toEqual([{ name: `${rule.name} (copy)`, target_id: 1, tenant_id: 12 }]);
+  const row = screen.getByText(rule.name).closest("tr")!;
+  expect(within(row).getByText("Organization · Siam Parts")).toBeInTheDocument();
+});
+
+it("copy explicitly switches the original tenant to all tenants (AC-FR-ENTRY-010-19/21)", async () => {
+  const api = setup({ [`POST ${prefix}/rules/7/copy`]: () => json(201, { ...rule, id: 8 }) });
+  renderAt("/sync/rules");
+  await userEvent.click(await screen.findByRole("button", { name: "Copy" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByRole("radio", { name: "Specific tenant" })).toBeChecked();
+  expect(within(dialog).getByText("Organization · Siam Parts")).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("radio", { name: "All tenants" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Create copy" }));
+  await waitFor(() => expect(api.count(`POST ${prefix}/rules/7/copy`)).toBe(1));
+  expect(await api.bodies(`POST ${prefix}/rules/7/copy`)).toEqual([{ name: `${rule.name} (copy)`, target_id: 1, tenant_id: null }]);
+});
+
+it("copy blocks a specific tenant with no selection (FR-ENTRY-010)", async () => {
+  const api = setup({ [`GET ${prefix}/rules`]: () => json(200, { items: [{ ...rule, tenant: null, tenant_id: null }] }) });
+  renderAt("/sync/rules");
+  await userEvent.click(await screen.findByRole("button", { name: "Copy" }));
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Specific tenant" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Create copy" }));
+  expect(await within(dialog).findByText("Select a tenant.")).toBeInTheDocument();
+  expect(api.count(`POST ${prefix}/rules/7/copy`)).toBe(0);
 });
 
 it("backfill displays the configured day limit and preserves dates on server rejection", async () => {

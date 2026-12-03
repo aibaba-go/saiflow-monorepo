@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Alert, App, Button, Card, Form, Input, InputNumber, Radio, Select, Space, Spin, Steps, Typography } from "antd";
+import { Alert, App, Button, Card, Form, Input, Radio, Select, Space, Spin, Steps, Typography } from "antd";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
@@ -12,6 +12,7 @@ import { templates, type TemplateSummary } from "../../services/templates";
 import { DdlDialog } from "./DdlDialog";
 import { DryRunPanel } from "./DryRunPanel";
 import { StepEditor } from "./StepEditor";
+import { TenantPicker, tenantIdOf, type TenantChoice } from "./TenantPicker";
 
 type Preset = "HEADER" | "HEADER_LINES" | "LINES" | "BLANK";
 const PRESETS: Preset[] = ["HEADER", "HEADER_LINES", "LINES", "BLANK"];
@@ -39,7 +40,6 @@ function Wizard({ targets, templates: templateList, initial }: { targets: SyncTa
   const [current, setCurrent] = useState(initial ? 2 : 0);
   const [targetId, setTargetId] = useState<number | undefined>(initial?.target_id);
   const [templateId, setTemplateId] = useState<number | undefined>(initial?.template_id);
-  const [tenantId, setTenantId] = useState<number | null>(initial?.tenant_id ?? null);
   const [preset, setPreset] = useState<Preset>("HEADER");
   const [mode, setMode] = useState<"FIELDS" | "SQL">("FIELDS");
   const [headerTable, setHeaderTable] = useState<string>();
@@ -50,7 +50,7 @@ function Wizard({ targets, templates: templateList, initial }: { targets: SyncTa
   const [error, setError] = useState<unknown>(null);
   const [issues, setIssues] = useState<SyncIssue[]>([]);
   const [ddl, setDdl] = useState(false);
-  const [form] = Form.useForm<{ name: string; description: string }>();
+  const [form] = Form.useForm<{ name: string; description: string; tenant: TenantChoice }>();
   const sources = useQuery({ queryKey: ["sync", "sources", templateId], queryFn: () => syncApi.templateSources(templateId!), enabled: templateId !== undefined });
   const tables = useQuery({ queryKey: ["sync", "tables", targetId], queryFn: () => syncApi.listTables(targetId!), enabled: targetId !== undefined });
   const fingerprint = JSON.stringify({ targetId, templateId, config });
@@ -66,10 +66,10 @@ function Wizard({ targets, templates: templateList, initial }: { targets: SyncTa
     setCurrent(current + 1);
   });
   const save = useSubmit(async (status: "ACTIVE" | "PAUSED") => {
-    const values = await form.validateFields();
+    const { tenant, ...values } = await form.validateFields();
     setError(null);
     try {
-      await syncApi.saveRule(initial?.id, { ...values, target_id: targetId!, template_id: templateId!, tenant_id: tenantId, config, status, ...(initial ? { revision: initial.revision } : {}) });
+      await syncApi.saveRule(initial?.id, { ...values, target_id: targetId!, template_id: templateId!, tenant_id: tenantIdOf(tenant), config, status, ...(initial ? { revision: initial.revision } : {}) });
       void message.success(t("sync.saved")); navigate("/sync/rules");
     } catch (e) { setError(e); }
   });
@@ -91,7 +91,6 @@ function Wizard({ targets, templates: templateList, initial }: { targets: SyncTa
         <Form layout="vertical">
           <Form.Item label={t("sync.target")}><Select aria-label={t("sync.target")} value={targetId} disabled={Boolean(initial)} options={targets.filter(target => target.status === "ENABLED" || target.id === initial?.target_id).map(target => ({ value: target.id, label: target.name }))} onChange={value => { setTargetId(value); setConfig({ revoke: config.revoke, steps: [] }); setHeaderTable(undefined); setLinesTable(undefined); }} /></Form.Item>
           <Form.Item label={t("sync.template")}><Select aria-label={t("sync.template")} value={templateId} options={templateList.filter(template => template.current_version).map(template => ({ value: template.id, label: template.name }))} onChange={value => { setTemplateId(value); setDetailTable(undefined); setConfig({ revoke: config.revoke, steps: [] }); }} /></Form.Item>
-          <Form.Item label={t("sync.tenant")} extra={t("sync.allTenants")}><InputNumber aria-label={t("sync.tenant")} min={1} precision={0} value={tenantId} onChange={value => setTenantId(value)} /></Form.Item>
         </Form>
         {sources.isFetching ? <Spin /> : sources.isError ? <ErrorText error={sources.error} /> : sources.data && <SourceSummary sources={sources.data} />}
         <Button disabled={templateId === undefined} onClick={() => setDdl(true)}>{t("sync.ddl")}</Button>
@@ -111,9 +110,10 @@ function Wizard({ targets, templates: templateList, initial }: { targets: SyncTa
         <Alert type="info" message={t("sync.checklistNote")} />
         {checks.map(([key, ok]) => <Alert key={key} type={ok ? "success" : "warning"} message={t("sync.checklistItem", { name: t(key), result: t(ok ? "sync.completed" : "sync.notCompleted") })} />)}
         <ErrorText error={validation.error} />
-        <Form form={form} layout="vertical" initialValues={{ name: initial?.name ?? "", description: initial?.description ?? "" }}>
+        <Form form={form} layout="vertical" initialValues={{ name: initial?.name ?? "", description: initial?.description ?? "", tenant: { all: initial?.tenant_id == null, owner: initial?.tenant ?? null } }}>
           <Form.Item label={t("sync.name")} name="name" htmlFor="rule-name" rules={[{ required: true, whitespace: true, message: t("field.required") }]}><Input id="rule-name" maxLength={100} /></Form.Item>
           <Form.Item label={t("sync.description")} name="description" htmlFor="rule-description"><Input.TextArea id="rule-description" maxLength={1000} /></Form.Item>
+          <Form.Item name="tenant" label={t("sync.tenant")} htmlFor="rule-tenant" rules={[{ validator: (_, value: TenantChoice) => tenantIdOf(value) === undefined ? Promise.reject(new Error(t("sync.tenantRequired"))) : Promise.resolve() }]}><TenantPicker id="rule-tenant" /></Form.Item>
         </Form>
       </>}
       <Space wrap>

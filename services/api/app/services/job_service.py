@@ -18,6 +18,7 @@ from app.clock import utcnow
 from app.errors import AppError
 from app.integrations.storage import ObjectStore
 from app.models import (
+    AuditLog,
     DocumentTemplateVersion,
     Export,
     File,
@@ -28,6 +29,7 @@ from app.models import (
     ReviewRecord,
     ReviewRound,
     TemplateMapping,
+    User,
 )
 from app.ocr import states
 from app.permissions import Permission
@@ -85,7 +87,7 @@ def _stage_condition(value: str):
 
 def _visible(ctx: TenantContext):
     """Jobs the caller may see in this tenant (FR-SYS-017 submitter scope)."""
-    cond = [OcrJob.tenant_id == ctx.tenant_id]
+    cond = [OcrJob.tenant_id == ctx.tenant_id, OcrJob.library_removed_at.is_(None)]
     owner = submitter_scope(ctx)
     if owner is not None:
         cond.append(OcrJob.created_by_user_id == owner)
@@ -106,9 +108,9 @@ async def job_access(
     from app.services import review_service
 
     seen = or_(_visible(ctx), review_service.reviewable(ctx)) if review else _visible(ctx)
-    q = select(OcrJob).where(OcrJob.id == job_id, seen)
+    q = select(OcrJob).where(OcrJob.id == job_id, seen, OcrJob.library_removed_at.is_(None))
     if for_update:
-        q = q.with_for_update()
+        q = q.with_for_update().execution_options(populate_existing=True)
     job = (await db.execute(q)).scalar_one_or_none()
     if job is None:
         raise not_found()
@@ -159,6 +161,34 @@ async def _returned(db: AsyncSession, jobs: list[OcrJob]) -> set[str]:
     return {job_id for job_id, (_, status) in latest.items() if status == "RETURNED"}
 
 
+async def _delete_eligible(db: AsyncSession, jobs: list[OcrJob]) -> set[str]:
+    candidates = {
+        j.id
+        for j in jobs
+        if stage(j) == "VERIFYING"
+        and j.library_removed_at is None
+        and j.confirmed_at is None
+        and j.confirmed_version_id is None
+        and j.official_at is None
+    }
+    if not candidates:
+        return set()
+    submitted = set(
+        await db.scalars(select(ReviewRound.job_id).where(ReviewRound.job_id.in_(candidates)))
+    )
+    submitted.update(
+        await db.scalars(
+            select(AuditLog.target_id).where(
+                AuditLog.target_id.in_(candidates),
+                AuditLog.target_type == "ocr_job",
+                AuditLog.action == "result.confirm",
+                AuditLog.result == "success",
+            )
+        )
+    )
+    return candidates - submitted
+
+
 async def summaries(db: AsyncSession, jobs: list[OcrJob]) -> list[dict]:
     if not jobs:
         return []
@@ -170,6 +200,7 @@ async def summaries(db: AsyncSession, jobs: list[OcrJob]) -> list[dict]:
     }
     names = await _template_names(db, jobs)
     returned = await _returned(db, jobs)
+    delete_eligible = await _delete_eligible(db, jobs)
     out = []
     for j in jobs:
         f = files.get(j.file_id)
@@ -188,6 +219,7 @@ async def summaries(db: AsyncSession, jobs: list[OcrJob]) -> list[dict]:
                 "confirmed_at": j.confirmed_at,
                 "review_level": {states.PENDING_L1: 1, states.PENDING_L2: 2}.get(j.review_status),
                 "returned": j.id in returned,
+                "library_delete_eligible": j.id in delete_eligible,
                 "created_by_user_id": j.created_by_user_id,
             }
         )
@@ -410,6 +442,23 @@ async def rerun(db: AsyncSession, ctx: TenantContext, principal: Principal, job_
     job = await _new_job(db, ctx, file, key=None, parent=old.id)
     await audit(db, principal, "job.rerun", job.id)
     return job
+
+
+async def delete_unconfirmed(
+    db: AsyncSession, ctx: TenantContext, principal: Principal, job_id: str
+) -> None:
+    job = await job_access(db, ctx, job_id, for_update=True)
+    if principal.kind != "user":
+        raise AppError(403, "permission_denied", "error.permission_denied")
+    user = await db.get(User, principal.user_id)
+    if user is None or user.registered_at is None:
+        raise AppError(403, "registration_required", "auth.registration_required")
+    require_edit(ctx, job)
+    if job.id not in await _delete_eligible(db, [job]):
+        raise AppError(409, "job_state_changed", "error.job_state_changed")
+    job.library_removed_at = job.updated_at = utcnow()
+    await db.flush()
+    await audit(db, principal, "job.delete_unconfirmed", job.id)
 
 
 async def delete_results(

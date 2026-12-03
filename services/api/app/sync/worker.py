@@ -16,6 +16,7 @@ from app.config import Settings
 from app.errors import AppError
 from app.models import OcrJob, SyncEvent, SyncRule, SyncRuleVersion, SyncState, SyncTarget
 from app.services.data_source_security import decrypt_secret, sync_target_context
+from app.services.sync_service import finish_rule_delete
 from app.sync.catalog import CatalogCache, read_tables
 from app.sync.connection import connect
 from app.sync.executor import StepFailure, remove_job, write_job
@@ -192,6 +193,12 @@ async def process_pair(db, events, rule, target, rt, pool, now) -> int:
             )
             if results:
                 await record_check(db, target.id, True, now())
+            if (
+                rule.status == "DELETING"
+                and await finish_rule_delete(db, rule.id, skip_locked=True) is None
+            ):
+                await db.rollback()
+                return 0
             await db.commit()
             return 1
         if event.action == "NONE":

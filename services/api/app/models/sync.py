@@ -51,7 +51,9 @@ class SyncTarget(Base):
 class SyncRule(Base):
     __tablename__ = "sync_rules"
     __table_args__ = (
-        CheckConstraint("status in ('ACTIVE','PAUSED','DISABLED')", name="sync_rules_status"),
+        CheckConstraint(
+            "status in ('ACTIVE','PAUSED','DISABLED','DELETING')", name="sync_rules_status"
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

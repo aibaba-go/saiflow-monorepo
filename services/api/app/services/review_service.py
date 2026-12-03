@@ -31,7 +31,11 @@ def reviewable(ctx: TenantContext):
         levels.append(states.PENDING_L2)
     if not levels:
         return false()
-    return and_(OcrJob.tenant_id == ctx.tenant_id, OcrJob.review_status.in_(levels))
+    return and_(
+        OcrJob.tenant_id == ctx.tenant_id,
+        OcrJob.review_status.in_(levels),
+        OcrJob.library_removed_at.is_(None),
+    )
 
 
 async def _template_id(db: AsyncSession, version: ResultVersion) -> int | None:
@@ -199,7 +203,11 @@ def _queue_base(ctx: TenantContext, level: int):
         select(OcrJob, ReviewRound, User.display_name)
         .join(ReviewRound, and_(ReviewRound.job_id == OcrJob.id, ReviewRound.status == "OPEN"))
         .outerjoin(User, User.id == ReviewRound.confirmed_by_user_id)
-        .where(OcrJob.tenant_id == ctx.tenant_id, OcrJob.review_status == _STATUS_OF[level])
+        .where(
+            OcrJob.tenant_id == ctx.tenant_id,
+            OcrJob.review_status == _STATUS_OF[level],
+            OcrJob.library_removed_at.is_(None),
+        )
     )
 
 
@@ -316,8 +324,13 @@ async def decide(
     job = (
         await db.execute(
             select(OcrJob)
-            .where(OcrJob.id == job_id, OcrJob.tenant_id == ctx.tenant_id)
+            .where(
+                OcrJob.id == job_id,
+                OcrJob.tenant_id == ctx.tenant_id,
+                OcrJob.library_removed_at.is_(None),
+            )
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
     ).scalar_one_or_none()
     if job is None or ctx.kind != "organization":

@@ -3,8 +3,8 @@ doc_id: DES-003
 title: "SaiFlow — API 规范"
 type: api
 status: active
-version: 2.5.0
-updated: 2026-12-03
+version: 2.6.0
+updated: 2026-12-04
 owner: Product Engineering
 source: "services/api（FastAPI 导出的 OpenAPI）"
 related: [STD-004, FR-PLAT-004]
@@ -31,18 +31,19 @@ doc_source: generated
 | 运行设置 | `GET/PUT /settings/runtime` |
 | 目标表元数据 | `GET /targets/{id}/tables`、`GET /targets/{id}/tables/{name}` |
 | 模板来源与样例 | `GET /templates/{id}/sources`、`GET /templates/{id}/sample-jobs`、`GET /templates/{id}/sample-jobs/{job_id}`、`GET /templates/{id}/ddl-suggestion` |
-| 规则与版本 | `GET/POST /rules`、`GET/PUT /rules/{id}`、`POST /rules/{id}/copy`、`POST /rules/{id}/status`、`GET /rules/{id}/versions` |
+| 规则与版本 | `GET/POST /rules`、`GET/PUT/DELETE /rules/{id}`、`POST /rules/{id}/copy`、`POST /rules/{id}/status`、`GET /rules/{id}/versions` |
 | 草稿辅助 | `POST /rules/presets`、`POST /rules/sql-example`、`POST /rules/validate`、`POST /rules/preview`、`POST /rules/dry-run` |
 | 同步记录 | `GET /events`、`POST /events/retry`、`POST /events/delete` |
 | 补数与概览 | `POST /rules/{id}/backfill`、`GET /overview` |
 
-删除预览返回整个“任务 + 规则”的记录数、任务数和同步库；执行返回 202 与 PURGE 事件 ID，目标数据删除成功后才移除同步记录，不删除 SaiFlow 任务或结果。补数的日期按 Asia/Bangkok 计算，含起止两天。试运行实际执行后回滚，不登记同步事件。口令不出现在返回值中。
+删除预览返回整个“任务 + 规则”的记录数、任务数和同步库；执行返回 202 与 PURGE 事件 ID，目标数据删除成功后才移除同步记录，不删除 SaiFlow 任务或结果。删除规则（`DELETE /rules/{id}?revision=`）：从未产生同步记录时立即删除并返回 `{deleted: true, jobs: 0}`；否则规则进入 `DELETING`，为每个任务登记 PURGE，返回 `{deleted: false, jobs}`，同步库数据清理完后连同记录、版本一并删除；清理失败时规则保留，可再次删除重试。规则返回值含 `tenant`（名称与类型），复制可传 `tenant_id` 改变或清空租户。补数的日期按 Asia/Bangkok 计算，含起止两天。试运行实际执行后回滚，不登记同步事件。口令不出现在返回值中。
 
 | 状态 / 错误码 | 含义 |
 |----------------|------|
 | 401 | 缺少有效平台管理员会话，普通成员会话也不授权 |
 | 403 | 写请求缺少 CSRF 请求头 |
 | 409 `sync_revision_conflict` | 修订已变化，应刷新后重新编辑 |
+| 409 `sync_rule_deleting` | 规则正在删除，编辑、启停、复制与补数均不执行 |
 | 409 `sync_target_in_use` | 同步库被规则引用，详情列出规则名 |
 | 409 `sync_target_disabled` / `sync_no_target` | 目标已停用，或新建规则时没有启用的同步库 |
 | 409 `sync_events_busy` | 同一任务与规则仍有待处理或重试中的记录，整个删除请求不执行 |
@@ -55,6 +56,7 @@ doc_source: generated
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.6.0 | 2026-12-04 | Product Engineering | `sync-rule-delete-tenant-select`：新增删除规则与 `DELETING` 状态、`sync_rule_deleting`；规则返回租户信息，复制可改租户 |
 | 2.5.0 | 2026-12-03 | Product Engineering | `result-sync-db`：新增平台管理员同步库、运行设置、规则、样例、回滚试运行、记录删除/重试、补数与概览契约；本页仅提供接口导航 |
 | 2.4.0 | 2026-11-13 | Product Engineering | `customer-email-login`：`openapi.json` 新增邮箱验证码发送（`POST /api/v1/auth/email-code`，用途 `login` / `reset`）、邮箱密码登录（`POST /api/v1/auth/password`）、邮箱验证码登录（`POST /api/v1/auth/email-login`）与重置密码（`POST /api/v1/auth/password-reset`）；注册（`POST /api/v1/me/registration`）增加必填 `password` |
 | 2.3.0 | 2026-11-12 | Product Engineering | `admin-impersonate-user`：`openapi.json` 新增管理端签发代登录链接（`POST /api/v1/admin/users/{user_id}/impersonation` → `{url, expires_in}`）与 web-pc 兑换（`POST /api/v1/auth/impersonation`）；`MeResponse` 增加 `impersonated` |

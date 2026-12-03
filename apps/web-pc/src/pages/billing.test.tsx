@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../i18n";
 import { useLanguage } from "../stores/language";
 import { useTenantChoice } from "../tenants/useCurrentTenant";
-import { en, renderAt, signedIn, userEvent } from "../test/app";
+import { dashboard, en, renderAt, signedIn, userEvent } from "../test/app";
 import { ORG, PERSONAL, type UsableTenant } from "../test/fixtures";
 import { json } from "../test/mockApi";
 
@@ -88,6 +88,69 @@ describe("plans (FR-SYS-102)", () => {
     expect(screen.getByTestId("usage-card")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: en("plans.apply") })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: en("plans.renew") })).not.toBeInTheDocument();
+  });
+});
+
+describe("plan expiry notice (FR-SYS-102-05–07)", () => {
+  const expired = {
+    ...INTERMEDIATE_USAGE,
+    plan: { ...INTERMEDIATE_USAGE.plan, code: "starter", ends_at: "2026-11-29T18:00:00Z" },
+    active: false,
+    month: { ...INTERMEDIATE_USAGE.month, quota: 0, remaining: 0 },
+    free: { remaining: 77, expires_at: "2026-12-12T18:00:00Z", paused: false },
+  };
+  function backend(usage: { plan: typeof expired.plan | null; active: boolean; month: typeof expired.month; free: typeof expired.free }) {
+    return signedIn({
+      "GET /api/v1/billing/plans": () => json(200, CATALOG),
+      "GET /api/v1/billing/usage": () => json(200, usage),
+      "GET /api/v1/billing/applications": () => json(200, []),
+      "GET /api/v1/me/dashboard": () => json(200, {
+        ...dashboard("organization"),
+        usage: { ...dashboard("organization").usage, plan_code: usage.plan?.code ?? null,
+          ends_at: usage.plan?.ends_at ?? null, plan_active: usage.active,
+          free_remaining: usage.free.remaining, free_expires_at: usage.free.expires_at, free_paused: usage.free.paused },
+      }),
+    }, { tenants: [PERSONAL, OWNER_ORG] });
+  }
+
+  it.each([
+    ["en", "expired"], ["th", "หมดอายุ"], ["zh", "到期"],
+  ] as const)("shows a single Bangkok expiry on plans only in %s", async (lang, wording) => {
+    backend(expired);
+    useLanguage.getState().setLang(lang);
+    const page = renderAt("/plans");
+    const usage = await screen.findByTestId("usage-card");
+    await within(usage).findByText("Starter");
+    const notice = within(usage).getByRole("alert");
+    expect(notice).toHaveTextContent("Starter");
+    expect(notice).toHaveTextContent(wording);
+    expect(notice).toHaveTextContent("2026-11-30");
+    expect(usage.textContent?.match(/2026-11-30/g)).toHaveLength(1);
+    expect(usage).not.toHaveTextContent("2026-12-13");
+    expect(usage).toHaveTextContent(translate(lang, "usage.free", { n: "77" }));
+    page.unmount();
+    renderAt("/");
+    expect(await screen.findByText(translate(lang, "usage.freeExpires", { date: "2026-12-13" }))).toBeInTheDocument();
+  });
+
+  it.each([true, false])("keeps dates for active=%s and never-subscribed plans", async (active) => {
+    backend({ ...expired, active, plan: active ? expired.plan : null });
+    renderAt("/plans");
+    const usage = await screen.findByTestId("usage-card");
+    expect(await within(usage).findByText(en("usage.freeExpires", { date: "2026-12-13" }))).toBeInTheDocument();
+    expect(within(usage).queryByRole("alert")).not.toBeInTheDocument();
+    if (active) expect(within(usage).getByText(en("usage.validUntil", { date: "2026-11-30" }))).toBeInTheDocument();
+  });
+
+  it("keeps paused personal free scans on expired plans", async () => {
+    localStorage.setItem("saiflow.pc.tenant.7", "1");
+    backend({ ...expired, plan: { ...expired.plan, code: "kinder" }, free: { ...expired.free, paused: true } });
+    renderAt("/plans");
+    const usage = await screen.findByTestId("usage-card");
+    await within(usage).findByText("Kinder");
+    expect(within(usage).getByRole("alert")).toHaveTextContent("Kinder");
+    expect(usage).toHaveTextContent(en("usage.free", { n: "77" }));
+    expect(usage).toHaveTextContent(en("usage.paused"));
   });
 });
 

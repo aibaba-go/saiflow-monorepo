@@ -19,6 +19,7 @@ from app.models import (
     SyncEvent,
     SyncRule,
     SyncRuleVersion,
+    SyncState,
     SyncTarget,
     TemplateMapping,
     Tenant,
@@ -29,6 +30,7 @@ from app.services import sync_target_service
 from app.services.audit_service import record
 from app.services.data_source_security import decrypt_secret, sync_target_context
 from app.services.organization_service import Actor
+from app.services.sync_service import enqueue, finish_rule_delete
 from app.sync.catalog import ColumnInfo, TableInfo, read_tables
 from app.sync.connection import connect
 from app.sync.examples import ddl_suggestion, example_sql, preset
@@ -341,6 +343,11 @@ async def get_rule(db: AsyncSession, id: int, *, lock: bool = False) -> SyncRule
     return rule
 
 
+def ensure_not_deleting(rule: SyncRule) -> None:
+    if rule.status == "DELETING":
+        raise AppError(409, "sync_rule_deleting", "error.sync_rule_deleting")
+
+
 async def rule_out(db: AsyncSession, rule: SyncRule) -> dict:
     success, failure, count = (
         await db.execute(
@@ -369,11 +376,28 @@ async def rule_out(db: AsyncSession, rule: SyncRule) -> dict:
     )
     return {
         **{key: getattr(rule, key) for key in keys},
+        "tenant": await _tenant_out(db, rule.tenant_id),
         "last_success_at": success,
         "last_failure_at": failure,
         "failed_count": count,
         "step_count": len(rule.config["steps"]),
     }
+
+
+async def _tenant_out(db: AsyncSession, tenant_id: int | None) -> dict | None:
+    if tenant_id is None:
+        return None
+    kind, org_name, user_name, email = (
+        await db.execute(
+            select(Tenant.kind, Organization.name, User.display_name, User.email)
+            .outerjoin(Organization, Organization.tenant_id == Tenant.id)
+            .outerjoin(User, User.id == Tenant.owner_user_id)
+            .where(Tenant.id == tenant_id)
+        )
+    ).one()
+    if kind == "organization":
+        return {"tenant_id": tenant_id, "kind": kind, "name": org_name, "email": None}
+    return {"tenant_id": tenant_id, "kind": "personal", "name": user_name, "email": email}
 
 
 async def list_rules(db: AsyncSession, *, target_id=None, template_id=None, status=None):
@@ -455,6 +479,7 @@ async def update_rule(
     admin_id: int,
 ):
     rule = await get_rule(db, id, lock=True)
+    ensure_not_deleting(rule)
     if rule.revision != body.revision:
         raise AppError(409, "sync_revision_conflict", "error.sync_revision_conflict")
     if body.target_id is not None and body.target_id != rule.target_id:
@@ -464,12 +489,13 @@ async def update_rule(
 
 async def copy_rule(db: AsyncSession, settings: Settings, id: int, body, admin_id: int):
     rule = await get_rule(db, id)
+    ensure_not_deleting(rule)
     draft = SyncRuleIn(
         name=body.name,
         description=rule.description,
         target_id=body.target_id or rule.target_id,
         template_id=rule.template_id,
-        tenant_id=rule.tenant_id,
+        tenant_id=body.tenant_id if "tenant_id" in body.model_fields_set else rule.tenant_id,
         config=rule.config,
     )
     return await create_rule(db, settings, draft, admin_id)
@@ -477,6 +503,7 @@ async def copy_rule(db: AsyncSession, settings: Settings, id: int, body, admin_i
 
 async def set_status(db: AsyncSession, id: int, status: str, revision: int, admin_id: int):
     rule = await get_rule(db, id, lock=True)
+    ensure_not_deleting(rule)
     if rule.revision != revision:
         raise AppError(409, "sync_revision_conflict", "error.sync_revision_conflict")
     rule.status, rule.revision = status, revision + 1
@@ -484,6 +511,62 @@ async def set_status(db: AsyncSession, id: int, status: str, revision: int, admi
     await record(db, Actor("admin", admin_id).event("sync.rule.status", "sync_rule", id))
     await db.commit()
     return rule
+
+
+async def delete_rule(db: AsyncSession, id: int, revision: int, admin_id: int) -> dict:
+    rule = await get_rule(db, id, lock=True)
+    if rule.revision != revision:
+        raise AppError(409, "sync_revision_conflict", "error.sync_revision_conflict")
+    events_query = (
+        select(SyncEvent)
+        .where(SyncEvent.rule_id == id)
+        .order_by(SyncEvent.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    states_query = select(SyncState.job_id).where(SyncState.rule_id == id)
+
+    async def read():
+        events = list(await db.scalars(events_query))
+        return events, {event.job_id for event in events} | set(await db.scalars(states_query))
+
+    events, job_ids = await read()
+    if job_ids:
+        # A confirmation may hold a job while waiting for this rule lock.
+        locked_jobs = set(
+            await db.scalars(
+                select(OcrJob.id)
+                .where(OcrJob.id.in_(job_ids))
+                .order_by(OcrJob.id)
+                .with_for_update(skip_locked=True)
+            )
+        )
+        if locked_jobs != job_ids:
+            raise AppError(409, "sync_events_busy", "error.sync_events_busy")
+        events, job_ids = await read()
+    await record(db, Actor("admin", admin_id).event("sync.rule.delete", "sync_rule", id))
+    if not job_ids:
+        await finish_rule_delete(db, id)
+        await db.commit()
+        return {"deleted": True, "jobs": 0}
+    now = utcnow()
+    purging = set()
+    for event in events:
+        if event.status not in ("PENDING", "RETRYING"):
+            continue
+        if event.action == "PURGE":
+            purging.add(event.job_id)
+        else:
+            event.next_attempt_at = now
+    rule.status, rule.revision = "DELETING", revision + 1
+    rule.updated_by_admin_id, rule.updated_at = admin_id, now
+    tenants = dict(
+        (await db.execute(select(OcrJob.id, OcrJob.tenant_id).where(OcrJob.id.in_(job_ids)))).all()
+    )
+    for job_id in sorted(job_ids - purging):
+        await enqueue(db, job_id, tenants[job_id], rule, "RECORD_DELETE", "PURGE")
+    await db.commit()
+    return {"deleted": False, "jobs": len(job_ids)}
 
 
 async def versions(db: AsyncSession, id: int) -> list[dict]:

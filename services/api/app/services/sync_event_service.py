@@ -20,7 +20,7 @@ from app.models import (
 from app.schemas.sync import SyncBackfillIn, SyncEventDeleteIn, SyncEventOut
 from app.services.audit_service import record
 from app.services.organization_service import Actor
-from app.services.sync_rule_service import get_rule
+from app.services.sync_rule_service import ensure_not_deleting, get_rule
 from app.services.sync_service import enqueue
 from app.services.sync_target_service import get_target
 from app.sync.runtime import load_runtime
@@ -120,6 +120,8 @@ async def retry_events(db: AsyncSession, ids: list[int], admin_id: int) -> list[
     registered = []
     for event in rows:
         rule = await get_rule(db, event.rule_id)
+        if rule.status == "DELETING" and event.action != "PURGE":
+            continue
         retry = await enqueue(
             db,
             event.job_id,
@@ -209,6 +211,7 @@ async def delete_events(db: AsyncSession, body: SyncEventDeleteIn, admin_id: int
 
 async def backfill(db: AsyncSession, id: int, body: SyncBackfillIn, admin_id: int) -> int:
     rule = await get_rule(db, id, lock=True)
+    ensure_not_deleting(rule)
     target = await get_target(db, rule.target_id)
     if target.status != "ENABLED":
         raise AppError(409, "sync_target_disabled", "error.sync_target_disabled")

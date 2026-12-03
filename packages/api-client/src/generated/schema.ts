@@ -850,7 +850,8 @@ export interface paths {
         /** Update Rule */
         put: operations["adminSyncUpdateRule"];
         post?: never;
-        delete?: never;
+        /** Delete Rule */
+        delete: operations["adminSyncDeleteRule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2478,7 +2479,8 @@ export interface paths {
         get: operations["getOcrJob"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Unconfirmed */
+        delete: operations["deleteUnconfirmedOcrJob"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4361,6 +4363,11 @@ export interface components {
             file_name: string;
             /** Id */
             id: string;
+            /**
+             * Library Delete Eligible
+             * @default false
+             */
+            library_delete_eligible: boolean;
             /** Page Count */
             page_count: number;
             /**
@@ -5945,6 +5952,15 @@ export interface components {
             name: string;
             /** Target Id */
             target_id?: number | null;
+            /** Tenant Id */
+            tenant_id?: number | null;
+        };
+        /** SyncRuleDeleteOut */
+        SyncRuleDeleteOut: {
+            /** Deleted */
+            deleted: boolean;
+            /** Jobs */
+            jobs: number;
         };
         /** SyncRuleIn */
         SyncRuleIn: {
@@ -5999,13 +6015,14 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ACTIVE" | "PAUSED" | "DISABLED";
+            status: "ACTIVE" | "PAUSED" | "DISABLED" | "DELETING";
             /** Step Count */
             step_count: number;
             /** Target Id */
             target_id: number;
             /** Template Id */
             template_id: number;
+            tenant: components["schemas"]["OwnerItem"] | null;
             /** Tenant Id */
             tenant_id: number | null;
             /**
@@ -8388,7 +8405,7 @@ export interface operations {
             query?: {
                 target_id?: number | null;
                 template_id?: number | null;
-                status?: ("ACTIVE" | "PAUSED" | "DISABLED") | null;
+                status?: ("ACTIVE" | "PAUSED" | "DISABLED" | "DELETING") | null;
             };
             header?: never;
             path?: never;
@@ -8667,6 +8684,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncDeleteRule: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleDeleteOut"];
                 };
             };
             /** @description Validation Error */
@@ -12267,6 +12317,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteUnconfirmedOcrJob: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -60,6 +60,7 @@ export const syncApi = {
   saveRule: (id: number | undefined, body: SyncRuleInput | SyncRuleUpdate) => id === undefined
     ? call(api.POST("/api/v1/admin/sync/rules", { body: body as SyncRuleInput }))
     : call(api.PUT("/api/v1/admin/sync/rules/{id}", { params: { path: { id } }, body: body as SyncRuleUpdate })),
+  deleteRule: (id: number, revision: number) => call(api.DELETE("/api/v1/admin/sync/rules/{id}", { params: { path: { id }, query: { revision } } })),
   copyRule: (id: number, body: S["SyncRuleCopyIn"]) => call(api.POST("/api/v1/admin/sync/rules/{id}/copy", { params: { path: { id } }, body })),
   setRuleStatus: (id: number, body: S["SyncRuleStatusIn"]) => call(api.POST("/api/v1/admin/sync/rules/{id}/status", { params: { path: { id } }, body })),
   ruleVersions: (id: number) => call(api.GET("/api/v1/admin/sync/rules/{id}/versions", { params: { path: { id } } })),
