@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Tests for scripts/deploy/compose-files.sh: which Compose files a server loads, and the
 # check that PostgreSQL is published only where .env says (FR-PLAT-005, AC-005-06/07).
+# The bash -c bodies below are single-quoted on purpose: "$1" expands inside them.
+# shellcheck disable=SC2016
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/tests/lib.sh
@@ -59,8 +61,12 @@ published 'POSTGRES_USER=u' '127.0.0.1:5432' >/dev/null 2>&1
 check "not configured but published: fails" test $? -ne 0
 
 # compose_file_value: the same files as COMPOSE_FILE (relative, ':'-separated)
-cf_for() { printf '%s
-' "$1" >"$work/.env"; (source "$lib" && compose_args && compose_file_value); }
+cf_for() {
+  printf '%s
+' "$1" >"$work/.env"
+  # shellcheck disable=SC1090
+  (source "$lib" && compose_args && compose_file_value)
+}
 check "COMPOSE_FILE with nothing configured" test "$(cf_for 'POSTGRES_USER=u')" = "compose.yaml"
 check "COMPOSE_FILE with both overrides" test "$(cf_for "$(printf 'DB_BIND_IP=172.16.1.151
 ARCHERY_HOST=h

@@ -159,7 +159,11 @@ jobs:
       - name: Caddyfile is valid with the Archery site (ADR-012)
         working-directory: ${{ env.STACK_DIR }}
         run: |
-          docker run --rm -e ARCHERY_HOST=archery.localhost -e ARCHERY_UPSTREAM=10.0.0.1:9123 \
+          # Every site name must be set: an empty {$APP_HOST} turns the first site block into
+          # the global options block.
+          docker run --rm -e APP_HOST=app.localhost -e ADMIN_HOST=admin.localhost \
+            -e LINE_HOST=line.localhost \
+            -e ARCHERY_HOST=archery.localhost -e ARCHERY_UPSTREAM=10.0.0.1:9123 \
             -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
             -v "$GITHUB_WORKSPACE/scripts/deploy/caddy-sites/archery.caddy:/etc/caddy/sites-enabled/archery.caddy:ro" \
             caddy:2 caddy validate --config /etc/caddy/Caddyfile
