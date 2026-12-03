@@ -3,8 +3,8 @@ doc_id: ADR-006
 title: "ADR-006 — AI Native 开发模式：OpenSpec 管需求、SuperPowers 管实现，并重建代码"
 type: adr
 status: accepted
-version: 1.2.10
-updated: 2026-11-06
+version: 1.2.11
+updated: 2026-12-04
 owner: Product Engineering
 related: [WF-001, AGENTS, STD-004, STD-005, STD-006, PRD-001, ADR-008]
 doc_source: manual
@@ -168,7 +168,7 @@ B-2 到 B-5 的具体范围、优先级以各自 proposal 经负责人确认的�
 
 ## 发布分支与凭据（负责人决定，2026-10-30）
 
-- **发布分支**：今后从 `chore/ai-workflow-v2`（及其后续分支）开发与发布；`main`、`docs/*`、`feature_ocr_*` 等其余分支与 tag 保持原样，不改写、不 force push。
+- **发布分支**：今后从 `chore/ai-workflow-v2`（及其后续分支）开发与发布（2026-12-04 修订：`chore/ai-workflow-v2` 已废弃，后续分支为 `develop`；变更在功能分支或 worktree 分支上完成后合并到 `develop`，Deploy 只接受 `develop`，见 `db-intranet-access`）；`main`、`docs/*`、`feature_ocr_*` 等其余分支与 tag 保持原样，不改写、不 force push。
 - 本分支的历史经过改写（清除 cookie 文件与 31 个上传/导出文件）：与 `main` 的共同祖先是 `fb3f16e`，此后 `main` 上的 20 余个提交在本分支中是内容相同、哈希不同的改写版本。将来若要合并回 `main`，会出现重复提交与冲突，应改为用本分支替换 `main`，届时另行决定。
 - **凭据**：`legacy/` 及历史中的 Cloud SQL、Firestore Mongo、MySQL、TextIn 凭据不轮换、不清理历史，风险接受（团队仅 2 人）。当前代码树中已删除两个含明文密码的 sample 文件，并清空其余凭据默认值。新代码一律通过环境变量注入（服务器上的环境变量文件，ADR-008），不得硬编码默认值。
 
@@ -212,6 +212,7 @@ B-2 到 B-5 的具体范围、优先级以各自 proposal 经负责人确认的�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.2.11 | 2026-12-04 | Product Engineering | 发布分支：`chore/ai-workflow-v2` 废弃，改为 `develop`（`db-intranet-access`） |
 | 1.2.10 | 2026-11-07 | Product Engineering | §6 前端加注：小程序界面框架见 ADR-010 |
 | 1.2.9 | 2026-11-06 | Product Engineering | §7 B-3 定名 `ocr-scan-flow`，范围扩到 main 已跑通的扫描流程与小程序页面（含确认与导出）；B-4 缩小为复核、Confirm all 与正式业务数据；B-5d 范围相应调整（负责人 2026-11-06） |
 | 1.2.8 | 2026-11-06 | Product Engineering | §7 B-5c 行定名 `web-pc-account` 并写明范围（负责人 2026-11-06） |

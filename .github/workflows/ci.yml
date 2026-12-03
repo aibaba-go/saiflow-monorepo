@@ -1,9 +1,9 @@
-# CI for every push to chore/ai-workflow-v2 and every PR. Never deploys (FR-PLAT-005).
+# CI for every push to develop and every PR. Never deploys (FR-PLAT-005).
 name: CI
 
 on:
   push:
-    branches: [chore/ai-workflow-v2]
+    branches: [develop]
   pull_request:
 
 permissions:

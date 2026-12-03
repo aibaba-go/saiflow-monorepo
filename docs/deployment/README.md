@@ -227,8 +227,8 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 ## 3. 部署
 
 1. 确认要部署的提交在 GitHub Actions 的 `CI` 中已通过。
-2. 双环境 workflow 发布后，Actions → `Deploy` → Run workflow，选择分支 `chore/ai-workflow-v2` 和目标 `test` / `production`。默认 `test`；正式发布须显式选择 `production`。发布前的旧 workflow 没有目标选项，只部署仓库级配置所指的新生产。
-3. 工作流依次：检查分支（只允许 `chore/ai-workflow-v2`，选了别的分支即停止）→ 检查 CI 结果（未通过即停止）→ 构建并推送所选目标的 4 个镜像 → 复制 Compose 与脚本到目标服务器 `/opt/saiflow` → 拉取镜像、数据库迁移、重启服务 → 核对数据库端口只发布在 `.env` 的 `DB_BIND_IP` 上（未配置时不发布）→ 检查所选环境三个地址的健康检查与版本 → 确认 5432 端口从公网不可连。
+2. 双环境 workflow 发布后，Actions → `Deploy` → Run workflow，选择分支 `develop` 和目标 `test` / `production`。默认 `test`；正式发布须显式选择 `production`。发布前的旧 workflow 没有目标选项，只部署仓库级配置所指的新生产。
+3. 工作流依次：检查分支（只允许 `develop`，选了别的分支即停止）→ 检查 CI 结果（未通过即停止）→ 构建并推送所选目标的 4 个镜像 → 复制 Compose 与脚本到目标服务器 `/opt/saiflow` → 拉取镜像、数据库迁移、重启服务 → 核对数据库端口只发布在 `.env` 的 `DB_BIND_IP` 上（未配置时不发布）→ 检查所选环境三个地址的健康检查与版本 → 确认 5432 端口从公网不可连。
 4. 结果见该次运行的 Summary；任何一步失败，工作流即为失败。不同环境分别串行部署，互不更新另一环境的服务。
 
 推送代码或合并 PR **不会**触发部署。
@@ -356,7 +356,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
-| 1.14.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：§2.11 内网访问与 Archery 入口；部署核对数据库发布地址；`COMPOSE_FILE` 由部署写入 |
+| 1.14.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：§2.11 内网访问与 Archery 入口；部署核对数据库发布地址；`COMPOSE_FILE` 由部署写入；发布分支改为 `develop`（`chore/ai-workflow-v2` 已废弃） |
 | 1.13.0 | 2026-12-03 | Product Engineering | `result-sync-db`：同步库账号模板、配置步骤、下游只读授权、全库备份与多库恢复演练 |
 | 1.12.0 | 2026-11-17 | Product Engineering | `promote-new-production`：测试域名由 `test-saiflow-*` 改为 `dev-saiflow-*`（旧机 `.env`、Caddy 路由与 GitHub test Environment 变量同步），生产域名与转发桥不变 |
 | 1.11.0 | 2026-11-17 | Product Engineering | `promote-new-production`：生产/测试目标、Environment 凭据、目标隔离镜像标签、独立测试卷及共用桶限制、DNS 过渡转发说明；测试域名统一使用 `test-saiflow-*` 命名 |

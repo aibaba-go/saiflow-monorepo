@@ -3,7 +3,7 @@
 # Only this branch may be deployed (owner decision 2026-11-03). Exits 1 otherwise.
 set -euo pipefail
 
-ALLOWED_REF="refs/heads/chore/ai-workflow-v2"
+ALLOWED_REF="refs/heads/develop"
 ref="${1:-}"
 
 if [ "$ref" != "$ALLOWED_REF" ]; then
