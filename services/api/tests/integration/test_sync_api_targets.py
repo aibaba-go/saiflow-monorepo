@@ -113,7 +113,7 @@ async def test_disable_enable_and_delete_in_use_409(sync_admin, sync_db, db, db_
     "changes,status",
     [
         ({"database": SYNC_DB_B, "username": SYNC_USER_B}, "ACTIVE"),
-        ({"host": "localhost"}, "PAUSED"),
+        ({"host": "changed-sync.invalid"}, "PAUSED"),
         ({"port": 55433}, "DISABLED"),
         ({"schema": "missing_schema"}, "ACTIVE"),
     ],
@@ -128,6 +128,7 @@ async def test_referenced_target_location_cannot_redirect_cleanup(
     await db.commit()
     references = [{"id": rule.id, "name": rule.name}]
     candidate = {**target_body(sync_db), **changes, "revision": saved["revision"]}
+    assert any(candidate[key] != saved[key] for key in ("host", "port", "database", "schema"))
     response = await sync_admin.put(f"{PREFIX}/targets/{saved['id']}", json=candidate)
     assert response.status_code == 409, response.text
     assert response.json()["code"] == "sync_target_location_in_use"
