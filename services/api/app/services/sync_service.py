@@ -52,6 +52,8 @@ async def on_official(db: AsyncSession, job: OcrJob) -> int:
                     or_(SyncRule.tenant_id.is_(None), SyncRule.tenant_id == job.tenant_id),
                 )
                 .order_by(SyncRule.id)
+                .with_for_update(read=True, key_share=True)
+                .execution_options(populate_existing=True)
             )
         ).all()
     )

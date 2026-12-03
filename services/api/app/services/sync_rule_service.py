@@ -532,10 +532,17 @@ async def delete_rule(db: AsyncSession, id: int, revision: int, admin_id: int) -
 
     events, job_ids = await read()
     if job_ids:
-        # Lock the jobs the way the worker does, then re-read what it committed meanwhile.
-        await db.execute(
-            select(OcrJob.id).where(OcrJob.id.in_(job_ids)).order_by(OcrJob.id).with_for_update()
+        # A confirmation may hold a job while waiting for this rule lock.
+        locked_jobs = set(
+            await db.scalars(
+                select(OcrJob.id)
+                .where(OcrJob.id.in_(job_ids))
+                .order_by(OcrJob.id)
+                .with_for_update(skip_locked=True)
+            )
         )
+        if locked_jobs != job_ids:
+            raise AppError(409, "sync_events_busy", "error.sync_events_busy")
         events, job_ids = await read()
     await record(db, Actor("admin", admin_id).event("sync.rule.delete", "sync_rule", id))
     if not job_ids:

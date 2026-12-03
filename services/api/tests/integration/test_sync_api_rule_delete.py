@@ -1,10 +1,20 @@
+import asyncio
 from datetime import timedelta
 
 import pytest
 from sqlalchemy import func, select, text
 
 from app.clock import utcnow
-from app.models import SyncEvent, SyncRule, SyncRuleVersion, SyncState, SyncTarget
+from app.models import (
+    OcrJob,
+    ResultVersion,
+    SyncEvent,
+    SyncRule,
+    SyncRuleVersion,
+    SyncState,
+    SyncTarget,
+)
+from app.services import sync_rule_service, sync_service
 from app.services.sync_service import on_results_deleted
 from tests.integration.test_sync_api_events import event_case as _event_case
 from tests.integration.test_sync_api_events import failed_event, process
@@ -75,10 +85,16 @@ async def test_delete_never_synced_rule_immediately(sync_admin, event_case):
 
 async def test_delete_synced_rule_cascades(sync_admin, event_case):
     case, _, rule, conn = event_case
-    await case.job()
-    await case.job()
+    jobs = [await case.job(), await case.job()]
+    jobs_query = (
+        select(OcrJob.__table__).where(OcrJob.id.in_([job.id for job in jobs])).order_by(OcrJob.id)
+    )
+    results_query = select(ResultVersion.__table__).order_by(ResultVersion.id)
+    original_jobs = (await case.db.execute(jobs_query)).all()
+    original_results = (await case.db.execute(results_query)).all()
     assert await process(case) == 2
     assert await rows(conn) == 2
+    assert (await (await conn.execute("SELECT count(*) FROM po_lines")).fetchone())[0] == 4
     response = await delete_rule(sync_admin, rule.id, rule.revision)
     assert response.status_code == 200, response.text
     assert response.json() == {"deleted": False, "jobs": 2}
@@ -88,14 +104,27 @@ async def test_delete_synced_rule_cascades(sync_admin, event_case):
     assert [item["id"] for item in listed.json()["items"]] == [rule.id]
     assert await process(case) == 2
     assert await rows(conn) == 0
+    assert (await (await conn.execute("SELECT count(*) FROM po_lines")).fetchone())[0] == 0
     await assert_gone(sync_admin, case.db, rule.id)
+    assert (await case.db.execute(jobs_query)).all() == original_jobs
+    assert (await case.db.execute(results_query)).all() == original_results
+    audit = "SELECT count(*) FROM audit_log WHERE action='sync.rule.delete'"
+    assert await case.db.scalar(text(audit)) == 1
 
 
 async def test_delete_revision_conflict_409(sync_admin, event_case):
-    case, _, rule, _ = event_case
+    case, _, rule, conn = event_case
+    await case.job()
+    assert await process(case) == 1
+    original = (await sync_admin.get(f"{PREFIX}/rules/{rule.id}")).json()
+    events_query = select(SyncEvent.__table__).order_by(SyncEvent.id)
+    original_events = (await case.db.execute(events_query)).all()
     response = await delete_rule(sync_admin, rule.id, rule.revision + 1)
     assert response.status_code == 409 and response.json()["code"] == "sync_revision_conflict"
-    assert await count(case.db, SyncRule, SyncRule.id == rule.id) == 1
+    assert (await sync_admin.get(f"{PREFIX}/rules/{rule.id}")).json() == original
+    assert (await case.db.execute(events_query)).all() == original_events
+    assert await rows(conn) == 1
+    assert (await (await conn.execute("SELECT count(*) FROM po_lines")).fetchone())[0] == 2
 
 
 async def test_deleting_rule_not_registered_and_blocks_operations(sync_admin, event_case):
@@ -141,7 +170,8 @@ async def test_delete_retry_after_target_failure(sync_admin, event_case):
     assert await process(case) == 1
     purge = await case.db.scalar(select(SyncEvent).where(SyncEvent.action == "PURGE"))
     assert purge.status == "FAILED"
-    assert (await sync_admin.get(f"{PREFIX}/rules/{rule.id}")).json()["status"] == "DELETING"
+    deleting = (await sync_admin.get(f"{PREFIX}/rules/{rule.id}")).json()
+    assert deleting["status"] == "DELETING" and deleting["failed_count"] >= 1
     assert await rows(conn) == 1
     await restore_target(case.db, saved, port)
     again = await delete_rule(sync_admin, rule.id, await revision(case.db, rule.id))
@@ -188,6 +218,70 @@ async def test_delete_again_skips_jobs_with_pending_purge(sync_admin, event_case
     assert await count(case.db, SyncEvent, SyncEvent.action == "PURGE") == 2
     assert await process(case) == 2
     assert await rows(conn) == 0
+    await assert_gone(sync_admin, case.db, rule.id)
+
+
+async def test_confirm_during_immediate_delete_keeps_job(sync_admin, event_case, monkeypatch):
+    case, _, rule, _ = event_case
+    deleting, confirming, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    real_record, real_official = sync_rule_service.record, sync_service.on_official
+    backend_pid = None
+
+    async def pause_delete(*args, **kwargs):
+        deleting.set()
+        await asyncio.wait_for(release.wait(), 5)
+        return await real_record(*args, **kwargs)
+
+    async def observe_confirmation(db, job):
+        nonlocal backend_pid
+        backend_pid = await db.scalar(text("SELECT pg_backend_pid()"))
+        confirming.set()
+        return await real_official(db, job)
+
+    async def wait_for_lock():
+        async with case.maker() as observer:
+            while True:
+                await observer.execute(text("SELECT pg_stat_clear_snapshot()"))
+                waiting = await observer.scalar(
+                    text("SELECT wait_event_type FROM pg_stat_activity WHERE pid=:pid"),
+                    {"pid": backend_pid},
+                )
+                if waiting == "Lock":
+                    return
+
+    monkeypatch.setattr(sync_rule_service, "record", pause_delete)
+    monkeypatch.setattr(sync_service, "on_official", observe_confirmation)
+    deletion = asyncio.create_task(delete_rule(sync_admin, rule.id, rule.revision))
+    await asyncio.wait_for(deleting.wait(), 5)
+    confirmation = asyncio.create_task(case.job())
+    try:
+        await asyncio.wait_for(confirming.wait(), 5)
+        await asyncio.wait_for(wait_for_lock(), 5)
+    finally:
+        release.set()
+    response = await asyncio.wait_for(deletion, 5)
+    assert response.status_code == 200 and response.json()["deleted"] is True
+    job = await asyncio.wait_for(confirmation, 5)
+    assert job.review_status == "CONFIRMED"
+    assert await count(case.db, ResultVersion, ResultVersion.job_id == job.id) == 1
+    assert await count(case.db, SyncEvent, SyncEvent.job_id == job.id) == 0
+
+
+async def test_delete_busy_confirmation_retries_without_deadlock(sync_admin, event_case):
+    case, _, rule, _ = event_case
+    job = await case.job()
+    await process(case)
+    await case.db.execute(select(OcrJob.id).where(OcrJob.id == job.id).with_for_update())
+    try:
+        response = await asyncio.wait_for(delete_rule(sync_admin, rule.id, rule.revision), 2)
+        assert response.status_code == 409 and response.json()["code"] == "sync_events_busy"
+    finally:
+        await case.db.rollback()
+    await case.db.refresh(rule)
+    assert await revision(case.db, rule.id) == rule.revision
+    retry = await delete_rule(sync_admin, rule.id, rule.revision)
+    assert retry.status_code == 200 and retry.json()["deleted"] is False
+    await process(case)
     await assert_gone(sync_admin, case.db, rule.id)
 
 
