@@ -442,6 +442,7 @@ export const th: Record<MessageKey, string> = {
   "err.version_conflict": "มีผู้อื่นแก้ไขผลลัพธ์นี้",
   "err.result_confirmed": "ผลลัพธ์นี้ยืนยันแล้ว",
   "err.required_missing": "กรุณากรอกช่องที่จำเป็น",
+  "err.field_format_invalid": "โปรดแก้ไขค่าในช่องที่ทำเครื่องหมายก่อนยืนยัน",
   "err.job_not_terminal": "การจดจำยังทำงานอยู่",
   "err.mapping_in_progress": "กำลังแปลงตามแม่แบบอยู่",
   "err.mapping_limit": "แปลงแม่แบบครบจำนวนแล้ว",

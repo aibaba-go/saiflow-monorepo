@@ -351,6 +351,7 @@ export const zh: Record<MessageKey, string> = {
   "history.empty": "还没有任务",
   "history.end": "已全部显示。",
   "err.required_missing": "请填写必填字段。",
+  "err.field_format_invalid": "请修正标出的字段值后再确认。",
   "err.result_not_confirmed": "请先确认结果再导出。",
   "err.download_ticket_unavailable": "暂不能从 LINE 下载。",
   "history.more": "加载更多",

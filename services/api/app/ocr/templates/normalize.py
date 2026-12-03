@@ -287,7 +287,7 @@ def required_missing(groups: list[dict], structured: Any) -> list[str]:
 
 
 def type_warnings(groups: list[dict], structured: Any) -> list[dict]:
-    """当前内容中与模板类型不符的值（仅提示，不阻断保存或确认）。"""
+    """当前内容中类型或精度与模板不符的字段。"""
     warnings: list[dict] = []
     data = structured if isinstance(structured, dict) else {}
     for group in groups:

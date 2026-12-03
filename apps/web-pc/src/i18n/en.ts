@@ -441,6 +441,7 @@ export const en = {
   "err.version_conflict": "Someone else changed this result.",
   "err.result_confirmed": "This result is already confirmed.",
   "err.required_missing": "Please fill in the required fields.",
+  "err.field_format_invalid": "Correct the highlighted field values before confirming.",
   "err.job_not_terminal": "Recognition is still running.",
   "err.mapping_in_progress": "A template conversion is already running.",
   "err.mapping_limit": "No more template conversions are allowed for this document.",

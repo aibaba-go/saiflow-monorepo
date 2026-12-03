@@ -350,6 +350,7 @@ export const en = {
   "history.empty": "No tasks yet",
   "history.end": "That's all.",
   "err.required_missing": "Please fill in the required fields.",
+  "err.field_format_invalid": "Correct the highlighted field values before confirming.",
   "err.result_not_confirmed": "Confirm the result before exporting.",
   "err.download_ticket_unavailable": "Download from LINE is not available right now.",
   "history.more": "Load more",

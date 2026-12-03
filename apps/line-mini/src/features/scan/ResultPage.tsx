@@ -179,6 +179,10 @@ export function ResultPage() {
         if (out.paths[0]) setTimeout(() => scrollToField(out.paths[0]!), 0);
       } else if (out.kind === "error") {
         if (out.error.code === "plan_expired") setExpired(true);
+        if (out.error.code === "field_format_invalid") {
+          const first = out.error.fields[0]?.replace(/^structured\./, "");
+          if (first) setTimeout(() => scrollToField(first), 0);
+        }
         setError(out.error);
       }
     } catch (e) {
@@ -234,6 +238,11 @@ export function ResultPage() {
   const current: SwitchTarget = data?.template?.template_version_id ?? "generic";
   const manualFailure = mapping?.status === "FAILED";
   const allMissing = [...new Set([...(data?.missing_required ?? []), ...missing])];
+  const formatError = error instanceof ApiError && error.code === "field_format_invalid" ? error : null;
+  const warnings = new Set([
+    ...(data?.warnings ?? []).map((w) => w.path),
+    ...(formatError?.fields ?? []).map((f) => f.replace(/^structured\./, "")),
+  ]);
   const reviewKey = locked
     ? "job.review.CONFIRMED"
     : data && data.version > 1
@@ -311,7 +320,7 @@ export function ResultPage() {
             {allMissing.length > 0 && (
               <p className={s["template-notice"]}>{t("template.requiredMissing", { n: allMissing.length })}</p>
             )}
-            {(data.warnings ?? []).length > 0 && <p className={s["template-notice"]}>{t("template.typeWarnings")}</p>}
+            {!formatError && warnings.size > 0 && <p className={s["template-notice"]}>{t("template.typeWarnings")}</p>}
             {(data.amount_issues ?? []).length > 0 && (
               <p className={s["template-notice"]}>{t("result.amountIssues", { n: data.amount_issues!.length })}</p>
             )}
@@ -358,7 +367,7 @@ export function ResultPage() {
                 groups={groups}
                 schemaName={data.template?.name}
                 missing={new Set(allMissing)}
-                warnings={new Set((data.warnings ?? []).map((w) => w.path))}
+                warnings={warnings}
                 amountIssues={new Map((data.amount_issues ?? []).map((a) => [a.path, a.computed]))}
                 editable={!locked && !busy && mayEdit}
                 onChange={(next) => setDraft({ base: data.version, value: next })}

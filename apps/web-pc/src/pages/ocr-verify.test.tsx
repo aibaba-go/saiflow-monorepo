@@ -145,6 +145,46 @@ describe("verify (FR-SYS-129)", () => {
     expect(within(screen.getByTestId("verify-queue")).getByText("A.png")).toBeInTheDocument();
   });
 
+  it("keeps an invalid draft, scrolls to the first format error, and confirms the correction (009-08)", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const invalid = { document: { ...doc("IV-A").document, invoice_date: "31/02/2026" } };
+    const corrected = { document: { ...invalid.document, invoice_date: "2026-02-28" } };
+    const path = "document.invoice_date";
+    const { api, state } = verifyApi({
+      "PATCH /api/v1/ocr/jobs/A/result": async (r) => {
+        const { confirm, structured } = (await r.json()) as { confirm: boolean; structured: typeof invalid | null };
+        const saved = structured ?? (state.results.A!.structured as typeof invalid);
+        if (confirm && saved.document.invoice_date === "31/02/2026") {
+          return json(422, { code: "field_format_invalid", fields: [`structured.${path}`, "structured.document.total"] });
+        }
+        state.results.A = result(saved, { version: Number(state.results.A!.version) + Number(!confirm), confirmed: confirm });
+        if (confirm) state.list = state.list.filter((j) => j.id !== "A");
+        return json(200, state.results.A);
+      },
+    });
+    renderAt("/verify/A");
+    const date = await field("Invoice date");
+    fireEvent.change(date, { target: { value: invalid.document.invoice_date } });
+    await userEvent.click(screen.getByRole("button", { name: en("ocr.confirm") }));
+    await waitFor(() => expect(scroll.mock.contexts).toContain(document.querySelector(`[data-path="${path}"]`)));
+    expect(date).toHaveValue("31/02/2026");
+    expect(date.closest("[data-path]")).toHaveClass("type-warning");
+    expect(within(screen.getByTestId("verify-queue")).getByText("A.png")).toBeInTheDocument();
+    expect(state.results.A?.structured).toEqual(invalid);
+
+    fireEvent.change(date, { target: { value: corrected.document.invoice_date } });
+    await userEvent.click(screen.getByRole("button", { name: en("ocr.confirm") }));
+    expect(await screen.findByText(en("ocr.confirmed"))).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Invoice No." })).toHaveValue("IV-B"));
+    expect(await api.bodies("PATCH /api/v1/ocr/jobs/A/result")).toEqual([
+      { confirm: false, expected_version: 1, structured: invalid },
+      { confirm: true, expected_version: 2, structured: null },
+      { confirm: false, expected_version: 2, structured: corrected },
+      { confirm: true, expected_version: 3, structured: null },
+    ]);
+  });
+
   it("change to generic saves draft first (129-04)", async () => {
     const { api } = verifyApi();
     renderAt("/verify/A");

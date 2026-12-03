@@ -351,6 +351,7 @@ export const th: Record<MessageKey, string> = {
   "history.empty": "ยังไม่มีงาน",
   "history.end": "แสดงครบแล้ว",
   "err.required_missing": "กรุณากรอกช่องที่จำเป็น",
+  "err.field_format_invalid": "โปรดแก้ไขค่าในช่องที่ทำเครื่องหมายก่อนยืนยัน",
   "err.result_not_confirmed": "ยืนยันผลลัพธ์ก่อนส่งออก",
   "err.download_ticket_unavailable": "ดาวน์โหลดจาก LINE ยังไม่พร้อมใช้งาน",
   "history.more": "โหลดเพิ่ม",

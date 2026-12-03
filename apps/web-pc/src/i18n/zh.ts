@@ -442,6 +442,7 @@ export const zh: Record<MessageKey, string> = {
   "err.version_conflict": "内容已被他人修改。",
   "err.result_confirmed": "该结果已确认。",
   "err.required_missing": "请填写必填字段。",
+  "err.field_format_invalid": "请修正标出的字段值后再确认。",
   "err.job_not_terminal": "识别尚未完成。",
   "err.mapping_in_progress": "模板转换正在进行中。",
   "err.mapping_limit": "该单据的模板转换次数已用完。",
