@@ -95,4 +95,10 @@ done
 check "sync worker never receives SYNC_DB_PASSWORD" bash -c "! grep -q SYNC_DB_PASSWORD <<<\"\$1\"" _ "$sync"
 check "no service receives SYNC_DB_PASSWORD" bash -c "! grep -q SYNC_DB_PASSWORD '$deploy/compose.yaml'"
 check "env.example lists SYNC_DB_PASSWORD" grep -q '^SYNC_DB_PASSWORD=' "$deploy/env.example"
+# db-intranet-access: PostgreSQL is published only through the override, on DB_BIND_IP only
+intranet="$deploy/compose.db-intranet.yaml"
+check "intranet override publishes only DB_BIND_IP:5432" bash -c "[ \"\$(grep -v '^ *#' '$intranet' | grep -c ':5432')\" = 1 ] && grep -qF '\"\${DB_BIND_IP:?}:5432:5432\"' '$intranet'"
+check "intranet override changes only postgres ports" bash -c "[ \"\$(grep -v '^ *#' '$intranet' | grep -cE '^ {2}[a-z]')\" = 1 ] && grep -q '^  postgres:' '$intranet'"
+check "deploy copies the intranet override and compose-files.sh" bash -c "grep -q 'scripts/deploy/compose.db-intranet.yaml' '$wf/deploy.yml' && grep -q 'scripts/deploy/compose-files.sh' '$wf/deploy.yml'"
+check "env.example lists DB_BIND_IP" grep -q '^DB_BIND_IP=' "$deploy/env.example"
 finish
