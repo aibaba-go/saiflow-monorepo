@@ -3,6 +3,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.template_management import OwnerItem
+
 
 class SyncTargetIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -212,6 +214,7 @@ class SyncRuleUpdateIn(SyncRuleIn):
 class SyncRuleCopyIn(_SyncIn):
     name: str = Field(min_length=1, max_length=100)
     target_id: SyncId | None = None
+    tenant_id: SyncId | None = None
 
     @field_validator("name")
     @classmethod
@@ -234,6 +237,7 @@ class SyncRuleOut(BaseModel):
     target_id: int
     template_id: int
     tenant_id: int | None
+    tenant: OwnerItem | None
     status: Literal["ACTIVE", "PAUSED", "DISABLED"]
     version: int
     revision: int

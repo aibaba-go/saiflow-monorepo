@@ -369,11 +369,28 @@ async def rule_out(db: AsyncSession, rule: SyncRule) -> dict:
     )
     return {
         **{key: getattr(rule, key) for key in keys},
+        "tenant": await _tenant_out(db, rule.tenant_id),
         "last_success_at": success,
         "last_failure_at": failure,
         "failed_count": count,
         "step_count": len(rule.config["steps"]),
     }
+
+
+async def _tenant_out(db: AsyncSession, tenant_id: int | None) -> dict | None:
+    if tenant_id is None:
+        return None
+    kind, org_name, user_name, email = (
+        await db.execute(
+            select(Tenant.kind, Organization.name, User.display_name, User.email)
+            .outerjoin(Organization, Organization.tenant_id == Tenant.id)
+            .outerjoin(User, User.id == Tenant.owner_user_id)
+            .where(Tenant.id == tenant_id)
+        )
+    ).one()
+    if kind == "organization":
+        return {"tenant_id": tenant_id, "kind": kind, "name": org_name, "email": None}
+    return {"tenant_id": tenant_id, "kind": "personal", "name": user_name, "email": email}
 
 
 async def list_rules(db: AsyncSession, *, target_id=None, template_id=None, status=None):
@@ -469,7 +486,7 @@ async def copy_rule(db: AsyncSession, settings: Settings, id: int, body, admin_i
         description=rule.description,
         target_id=body.target_id or rule.target_id,
         template_id=rule.template_id,
-        tenant_id=rule.tenant_id,
+        tenant_id=body.tenant_id if "tenant_id" in body.model_fields_set else rule.tenant_id,
         config=rule.config,
     )
     return await create_rule(db, settings, draft, admin_id)

@@ -4,7 +4,14 @@ import psycopg
 import pytest
 from sqlalchemy import select, text
 
-from app.models import DocumentTemplateVersion, SyncEvent, SyncRule, SyncRuleVersion
+from app.models import (
+    DocumentTemplateVersion,
+    Organization,
+    SyncEvent,
+    SyncRule,
+    SyncRuleVersion,
+    Tenant,
+)
 from app.sync.worker import TargetPool, run_once
 from tests.integration.sync_fixtures import SYNC_DB_B, SYNC_USER_B, conninfo
 from tests.integration.sync_helpers import build_case
@@ -452,3 +459,81 @@ async def test_copy_blank_name_returns_422(sync_admin, rule_case):
     saved = await create_rule(sync_admin, case, target)
     response = await sync_admin.post(f"{PREFIX}/rules/{saved['id']}/copy", json={"name": " "})
     assert response.status_code == 422, response.text
+
+
+@pytest.fixture
+async def org_tenant(db):
+    tenant = Tenant(kind="organization")
+    db.add(tenant)
+    await db.flush()
+    db.add(Organization(tenant_id=tenant.id, name="Siam Parts", contact_phone="020000000"))
+    await db.commit()
+    return tenant
+
+
+async def test_rule_out_shows_tenant_name(sync_admin, rule_case, org_tenant):
+    case, target = rule_case
+    org_rule = await create_rule(sync_admin, case, target, tenant_id=org_tenant.id)
+    assert org_rule["tenant"] == {
+        "tenant_id": org_tenant.id,
+        "kind": "organization",
+        "name": "Siam Parts",
+        "email": None,
+    }
+    personal = await create_rule(
+        sync_admin, case, target, name="Personal", tenant_id=case.tenant.id
+    )
+    assert personal["tenant"]["kind"] == "personal"
+    assert personal["tenant"]["name"] == "PO Owner"
+    everyone = await create_rule(sync_admin, case, target, name="Everyone")
+    assert everyone["tenant"] is None
+    items = (await sync_admin.get(f"{PREFIX}/rules")).json()["items"]
+    assert [item["tenant"] for item in items] == [
+        org_rule["tenant"],
+        personal["tenant"],
+        None,
+    ]
+
+
+async def test_copy_keeps_or_changes_tenant(sync_admin, rule_case, org_tenant):
+    case, target = rule_case
+    saved = await create_rule(sync_admin, case, target, tenant_id=case.tenant.id)
+    copy = f"{PREFIX}/rules/{saved['id']}/copy"
+    kept = await sync_admin.post(copy, json={"name": "Kept"})
+    assert kept.status_code == 201, kept.text
+    assert kept.json()["tenant_id"] == case.tenant.id
+    changed = await sync_admin.post(copy, json={"name": "Changed", "tenant_id": org_tenant.id})
+    assert changed.status_code == 201, changed.text
+    assert changed.json()["tenant_id"] == org_tenant.id
+    everyone = await sync_admin.post(copy, json={"name": "Everyone", "tenant_id": None})
+    assert everyone.status_code == 201, everyone.text
+    assert everyone.json()["tenant_id"] is None
+    original = (await sync_admin.get(f"{PREFIX}/rules/{saved['id']}")).json()
+    assert original["tenant_id"] == case.tenant.id
+    missing = await sync_admin.post(copy, json={"name": "Missing", "tenant_id": 999999})
+    assert missing.status_code == 422 and missing.json()["code"] == "sync_tenant_missing"
+
+
+async def test_edit_tenant_only_affects_new_registrations(
+    sync_admin, rule_case, org_tenant, po_target, db
+):
+    case, target = rule_case
+    saved = await create_rule(sync_admin, case, target, tenant_id=case.tenant.id)
+    synced = await case.job()
+    pool = TargetPool(case.settings)
+    try:
+        assert await run_once(case.maker, case.settings, pool) == 1
+    finally:
+        await pool.close_all()
+    response = await sync_admin.put(
+        f"{PREFIX}/rules/{saved['id']}",
+        json={**rule_body(case, target, tenant_id=org_tenant.id), "revision": saved["revision"]},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["version"] == 2 and response.json()["tenant"]["name"] == "Siam Parts"
+    await case.job()
+    events = (await db.scalars(select(SyncEvent).where(SyncEvent.rule_id == saved["id"]))).all()
+    assert [event.job_id for event in events] == [synced.id]
+    conn = po_target[0]
+    rows = await (await conn.execute("SELECT saiflow_job_id FROM po_header")).fetchall()
+    assert rows == [(synced.id,)]
