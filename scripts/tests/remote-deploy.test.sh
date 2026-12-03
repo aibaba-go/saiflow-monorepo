@@ -113,6 +113,12 @@ token-123
 check "intranet deploy exits 0" test "$code" -eq 0
 check "intranet deploy pulls with the override" grep -q 'compose.db-intranet.yaml.* pull' "$FAKE_LOG"
 check "intranet deploy starts with the override" grep -q 'compose.db-intranet.yaml.* up -d --remove-orphans' "$FAKE_LOG"
+# plain `docker compose` in /opt/saiflow (README commands) must load the same files
+check "intranet deploy records COMPOSE_FILE" grep -qx 'COMPOSE_FILE=compose.yaml:compose.db-intranet.yaml' "$work/.env"
+printf 'bot
+token-123
+' | FAKE_DB_PORT='172.16.1.151:5432' bash "$script" newsha >/dev/null 2>&1
+check "COMPOSE_FILE written once on redeploy" test "$(grep -c '^COMPOSE_FILE=' "$work/.env")" -eq 1
 rm -rf "$work"
 
 setup
@@ -141,5 +147,14 @@ check "public DB_BIND_IP exits non-zero" test "$code" -ne 0
 check "public DB_BIND_IP is named" grep -q DB_BIND_IP <<<"$out"
 check "public DB_BIND_IP changes nothing" test ! -s "$FAKE_LOG"
 check "public DB_BIND_IP keeps IMAGE_TAG" grep -qx 'IMAGE_TAG=oldsha' "$work/.env"
+rm -rf "$work"
+
+setup
+echo 'COMPOSE_FILE=compose.yaml:compose.db-intranet.yaml' >>"$work/.env"
+printf 'bot
+token-123
+' | bash "$script" newsha >/dev/null 2>&1; code=$?
+check "unconfigured deploy exits 0" test "$code" -eq 0
+check "unconfigured deploy drops a stale COMPOSE_FILE" bash -c "! grep -q '^COMPOSE_FILE=' '$work/.env'"
 rm -rf "$work"
 finish

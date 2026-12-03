@@ -58,6 +58,14 @@ check "not configured and not published: passes" test $? -eq 0
 published 'POSTGRES_USER=u' '127.0.0.1:5432' >/dev/null 2>&1
 check "not configured but published: fails" test $? -ne 0
 
+# compose_file_value: the same files as COMPOSE_FILE (relative, ':'-separated)
+cf_for() { printf '%s
+' "$1" >"$work/.env"; (source "$lib" && compose_args && compose_file_value); }
+check "COMPOSE_FILE with nothing configured" test "$(cf_for 'POSTGRES_USER=u')" = "compose.yaml"
+check "COMPOSE_FILE with both overrides" test "$(cf_for "$(printf 'DB_BIND_IP=172.16.1.151
+ARCHERY_HOST=h
+ARCHERY_UPSTREAM=172.16.1.185:9123')")" = "compose.yaml:compose.db-intranet.yaml:compose.archery.yaml"
+
 # Archery entry on Caddy: both variables or neither; upstream is intranet IPv4:port
 out="$(args_for 'POSTGRES_USER=u')"
 check "no Archery variables: no Archery override" bash -c '[[ "$1" != *"compose.archery.yaml"* ]]' _ "$out"

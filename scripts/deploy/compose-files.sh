@@ -63,6 +63,18 @@ compose_args() {
   fi
 }
 
+# compose_file_value: the files of COMPOSE_ARGS as a COMPOSE_FILE value (relative to
+# $DEPLOY_DIR, ':'-separated), so plain `docker compose` there loads the same files.
+compose_file_value() {
+  local arg next=0 files=()
+  for arg in "${COMPOSE_ARGS[@]}"; do
+    [ "$next" = 1 ] && files+=("${arg#"$DEPLOY_DIR"/}")
+    next=0
+    [ "$arg" = "-f" ] && next=1
+  done
+  (IFS=:; printf '%s' "${files[*]}")
+}
+
 # check_db_published: PostgreSQL is published exactly on DB_BIND_IP:5432, or not at all
 # when DB_BIND_IP is empty. Prints the actual mapping when it differs.
 check_db_published() {
