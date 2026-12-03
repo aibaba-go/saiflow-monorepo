@@ -6,7 +6,7 @@
 部署 SHALL 只能由人手动触发，推送代码或合并 PR SHALL NOT 自动部署。部署 SHALL 只接受 CI 已通过的提交。仓库内容 SHALL NOT 包含私钥、服务账号密钥或其他凭据；部署所需的凭据 SHALL 只保存在 CI 平台的加密 Secrets 中；服务器上 SHALL NOT 长期保存镜像仓库凭据。系统数据库 SHALL NOT 可从公网访问；系统数据库 SHALL 只接受来自本机 Docker 内部网络和本环境专用内网的连接（ADR-012）。部署 SHALL 在后端健康检查（含数据库连通性）以及三个前端地址的健康检查都返回正常后才报告成功，否则报告失败。
 
 #### Scenario: AC-FR-PLAT-005-01 推送不触发部署
-- **WHEN** 向 `chore/ai-workflow-v2` 推送提交
+- **WHEN** 向 `develop` 推送提交
 - **THEN** CI 运行，但不发生任何部署
 
 #### Scenario: AC-FR-PLAT-005-02 拒绝未通过 CI 的提交

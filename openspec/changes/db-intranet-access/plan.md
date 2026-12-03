@@ -96,11 +96,22 @@
 - [ ] **Step 2：** 运行 `grep -rn "只在 Docker 内部网络可达" docs AGENTS.md`，预期没有输出；再运行 `git diff --check`，预期通过。
 - [ ] **Step 3：提交** `[db-intranet-access] record intranet-only database access and the Archery entry (ADR-012)`
 
-### Task 4：TEST 发布与验收（需要负责人授权）
+### Task 4：发布分支改为 `develop`（AC-FR-PLAT-005-01、-02）
 
-- [ ] **Step 1：** 推送后等待 CI 全部通过。
+**Files:**
+- Modify：`scripts/require-deploy-branch.sh`（`ALLOWED_REF="refs/heads/develop"`）、`scripts/tests/require-deploy-branch.test.sh`、`.github/workflows/ci.yml`（`on.push.branches: [develop]`，首行注释）、`.github/workflows/deploy.yml`（步骤名）、`docs/deployment/README.md` §3、`docs/30-design/adr/ADR-006-ai-native-workflow.md`（发布分支一节加注，版本 1.2.11）
+
+- [ ] **Step 1：改测试。** `refs/heads/develop` → 0；`refs/heads/chore/ai-workflow-v2` → 1；`refs/tags/develop` → 1；`refs/heads/develop-old` → 1；其余原有用例保留。
+- [ ] **Step 2：** 运行 `bash scripts/tests/require-deploy-branch.test.sh`，预期 FAIL。
+- [ ] **Step 3：** 修改脚本、两个工作流和文档。
+- [ ] **Step 4：** 运行 `require-deploy-branch`、`workflow-config`、`compose-config` 测试，再运行 `git grep -n 'chore/ai-workflow-v2' -- .github scripts docs/deployment`，预期测试通过、grep 没有输出。
+- [ ] **Step 5：提交** `[db-intranet-access] deploy from develop instead of the retired chore/ai-workflow-v2 (FR-PLAT-005)`
+
+### Task 5：TEST 发布与验收（需要负责人授权）
+
+- [ ] **Step 1：** 推送 `develop` 后等待 CI 全部通过。
 - [ ] **Step 2：** 经负责人授权，在 `dev-saiflow-01` 的 `/opt/saiflow/.env` 中写入 Global Constraints 里的三个值，保持文件权限 600。
-- [ ] **Step 3：** 用 Actions Deploy 部署到 `test`，预期成功，且“database port is closed from outside”这一步通过（AC-06）。
+- [ ] **Step 3：** 用 Actions Deploy（分支 `develop`）部署到 `test`，预期成功，且“database port is closed from outside”这一步通过（AC-06）。
 - [ ] **Step 4：** 从 `dev-saiflow-02` 运行 `nc -z -w 5 172.16.1.151 5432`，预期成功（AC-07）。打开 `https://dev-archery.aibaba.asia`，预期返回 Archery 登录页，HTTPS 证书有效。
 - [ ] **Step 5：** 把结果写入 `openspec/changes/db-intranet-access/verification.md`（AC → 证据 → 结果），然后提交。
 

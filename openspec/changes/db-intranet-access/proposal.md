@@ -7,6 +7,7 @@
 ## What Changes
 
 - 修改 FR-PLAT-005：数据库仍然 SHALL NOT 从公网访问，另外 SHALL 只接受本机 Docker 内部网络和本环境专用内网的连接。
+- 发布分支由已废弃的 `chore/ai-workflow-v2` 改为 `develop`（负责人 2026-12-04 确认）：推送到 `develop` 和所有 PR 运行 CI；Deploy 只接受 `develop` 上 CI 已通过的提交，仍由人手动触发、手动选择 `test` / `production`。功能分支或 worktree 分支合并到 `develop`。AC-FR-PLAT-005-01 的推送分支相应改为 `develop`。
 - 新增 AC-FR-PLAT-005-07：从本环境内网中的另一台服务器可以连接数据库；同一端口从公网不能连接。AC-FR-PLAT-005-06 保持不变。
 - 新增 `ADR-012`（数据库仅限内网访问），修订 ADR-008（服务器、数据库两行以及暴露面一节）。服务器表补上 `dev-saiflow-01`、`dev-saiflow-02` 的公网 IP 和内网 IP；文档中这套环境写作"开发/测试环境"，部署目标仍叫 `test`；生产环境写"尚未部署，部署时用相同策略"。
 - `AGENTS.md` 规则 7 增加一个例外：数据库管理员口令可以配置到本环境的数据库管理工具（Archery）中。该工具只部署在本环境专用内网内的服务器上，权限与审计由工具内部的策略控制。
@@ -22,7 +23,7 @@
 
 ### Modified Capabilities
 
-- `platform-baseline`：修改 FR-PLAT-005 中数据库可访问范围的语句，新增一条验收标准。
+- `platform-baseline`：修改 FR-PLAT-005 中数据库可访问范围的语句与 AC-FR-PLAT-005-01 的推送分支，新增一条验收标准。
 
 ## Impact
 
@@ -38,6 +39,8 @@
 - 不改动生产环境（尚未部署）；以后部署生产时采用相同策略。
 - 不开放公网访问数据库，也不改变 SSH 隧道这种访问方式。
 - 不修改 PDPA 与操作审计相关的要求（负责人确认这次无需考虑）。
+- 不做自动部署，不建 `release` 分支。负责人 2026-12-04 决定拆到后续 change（暂名 `branch-deploy-flow`）：推送到 `develop` 且 CI 通过后自动部署到测试环境，测试仍可手动重新部署；推送到 `release` 只运行 CI，生产仍手动触发且只接受 `release` 上 CI 已通过的提交；`release` 在本变更 TEST 验收通过后从 `develop` 创建。
+- 不处理废弃分支上尚未进入 `develop` 的其他提交（例如 `sync-rule-delete`），由其作者合并到 `develop`。
 
 ## Open questions
 
