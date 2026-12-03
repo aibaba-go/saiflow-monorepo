@@ -126,6 +126,7 @@ export const en = {
   "usage.noPlan": "No plan",
   "usage.validUntil": "Plan valid until {date}",
   "usage.expiredOn": "expired on {date}",
+  "usage.planExpiredNotice": "Your {plan} plan expired on {date}.",
   "usage.remainingHint": "scans left this month",
   "usage.free": "Free scans: {n}",
   "usage.paused": "paused",

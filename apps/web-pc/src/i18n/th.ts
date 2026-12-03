@@ -127,6 +127,7 @@ export const th: Record<MessageKey, string> = {
   "usage.noPlan": "ไม่มีแพ็กเกจ",
   "usage.validUntil": "แพ็กเกจใช้ได้ถึง {date}",
   "usage.expiredOn": "หมดอายุเมื่อ {date}",
+  "usage.planExpiredNotice": "แพ็กเกจ {plan} ของคุณหมดอายุเมื่อ {date}",
   "usage.remainingHint": "จำนวนสแกนที่เหลือเดือนนี้",
   "usage.free": "สแกนฟรี: {n}",
   "usage.paused": "หยุดชั่วคราว",

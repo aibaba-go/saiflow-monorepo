@@ -127,6 +127,7 @@ export const zh: Record<MessageKey, string> = {
   "usage.noPlan": "未开通套餐",
   "usage.validUntil": "套餐有效至 {date}",
   "usage.expiredOn": "已于 {date} 到期",
+  "usage.planExpiredNotice": "您的 {plan} 套餐已于 {date} 到期。",
   "usage.remainingHint": "本月剩余扫描次数",
   "usage.free": "免费额度：{n}",
   "usage.paused": "暂停中",

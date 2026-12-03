@@ -172,7 +172,7 @@ export function PlansPage() {
           />
         )}
         <ErrorText error={error} />
-        <UsageCard />
+        <UsageCard showPlanExpiryAlert />
         <section className="pc-plans" aria-labelledby="plans-heading">
           <div className="pc-plans__intro">
             <h2 id="plans-heading">{t("plans.choose")}</h2>
