@@ -285,6 +285,25 @@ async def test_delete_busy_confirmation_retries_without_deadlock(sync_admin, eve
     await assert_gone(sync_admin, case.db, rule.id)
 
 
+async def test_purge_retries_finalization_after_rule_lock_released(sync_admin, event_case):
+    case, _, rule, conn = event_case
+    rule_id = rule.id
+    await case.job()
+    await process(case)
+    await delete_rule(sync_admin, rule_id, rule.revision)
+    await case.db.execute(
+        select(SyncRule.id).where(SyncRule.id == rule_id).with_for_update(read=True, key_share=True)
+    )
+    try:
+        await process(case)
+        assert await rows(conn) == 0
+        assert await count(case.db, SyncEvent, SyncEvent.action == "PURGE") == 1
+    finally:
+        await case.db.rollback()
+    assert await process(case) == 1
+    await assert_gone(sync_admin, case.db, rule_id)
+
+
 async def test_retry_skips_writes_of_deleting_rule(sync_admin, event_case):
     case, _, rule, _ = event_case
     failed = await failed_event(case, rule)

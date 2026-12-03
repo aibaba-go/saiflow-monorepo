@@ -95,13 +95,15 @@ async def on_results_deleted(db: AsyncSession, job: OcrJob) -> int:
     return len(rules)
 
 
-async def finish_rule_delete(db: AsyncSession, rule_id: int, *, skip_locked: bool = False) -> bool:
-    # The worker skips a locked rule; the delete request holding the lock finishes it instead.
+async def finish_rule_delete(
+    db: AsyncSession, rule_id: int, *, skip_locked: bool = False
+) -> bool | None:
+    # None preserves the PURGE event for retry when a concurrent transaction holds the rule.
     locked = await db.scalar(
         select(SyncRule.id).where(SyncRule.id == rule_id).with_for_update(skip_locked=skip_locked)
     )
     if locked is None:
-        return False
+        return None
     for model in (SyncEvent, SyncState):
         if await db.scalar(select(model.rule_id).where(model.rule_id == rule_id).limit(1)):
             return False

@@ -193,8 +193,12 @@ async def process_pair(db, events, rule, target, rt, pool, now) -> int:
             )
             if results:
                 await record_check(db, target.id, True, now())
-            if rule.status == "DELETING":
-                await finish_rule_delete(db, rule.id, skip_locked=True)
+            if (
+                rule.status == "DELETING"
+                and await finish_rule_delete(db, rule.id, skip_locked=True) is None
+            ):
+                await db.rollback()
+                return 0
             await db.commit()
             return 1
         if event.action == "NONE":
