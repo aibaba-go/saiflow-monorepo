@@ -91,6 +91,13 @@ async def rerun(job_id: str, ctx: Tenant, principal: Caller, db: Db) -> JobOut:
     return await _out(db, job)
 
 
+@router.delete("/{job_id}", operation_id="deleteUnconfirmedOcrJob", status_code=204)
+async def delete_unconfirmed(job_id: str, ctx: Tenant, principal: Caller, db: Db) -> Response:
+    await job_service.delete_unconfirmed(db, ctx, principal, job_id)
+    await db.commit()
+    return Response(status_code=204)
+
+
 @router.delete("/{job_id}/results", operation_id="deleteOcrResults", status_code=204)
 async def delete_results(
     job_id: str,

@@ -257,7 +257,11 @@ async def file_access(db: AsyncSession, ctx: TenantContext, file_id: str) -> Fil
 
         from app.services import review_service
 
-        q = select(OcrJob.id).where(OcrJob.file_id == row.id, OcrJob.tenant_id == ctx.tenant_id)
+        q = select(OcrJob.id).where(
+            OcrJob.file_id == row.id,
+            OcrJob.tenant_id == ctx.tenant_id,
+            OcrJob.library_removed_at.is_(None),
+        )
         owner = submitter_scope(ctx)
         if owner is not None:
             # reviewers read the original of a job they review (FR-VERIFY-019)

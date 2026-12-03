@@ -2478,7 +2478,8 @@ export interface paths {
         get: operations["getOcrJob"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Unconfirmed */
+        delete: operations["deleteUnconfirmedOcrJob"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4361,6 +4362,11 @@ export interface components {
             file_name: string;
             /** Id */
             id: string;
+            /**
+             * Library Delete Eligible
+             * @default false
+             */
+            library_delete_eligible: boolean;
             /** Page Count */
             page_count: number;
             /**
@@ -12267,6 +12273,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteUnconfirmedOcrJob: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

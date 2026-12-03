@@ -2635,6 +2635,11 @@
             "title": "Id",
             "type": "string"
           },
+          "library_delete_eligible": {
+            "default": false,
+            "title": "Library Delete Eligible",
+            "type": "boolean"
+          },
           "page_count": {
             "title": "Page Count",
             "type": "integer"
@@ -18360,6 +18365,57 @@
       }
     },
     "/api/v1/ocr/jobs/{job_id}": {
+      "delete": {
+        "operationId": "deleteUnconfirmedOcrJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Unconfirmed",
+        "tags": [
+          "ocr"
+        ]
+      },
       "get": {
         "operationId": "getOcrJob",
         "parameters": [

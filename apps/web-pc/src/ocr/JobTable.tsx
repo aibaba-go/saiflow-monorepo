@@ -1,4 +1,4 @@
-import { Table, type TableProps } from "antd";
+import { Button, Space, Table, type TableProps } from "antd";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useMe } from "../auth/session";
@@ -22,12 +22,14 @@ export function JobTable({
   pagination = false,
   emptyText,
   testId,
+  onDelete,
 }: {
   rows: JobOut[];
   loading: boolean;
   pagination?: TableProps<JobOut>["pagination"];
   emptyText?: string;
   testId?: string;
+  onDelete?: (job: JobOut) => void;
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -59,14 +61,21 @@ export function JobTable({
             const verify = j.stage === "VERIFYING" && editable(j);
             const label = verify ? t("ocr.goVerify") : UNFINISHED.includes(j.stage) ? t("action.viewProgress") : t("action.viewDetail");
             return (
-              <Link
-                to={jobTarget(j, editable(j))}
-                className={`pc-table-action${verify ? " pc-table-action--primary" : ""}`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {label}
-                <Icon name="arrow" />
-              </Link>
+              <Space wrap size="small">
+                <Link
+                  to={jobTarget(j, editable(j))}
+                  className={`pc-table-action${verify ? " pc-table-action--primary" : ""}`}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {label}
+                  <Icon name="arrow" />
+                </Link>
+                {onDelete && me.data?.kind === "user" && me.data.registered && j.library_delete_eligible && editable(j) && (
+                  <Button type="link" danger size="small" onClick={(e) => { e.stopPropagation(); onDelete(j); }}>
+                    {t("common.delete")}
+                  </Button>
+                )}
+              </Space>
             );
           },
         },

@@ -3,6 +3,7 @@ stages, cancel, rerun, delete results, and guest claiming (Review Focus 5)."""
 
 import uuid
 
+import pytest
 from sqlalchemy import text
 
 from app.services import metering_service
@@ -22,6 +23,102 @@ async def new_job(c, data=None, name="a.png", headers=None, key=None):
     fid = (await upload(c, name, data or png(), headers)).json()["id"]
     body = {"file_id": fid} | ({"idempotency_key": key} if key else {})
     return await c.post(JOBS, json=body, headers=headers or {})
+
+
+@pytest.mark.parametrize(
+    "status,review",
+    [
+        ("QUEUED", "UNREVIEWED"),
+        ("PROCESSING", "UNREVIEWED"),
+        ("FAILED", "UNREVIEWED"),
+        ("SUCCEEDED", "PENDING_L1"),
+        ("SUCCEEDED", "CONFIRMED"),
+    ],
+)
+async def test_delete_unconfirmed_rejects_ineligible_state(
+    api, line, mail, store, db, status, review
+):
+    from tests.integration.test_results import registered
+
+    await registered(api, line, mail)
+    job = (await new_job(api)).json()
+    await db.execute(
+        text("UPDATE ocr_jobs SET status=:s, review_status=:r WHERE id=:j"),
+        {"s": status, "r": review, "j": job["id"]},
+    )
+    await db.commit()
+    response = await api.delete(f"{JOBS}/{job['id']}")
+    assert (response.status_code, response.json()["code"]) == (409, "job_state_changed")
+    assert (await api.get(f"{JOBS}/{job['id']}")).status_code == 200
+    assert (
+        await db.execute(
+            text("SELECT status, review_status FROM ocr_jobs WHERE id=:j"), {"j": job["id"]}
+        )
+    ).one() == (status, review)
+
+
+async def test_delete_unconfirmed_guest_forbidden(api, store, db):
+    await api.post("/api/v1/auth/guest")
+    job = (await new_job(api)).json()
+    await db.execute(text("UPDATE ocr_jobs SET status='SUCCEEDED' WHERE id=:j"), {"j": job["id"]})
+    await db.commit()
+    assert (await api.delete(f"{JOBS}/{job['id']}")).status_code == 403
+
+
+async def test_delete_unconfirmed_respects_visibility_and_verify_permissions(
+    api, line, mail, store, db
+):
+    from tests.integration.test_results import registered
+
+    owner = client_like(api)
+    me = await registered(owner, line, mail, "OWNER")
+    org, _ = await make_org(db, me["user_id"])
+    await db.execute(
+        text(
+            "INSERT INTO subscriptions (tenant_id,plan_code,period,starts_at,ends_at,source) "
+            "VALUES (:t,'starter','month',now()-interval '1 day',now()+interval '20 days','admin')"
+        ),
+        {"t": org},
+    )
+    await db.commit()
+    theirs = (await new_job(owner, headers=tenant(org))).json()
+    await db.execute(
+        text("UPDATE ocr_jobs SET status='SUCCEEDED' WHERE id=:j"), {"j": theirs["id"]}
+    )
+    member = await registered(api, line, mail, "MEMBER")
+    role = await make_role(db, org, "Clerk", ["upload_ocr", "verify_own"])
+    await add_member(db, org, member["user_id"], role)
+    assert (await api.delete(f"{JOBS}/{theirs['id']}", headers=tenant(org))).status_code == 404
+    assert (await api.delete(f"{JOBS}/{theirs['id']}")).status_code == 404
+    browse = await make_role(db, org, "Browse", ["upload_ocr", "data_browse", "verify_own"])
+    await db.execute(
+        text("UPDATE memberships SET role_id=:r WHERE tenant_id=:t AND user_id=:u"),
+        {"r": browse, "t": org, "u": member["user_id"]},
+    )
+    await db.commit()
+    assert (await api.delete(f"{JOBS}/{theirs['id']}", headers=tenant(org))).status_code == 403
+    others = await make_role(
+        db, org, "Verifier", ["upload_ocr", "data_browse", "verify_others", "verify_own"]
+    )
+    await db.execute(
+        text("UPDATE memberships SET role_id=:r WHERE tenant_id=:t AND user_id=:u"),
+        {"r": others, "t": org, "u": member["user_id"]},
+    )
+    await db.commit()
+    assert (
+        await api.get(f"/api/v1/files/{theirs['file_id']}/pages/1/preview", headers=tenant(org))
+    ).status_code == 200
+    assert (await api.delete(f"{JOBS}/{theirs['id']}", headers=tenant(org))).status_code == 204
+    assert (
+        await api.get(f"/api/v1/files/{theirs['file_id']}/pages/1/preview", headers=tenant(org))
+    ).status_code == 404
+    assert (
+        await owner.get(f"/api/v1/files/{theirs['file_id']}/pages/1/preview", headers=tenant(org))
+    ).status_code == 200
+    mine = (await new_job(api, headers=tenant(org))).json()
+    await db.execute(text("UPDATE ocr_jobs SET status='SUCCEEDED' WHERE id=:j"), {"j": mine["id"]})
+    await db.commit()
+    assert (await api.delete(f"{JOBS}/{mine['id']}", headers=tenant(org))).status_code == 204
 
 
 async def test_create_reserves_and_leaves_pending(api, line, store):  # AC-FR-OCR-017-01

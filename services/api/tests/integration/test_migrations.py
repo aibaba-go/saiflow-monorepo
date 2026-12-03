@@ -10,6 +10,72 @@ pytestmark = pytest.mark.integration
 API_DIR = Path(__file__).resolve().parents[2]
 
 
+async def test_remove_unconfirmed_migration_keeps_view_grants_and_refuses_resurrection(
+    api, line, store, db, db_engine
+):
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy import text
+
+    from tests.integration.db_fixtures import _migration, login
+    from tests.integration.test_ocr_jobs import new_job
+
+    await login(api, line)
+    job = (await new_job(api)).json()
+    await db.rollback()
+    migration = _migration("0027_remove_unconfirmed_ocr_job.py")
+
+    def exercise(conn):
+        migration.op = Operations(MigrationContext.configure(conn))
+        columns = conn.execute(
+            text(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_schema='reporting' AND table_name='jobs' ORDER BY ordinal_position"
+            )
+        ).all()
+        grant = conn.scalar(
+            text("SELECT has_table_privilege('saiflow_v3_reporter','reporting.jobs','SELECT')")
+        )
+        migration.downgrade()
+        migration.upgrade()
+        assert (
+            conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema='reporting' AND table_name='jobs' ORDER BY ordinal_position"
+                )
+            ).all()
+            == columns
+        )
+        assert (
+            conn.scalar(
+                text("SELECT has_table_privilege('saiflow_v3_reporter','reporting.jobs','SELECT')")
+            )
+            == grant
+        )
+        assert (
+            conn.scalar(text("SELECT count(*) FROM reporting.jobs WHERE id=:j"), {"j": job["id"]})
+            == 1
+        )
+        conn.execute(
+            text("UPDATE ocr_jobs SET library_removed_at=now() WHERE id=:j"), {"j": job["id"]}
+        )
+        assert (
+            conn.scalar(text("SELECT count(*) FROM reporting.jobs WHERE id=:j"), {"j": job["id"]})
+            == 0
+        )
+        assert conn.scalar(text("SELECT count(*) FROM ocr_jobs WHERE id=:j"), {"j": job["id"]}) == 1
+        with pytest.raises(RuntimeError, match="removed"):
+            migration.downgrade()
+        assert (
+            conn.scalar(text("SELECT count(*) FROM reporting.jobs WHERE id=:j"), {"j": job["id"]})
+            == 0
+        )
+
+    async with db_engine.begin() as conn:
+        await conn.run_sync(exercise)
+
+
 async def test_upgrade_creates_version_table_in_schema(db_settings):
     env = {
         **os.environ,
@@ -54,7 +120,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_current_head() == "0026"
+    assert scripts.get_current_head() == "0027"
     env = {
         **os.environ,
         "DB_HOST": db_settings.db_host,
@@ -78,7 +144,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
         assert result.returncode == 0, result.stderr
         async with db_engine.connect() as conn:
             assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == (
-                "0025" if command[0] == "downgrade" else "0026"
+                "0025" if command[0] == "downgrade" else "0027"
             )
             assert await conn.scalar(text("SELECT to_regclass('saiflow_v3.sync_events')")) == (
                 None if command[0] == "downgrade" else "sync_events"
