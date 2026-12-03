@@ -3,10 +3,10 @@ doc_id: ADR-008
 title: "ADR-008 — 运行环境改为 VPS + Docker，表单数据存 PostgreSQL jsonb"
 type: adr
 status: accepted
-version: 1.2.0
-updated: 2026-11-17
+version: 1.3.0
+updated: 2026-12-04
 owner: Product Engineering
-related: [ADR-001, ADR-005, ADR-006, ADR-007, NFR-SEC-001, NFR-SEC-002, NFR-SEC-009, NFR-DATA-005, OQ-7, OQ-8]
+related: [ADR-001, ADR-005, ADR-006, ADR-007, ADR-012, NFR-SEC-001, NFR-SEC-002, NFR-SEC-009, NFR-DATA-005, OQ-7, OQ-8]
 doc_source: manual
 ---
 
@@ -32,10 +32,10 @@ accepted（2026-11-02，负责人确认；变更 `adopt-vps-docker`）
 
 | 项目 | 决定 |
 |------|------|
-| 服务器 | 两个独立环境：生产 `130.94.24.117`，测试 `38.60.156.234`；各一台 VPS、SSH 11022。原服务器位于 LightNode 曼谷机房，新服务器机房信息尚待负责人核验 |
+| 服务器 | 两个独立环境，分属不同服务商，物理上不相通；SSH 均为 11022。每台服务器有一个公网 IP 和一个内网 IP，同一环境的服务器之间只经该环境独享的 VLAN 互连（ADR-012）。生产：`130.94.24.117`（内网访问与 Archery 尚未部署，部署时采用相同策略）。开发/测试（部署目标 `test`）：`dev-saiflow-01`（公网 `38.60.156.234`，内网 `172.16.1.151`）运行 SaiFlow 全部服务与 PostgreSQL；`dev-saiflow-02`（公网 `38.60.254.45`，内网 `172.16.1.185`）运行 Archery。原服务器位于 LightNode 曼谷机房，新服务器机房信息尚待负责人核验 |
 | 运行方式 | Docker Compose：PostgreSQL、后端 API、三个前端（LINE 小程序、web-pc 企业版、web-pc admin 后台）与 Caddy 反向代理 |
-| 入口 | Caddy 监听 80/443，自动申请 HTTPS 证书，按域名或路径转发到各容器；其他容器端口不对公网开放 |
-| 数据库 | PostgreSQL（Docker 官方镜像，主版本 18），数据放 Docker 数据卷；只在 Docker 内部网络可达，管理员经 SSH 隧道访问 |
+| 入口 | Caddy 监听 80/443，自动申请 HTTPS 证书，按域名或路径转发到各容器，也可以转发到本环境专用内网中的服务（开发/测试环境的 Archery 入口 `dev-archery.aibaba.asia`，ADR-012）；其他容器端口不对公网开放 |
+| 数据库 | PostgreSQL（Docker 官方镜像，主版本 18），数据放 Docker 数据卷。本机应用容器经 Docker 内部网络访问；本环境其他服务器上的服务（目前是 Archery）只能经本环境专用内网访问：端口只绑定在本机内网 IP 上，不绑定公网 IP 或 0.0.0.0。数据库管理工具（Archery）可以使用 PostgreSQL 管理员账号连接，权限与审计由 Archery 内部策略控制；其他外部服务各用专用的最小权限账号。管理员可用 Archery，也可经 SSH 隧道访问（ADR-012） |
 | 凭据 | 运行时凭据放在服务器上一个只有管理员可读的环境变量文件中（权限 600），不进仓库、不进镜像；由 Docker Compose 注入容器 |
 | 部署 | GitHub Actions 手动触发，选择 production/test（默认 test）；每个 Environment 使用各自变量与 SSH Secrets。构建目标隔离的镜像标签并推送 GHCR → 经 SSH 11022 登录所选 VPS → 备份、迁移、Compose 更新 → 三站健康检查。双环境 workflow 发布前，既有仓库级部署设置只指向新生产 |
 | 备份 | 每天导出一次数据库；VPS 本地保留 7 天；每次导出完成后立即复制一份到 GCS 上单独的数据库备份桶，备份桶保留 30 天后自动删除 |
@@ -93,12 +93,13 @@ accepted（2026-11-02，负责人确认；变更 `adopt-vps-docker`）
 
 - **PDPA：** 浏览器不直接访问 GCS 或数据库，所有访问经服务端授权；对象下载只用有时效的签名 URL（NFR-SEC-002/010）。保留期限与删除策略仍待 OQ-4（投产前关闭）。
 - **凭据：** 数据库口令、OCR、大模型与 GCP 服务账号密钥只在服务器环境变量文件与 GitHub Secrets 中，不进仓库与镜像（NFR-SEC-009）。
-- **暴露面：** 公网只开放 80/443（Caddy）与 SSH 11022；数据库与各应用容器端口不对公网开放。
+- **暴露面：** 公网只开放 80/443（Caddy）与 SSH 11022；数据库与各应用容器端口不对公网开放；数据库端口只在本环境专用内网上可以访问（ADR-012）。
 
 ## 版本历史
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.3.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：每个环境多台 VPS 经独享 VLAN 互连；数据库只接受本机 Docker 内部网络与本环境专用内网的连接；Archery 入口与管理员账号连接（ADR-012） |
 | 1.2.0 | 2026-11-17 | Product Engineering | `promote-new-production`：两个环境与目标隔离部署、独立测试卷、保留生产域名及 DNS 过渡代理、共用业务桶的临时安全边界 |
 | 1.1.0 | 2026-11-15 | Product Engineering | `docai-backup-engine`：Google Cloud Vision API 由 asia-southeast1 的 Google Document AI OCR 取代；服务账号角色同步（决策其余部分不变） |
 | 1.0.0 | 2026-11-02 | Product Engineering | 初版：VPS + Docker 运行环境；表单数据存 PostgreSQL jsonb；对象保持私有 GCS；取代 ADR-001、ADR-007 |

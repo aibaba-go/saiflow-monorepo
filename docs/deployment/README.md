@@ -3,10 +3,10 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.13.0
-updated: 2026-12-03
+version: 1.14.0
+updated: 2026-12-04
 owner: Product Engineering
-related: [ADR-008, FR-PLAT-005, FR-PLAT-006]
+related: [ADR-008, ADR-012, FR-PLAT-005, FR-PLAT-006]
 doc_source: manual
 ---
 
@@ -28,7 +28,7 @@ doc_source: manual
 | production | `130.94.24.117` | `saiflow-app.aibaba.asia` | `saiflow-admin.aibaba.asia` | `saiflow-line2.aibaba.asia` |
 | test | `38.60.156.234` | `dev-saiflow-app.aibaba.asia` | `dev-saiflow-admin.aibaba.asia` | `dev-saiflow-line.aibaba.asia` |
 
-公网只开放 80、443（Caddy）与 SSH 11022；数据库端口不对外。测试域名需要负责人配置 DNS 后才能取得公网 HTTPS 证书。
+公网只开放 80、443（Caddy）与 SSH 11022；数据库端口不对公网开放，只在本环境专用内网上可以访问（§2.11，ADR-012）。测试域名需要负责人配置 DNS 后才能取得公网 HTTPS 证书。
 
 迁移过渡期 DNS 仍指向旧服务器时，旧机 Caddy 将原生产域名经 HTTPS/SNI 转发到新机，旧机测试域名仍访问本地测试服务；生产只有新机数据库可写。负责人将三个生产 A 记录切到新机并确认生效后，才能移除转发规则。过渡期间不要部署 test：工作流会复制标准 Caddyfile，替换转发配置。
 
@@ -206,11 +206,29 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 - **暂停识别：** `.env` 设 `OCR_WORKER_ENABLED=false`，然后 `docker compose up -d saiflow-be-ocr`。暂停期间新任务停在“识别中”，恢复后继续处理；预占的扫描次数不会丢失。
 - 服务重启时，正在识别或转换的任务会自动恢复或标为失败并退还扫描次数，不需要手工处理。
 
+### 2.11 内网访问与 Archery（ADR-012）
+
+开发/测试环境有两台服务器，经独享的 VLAN 互连：`dev-saiflow-01`（公网 `38.60.156.234`，内网 `172.16.1.151`）运行 SaiFlow；`dev-saiflow-02`（公网 `38.60.254.45`，内网 `172.16.1.185`）运行 Archery。生产环境尚未部署，以后按同样方式配置。
+
+1. 以 `deploy` 在运行 SaiFlow 的服务器上编辑 `/opt/saiflow/.env`（保持权限 600），开发/测试环境的值如下：
+
+   ```bash
+   DB_BIND_IP=172.16.1.151                   # 本机内网 IPv4；数据库只发布在这个地址上
+   ARCHERY_HOST=dev-archery.aibaba.asia      # DNS 须指向本机公网 IP；与下一行同时设置或同时留空
+   ARCHERY_UPSTREAM=172.16.1.185:9123        # Archery 的内网 IPv4:端口
+   ```
+
+   部署会校验：`DB_BIND_IP` 和 `ARCHERY_UPSTREAM` 必须是内网（私有）IPv4，否则在改动任何服务之前停止。
+2. 运行一次 `Deploy`。部署会把要加载的 Compose 文件写入 `.env` 的 `COMPOSE_FILE`，所以本文其他章节中在 `/opt/saiflow` 执行的 `docker compose` 命令会加载同样的配置。不要手动修改这一行；不要用 `-f compose.yaml` 单独启动服务，否则数据库端口和 Archery 入口会被收回。
+3. 在 Archery 中添加 PostgreSQL 实例：主机为运行 SaiFlow 的服务器的内网 IP（开发/测试为 `172.16.1.151`），端口 `5432`，账号和口令为 `.env` 中的 `POSTGRES_USER`、`POSTGRES_PASSWORD`。权限与审计在 Archery 内部配置。轮换管理员口令时，要同时更新 `.env` 和 Archery。
+4. Archery 放在 Caddy 后面，需要在 Archery 自己的配置里把 `https://dev-archery.aibaba.asia` 设为可信来源，否则登录时可能报 CSRF 错误（Archery 的配置不在本仓库内）。
+5. 验证：在 `dev-saiflow-02` 上执行 `nc -z -w 5 172.16.1.151 5432` 应成功；从公网执行 `nc -z -w 5 38.60.156.234 5432` 应失败；`https://dev-archery.aibaba.asia` 应显示 Archery 登录页。
+
 ## 3. 部署
 
 1. 确认要部署的提交在 GitHub Actions 的 `CI` 中已通过。
 2. 双环境 workflow 发布后，Actions → `Deploy` → Run workflow，选择分支 `chore/ai-workflow-v2` 和目标 `test` / `production`。默认 `test`；正式发布须显式选择 `production`。发布前的旧 workflow 没有目标选项，只部署仓库级配置所指的新生产。
-3. 工作流依次：检查分支（只允许 `chore/ai-workflow-v2`，选了别的分支即停止）→ 检查 CI 结果（未通过即停止）→ 构建并推送所选目标的 4 个镜像 → 复制 Compose 与脚本到目标服务器 `/opt/saiflow` → 拉取镜像、数据库迁移、重启服务 → 检查所选环境三个地址的健康检查与版本 → 确认 5432 端口从外部不可连。
+3. 工作流依次：检查分支（只允许 `chore/ai-workflow-v2`，选了别的分支即停止）→ 检查 CI 结果（未通过即停止）→ 构建并推送所选目标的 4 个镜像 → 复制 Compose 与脚本到目标服务器 `/opt/saiflow` → 拉取镜像、数据库迁移、重启服务 → 核对数据库端口只发布在 `.env` 的 `DB_BIND_IP` 上（未配置时不发布）→ 检查所选环境三个地址的健康检查与版本 → 确认 5432 端口从公网不可连。
 4. 结果见该次运行的 Summary；任何一步失败，工作流即为失败。不同环境分别串行部署，互不更新另一环境的服务。
 
 推送代码或合并 PR **不会**触发部署。
@@ -338,6 +356,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.14.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：§2.11 内网访问与 Archery 入口；部署核对数据库发布地址；`COMPOSE_FILE` 由部署写入 |
 | 1.13.0 | 2026-12-03 | Product Engineering | `result-sync-db`：同步库账号模板、配置步骤、下游只读授权、全库备份与多库恢复演练 |
 | 1.12.0 | 2026-11-17 | Product Engineering | `promote-new-production`：测试域名由 `test-saiflow-*` 改为 `dev-saiflow-*`（旧机 `.env`、Caddy 路由与 GitHub test Environment 变量同步），生产域名与转发桥不变 |
 | 1.11.0 | 2026-11-17 | Product Engineering | `promote-new-production`：生产/测试目标、Environment 凭据、目标隔离镜像标签、独立测试卷及共用桶限制、DNS 过渡转发说明；测试域名统一使用 `test-saiflow-*` 命名 |

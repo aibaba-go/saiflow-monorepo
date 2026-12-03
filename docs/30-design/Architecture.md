@@ -3,11 +3,11 @@ doc_id: DES-001
 title: "SaiFlow — 系统架构"
 type: design
 status: active
-version: 3.12.0
-updated: 2026-12-03
+version: 3.13.0
+updated: 2026-12-04
 owner: Product Engineering
 source: "PRD-001 v3.3 §3.1, §3.2, §4, §4.9, §5; ADR-008"
-related: [DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, OCR-Pipeline, API-Spec, NFR-SEC, ADR-006, ADR-008]
+related: [DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, OCR-Pipeline, API-Spec, NFR-SEC, ADR-006, ADR-008, ADR-012]
 doc_source: manual
 ---
 
@@ -92,7 +92,7 @@ graph TB
 | 结果同步服务（`saiflow-be-sync`） | 独立串行进程，将确认 / 终审通过的模板结果写入同一 PostgreSQL 服务中的多个独立同步库；平台 admin 配置字段映射或受控 SQL，目标表预建；目标事务先提交，再登记业务同步状态，失败幂等重试，不调用 OCR / 大模型 | FR-ENTRY-010/011 |
 | OCR 引擎（首选/备用） | 对单据图像执行 OCR，返回原始 JSON | §3.2、§4.2、§4.6 |
 | 大模型 | 模板匹配；按模板结构化转换并给出字段置信度 | §3.2、§4.2 |
-| Caddy | HTTPS 入口；按域名或路径转发到前端与后端容器 | ADR-008 |
+| Caddy | HTTPS 入口；按域名或路径转发到前端与后端容器；开发/测试环境另经内网转发 Archery 入口 | ADR-008、ADR-012 |
 | PostgreSQL | 表单数据：原始识别载荷与结构化结果（jsonb）、单据的版本、状态、核验与复核记录；系统数据：用户与身份、租户与成员、角色、套餐与订阅、申请、通知、文件元数据、识别任务、模板、系统参数、操作日志、admin 账号 | ADR-008 |
 | 私有 GCS | 原件、导入与导出文件、头像等对象；单独的数据库备份桶 | §4.4、ADR-008 |
 | 服务器环境变量文件 | 数据库口令、OCR 引擎与大模型密钥、GCP 服务账号密钥 | §4.6、NFR-SEC-009 |
@@ -142,12 +142,12 @@ graph TB
 
 | 方面 | 选择 |
 |------|------|
-| 服务器 | 一台 LightNode VPS（曼谷机房），唯一的 dev 环境；公网只开放 80/443 与 SSH（11022） |
+| 服务器 | 生产与开发/测试两个独立环境，各自的服务器经本环境独享的 VLAN 互连；公网只开放 80/443 与 SSH（11022）。服务器清单见 ADR-008 |
 | 后端 | 后端 API 容器，以及同一镜像的三个后台进程：提醒服务 `saiflow-be-reminders`、识别服务 `saiflow-be-ocr` 与结果同步服务 `saiflow-be-sync` |
 | 前端 | 三个前端容器，各用一个子域名：`saiflow-app.aibaba.asia`（web-pc 企业版）、`saiflow-admin.aibaba.asia`（admin 后台）、`saiflow-line2.aibaba.asia`（LINE 小程序）；每个子域名下的 `/api` 由 Caddy 转给后端，前后端同源 |
 | 服务命名 | `saiflow-<be 或 fe>-<目录名>`：`saiflow-be-api`（后台进程为 `saiflow-be-reminders`、`saiflow-be-ocr`、`saiflow-be-sync`）、`saiflow-fe-web-pc`、`saiflow-fe-web-admin`、`saiflow-fe-line-mini`；镜像与 Compose 服务同名 |
 | 入口 | Caddy 容器，自动申请 HTTPS 证书 |
-| 数据 | PostgreSQL 容器（数据在 Docker 数据卷，只在内部网络可达）；私有 GCS Bucket |
+| 数据 | PostgreSQL 容器（数据在 Docker 数据卷）：只接受本机 Docker 内部网络与本环境专用内网的连接，不对公网开放；数据库管理工具 Archery 经内网连接（ADR-012）。私有 GCS Bucket |
 | 备份 | 每天导出数据库，本地保留 7 天，并立即复制到 GCS 备份桶（保留 30 天） |
 | 密钥 | 服务器环境变量文件在运行时注入，不写入源码或镜像 |
 | 发布 | GitHub Actions 手动触发：构建镜像推到 GHCR → SSH 登录 VPS → 数据库迁移 → `docker compose` 更新 → 健康检查（ADR-006 §6、ADR-008）；发布记录写入对应 change 的 `verification.md`，不写入本文件 |
@@ -188,6 +188,7 @@ v2 中列为 proposed 的 ADR-002（可插拔 OCR 引擎）已由 PRD §4.6 的�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 3.13.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：数据库只接受本机 Docker 内部网络与本环境专用内网的连接；部署模型的服务器描述改为两个环境（ADR-012） |
 | 3.12.0 | 2026-12-03 | Product Engineering | 独立正式结果同步进程、多同步库与事务对账 / 删除屏障；连接口令按 ADR-011 加密存储 |
 | 3.11.0 | 2026-11-22 | Product Engineering | PostgreSQL 数据源 TLS / 只读 / 有界查询边界、明细分页与固定系统来源 Dashboard |
 | 3.10.0 | 2026-11-15 | Product Engineering | `docai-backup-engine`：OCR 引擎改为 TextIn、Google Document AI OCR（asia-southeast1） |

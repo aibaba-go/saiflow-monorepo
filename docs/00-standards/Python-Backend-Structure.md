@@ -3,8 +3,8 @@ doc_id: STD-005
 title: "SaiFlow Python 后端 — 目录结构"
 type: standard
 status: active
-version: 1.2.0
-updated: 2026-11-15
+version: 1.3.0
+updated: 2026-12-04
 owner: Product Engineering
 doc_source: manual
 ---
@@ -92,7 +92,7 @@ services/api/
 1. **异步优先**
    - 路由、service、repository 全部使用 `async/await`。
    - 数据库驱动使用 `asyncpg`，SQLAlchemy 使用 2.x async session。
-   - 数据库只在 Docker 内部网络可达，禁止对公网开放数据库端口（ADR-008）。
+   - 数据库禁止对公网开放：端口只能绑定在本机内网 IP 上，只接受本环境专用内网和 Docker 内部网络的连接（ADR-012）。
 
 2. **依赖注入**
    - DB session、当前用户、外部服务 client 通过 `app/dependencies.py` 注入。
@@ -147,6 +147,7 @@ services/api/
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.3.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：数据库可访问范围改为本机 Docker 内部网络与本环境专用内网（ADR-012） |
 | 1.2.0 | 2026-11-15 | Product Engineering | `docai-backup-engine`：Vision 适配器示例改为 Document AI |
 | 1.1.0 | 2026-11-02 | Product Engineering | 按 ADR-008：去掉 Firestore 与 Secret Manager 适配器，新增 Vision 适配器；数据库只在内部网络可达；凭据来自服务器环境变量文件；容器启动命令不再限定 Cloud Run |
 | 1.0.0 | 2026-10-12 | Product Engineering | 初始 SaiFlow Python 后端目录结构标准 |

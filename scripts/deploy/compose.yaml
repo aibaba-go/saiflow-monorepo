@@ -25,7 +25,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
-    # No ports: reachable only on the internal network (FR-PLAT-005, AC-005-06).
+    # No ports here: only the Docker network reaches it (FR-PLAT-005, AC-005-06). Where .env sets
+    # DB_BIND_IP, compose.db-intranet.yaml publishes 5432 on that intranet IP only (ADR-012).
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d saiflow"]
       interval: 5s
