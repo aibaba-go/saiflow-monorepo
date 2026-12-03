@@ -1,6 +1,6 @@
 # result-sync-db 验证记录
 
-日期：2026-12-03。工作区：`develop`，基准提交 `44861f35fe0fe8a5ea52c45b56227441317ea993`。实现已提交并推送 TEST 部署分支；TEST 已部署 `13f69dbb92ec01420d01e908cdceef7b828059a4` 并完成真实功能走查，多库备份修复待新提交 CI 与再次部署复核；未部署生产、未合并 main、未归档。下文“未提交/未部署”描述为先前本地验证时点，不代表发布阶段当前状态。
+日期：2026-12-03。工作区：`develop`，基准提交 `44861f35fe0fe8a5ea52c45b56227441317ea993`。TEST 最终部署 `ef82326c6f06ab629c4f3dbd058d1838f594c947`，完整 CI、真实功能走查、修复后两库备份/上传/隔离恢复与最终页面试运行均已通过，可以交由负责人验收；未部署生产、未合并 main、未归档。下文“本地验证时点”及其 AC 表保留历史限制，后续 CI/TEST 证据以上方发布阶段为准；不宣称独立审查或所有生产部署门禁已满足。
 
 ## TEST 发布阶段
 
@@ -46,7 +46,25 @@
 - 首次真实多库演练失败：只生成 `saiflow-20261203T010517Z.dump`，缺少同步库备份（`test-multidb-backup-restore.log`）。哈希确认服务器与提交脚本一致，排除旧脚本/交付遗漏；数据库目录确有 `saiflow_sync`。
 - 真实只读 Docker 复现：继承 stdin 的 `docker compose exec -T` 吞掉循环余下数据库名称，只打印 saiflow；给调用 stdin 接 `/dev/null` 后两库均遍历（`test-docker-stdin.log`）。
 - fake docker 的 pg_dump 分支按真实 Docker 行为消费 stdin；未修复备份脚本时 RED 21 通过 / 8 失败，包括多库遗漏与失败库未处理。只隔离 pg_dump stdin，GREEN 29/29；14 份完整脚本回归 313/313，退出 0。没有改 CI/部署工作流或绕过门禁。
-- 修复后的新提交 CI、TEST Actions 再部署与真实两库导出/上传/隔离恢复仍待完成；此前单库成功不能替代此项。桶生命周期元数据与独立审查权限限制继续保留。
+- 修复提交 `ef82326c6f06ab629c4f3dbd058d1838f594c947` 的 CI `47009890237` 五项全部成功：后端 2055/2055（531.30 秒）、前端 workspace 1142/1142、完整脚本 313/313、真实 shellcheck、契约生成与 Linux Compose 业务库恢复演练均通过（`ci-47009890237-full.log`）。本地在同一提交再次执行 14 份脚本回归 313/313（`test-ef82326-*.log`）。
+- Actions Deploy `47011228575` 成功，精确部署该 SHA 到 TEST。部署的迁移前门禁已生成并上传同一时点的 `saiflow-20261203T012720Z.dump` 与 `saiflow_sync-20261203T012720Z.dump`；三站页面/数据库健康与版本一致，外部 5432 关闭（`deploy-47011228575-full.log`）。
+- 最终真实两库演练通过：`saiflow-20261203T012811Z.dump`（279858 字节）和 `saiflow_sync-20261203T012811Z.dump`（9268 字节）分别通过既有备份身份上传到既有 TEST 桶前缀；同一轮两份非空 dump 均在 throwaway PostgreSQL 成功恢复，业务库迁移版本一行，同步库 pg_restore 成功，退出 0（`test-final-multidb-backup-restore.log`）。没有恢复到 live 数据库，演练容器由原脚本清理。
+- 最终所有应用镜像均为该 SHA，PostgreSQL 无 published port、备份 timer active，sync 容器日志只有正常启动 INFO（`test-final-deployed-state.log`）。桶 30 天生命周期仍因既有身份缺少 `storage.buckets.get` 未核验，未重试其他身份或扩大权限。
+- 重部署前只读最终快照：两模式各仅 sample 表头 1 / 明细 2，日期/金额/序号正确；personal 源仍 CONFIRMED、同一 official_at、两份结果版本，目标与历史已清除；review 源 UNREVIEWED、无结果版本，目标已撤销；10 条历史全部 SUCCEEDED，仅 sample 两份同步状态。只读断言均通过（`test-final-target-before-redeploy.log`、`test-final-source-before-redeploy.log`）。规则四条 PAUSED、运行设置原值与 overview 保存于 `test-final-api-before-redeploy.json`；完整脱敏 TEST API 操作证据保存于 `test-functional-api-evidence.json`。
+
+### 最终 TEST 交付核对
+
+- 新 SHA 上重新加载真实界面，分别从保存的字段/SQL 规则进入试运行，选择自有正式 sample；两模式均显示表头写 1 / 删 1、明细写 2 / 删 2且全部回滚，SQL 页面显示强类型 `src_document` 与 `src_goods__line_items`（`test-final-field-ui.json`、`test-final-sql-ui.json`）。未保存草稿、未启用演示规则，最终浏览器控制台无错误或警告。
+- 页面试运行后只读断言仍通过：四表仅 sample 1+2 行，personal 官方结果/版本保留，review 撤销完成，10 条成功历史、两份 sample 同步状态不变（`test-final-target-assert.log`、`test-final-source-assert.log`）。四条规则 PAUSED、目标 ENABLED、运行设置默认值，overview 失败 0（`test-final-api-after-redeploy.json`）。
+- 短期管理员 `sync-test-20261203` 已由原 CLI 停用，会话请求已返回 401（`test-admin-disabled.log`、`test-admin-session-revoked.json`）。loopback 凭据桥已停止，本次两份本地私有口令文件已移除；服务器环境变量、GitHub TEST Secret 与 UI 加密连接保持正常，原管理员未修改。
+- 可以通知负责人在 TEST 管理后台“数据同步”验收，四条演示规则仍暂停，个人样例可直接回滚试运行。限制如实保留：本轮 native hidden 无视觉截图、桶生命周期元数据未核验、独立审查未完成；这些不被 CI/作者自查替代，不宣称 merge-ready。
+
+### TEST 反馈复核：确认后未自动同步（FR-ENTRY-011）
+
+- 2026-12-03：[当前 TEST 发布](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47060232269) 的 `1525f9d53bda9b7735dfd923dc17bb32c6a74e61` 确认启动同步容器，管理站 API 与业务库健康。此证据不等于受影响任务当时已被消费。复核时无可用管理员会话；运行设置请求返回 401，尚未获取具体任务的同步记录。
+- 本地运行实际同步循环，以替身替代数据库连接和单轮消费，不发送 PostgreSQL 通知；相邻两轮实测相隔 5.000 秒。只覆盖默认等待与再次调度，不覆盖 TEST 实况、数据库查询或目标库写入。
+- 先针对同一任务 ID 和同一规则只读核对 `CONFIRM`、`BACKFILL` 的时间、状态、尝试次数、错误及是否曾清除历史。若无 `CONFIRM` 且历史未清除，对照 `official_at`、正式确认版本的模板、任务租户和规则在该时点的状态；确认和补数使用不同的模板关联只是一个待证假设。若有 `CONFIRM` 持续待处理且尝试为 0，核对总开关、规则、同步库状态和同步进程日志；若已尝试，按错误或步骤写入行数定位。
+- 验收仍按 AC-FR-ENTRY-011-01/02：使用匹配启用规则的授权 TEST 样例，不点补数，确认或末级复核后验证 `CONFIRM` 与目标行写入；若确认为轮询故障，另用隔离 PostgreSQL 验证不发通知也能消费队列。已受影响任务的原因、修复及复验均待完成；不据此改轮询间隔、启停规则或补写历史。
 
 ## 本地验证时点结论
 

@@ -14,4 +14,10 @@
 - Web PC、LINE Mini：各自运行 `vitest run`，分别 331、447 通过；两端 `tsc --noEmit` 通过。
 - OpenSpec 严格校验与 `git diff --check` 通过。
 - 已自审：确认门控在任何版本或状态写入之前；草稿保存、权限/套餐/必填检查顺序及金额计算未变；两端消费确认响应的路径，不用旧警告拦截重试。未完成独立审查。
-- 未连接真实 LINE 或 PostgreSQL 测试库，未部署。
+- 本地验收未连接真实 LINE 或 PostgreSQL 测试库。
+
+## TEST 发布
+
+- 发布提交：`1525f9d53bda9b7735dfd923dc17bb32c6a74e61`。[CI](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47059054102) 全部通过（含 PostgreSQL 集成门禁）；[Deploy](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47060232269) 目标为 `test`，成功完成。
+- 发布后独立复核 Web PC、LINE Mini、管理站：首页均返回 HTTP 200，健康接口均报告 `status=ok`、`database=ok` 且版本与发布提交一致。功能验收待负责人在 TEST 操作。
+- 未部署生产。
