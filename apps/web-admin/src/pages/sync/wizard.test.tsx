@@ -77,6 +77,82 @@ it("no enabled target explains the requirement and links to target setup", async
   expect(screen.getByRole("link", { name: "Add target" })).toHaveAttribute("href", "/sync/targets");
 });
 
+const personal = { tenant_id: 9, kind: "personal", name: "PO Owner", email: "po@example.test" };
+const organization = { tenant_id: 12, kind: "organization", name: "Siam Parts", email: null };
+const existing = { id: 7, name: "Existing PO", description: "", target_id: 1, template_id: 3, tenant_id: 9, tenant: personal, config, status: "PAUSED", version: 2, revision: 4 };
+
+async function editChecklist() {
+  renderAt("/sync/rules/7");
+  await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+  await screen.findByLabelText("Name");
+}
+
+it("editing shows the current tenant and searches organizations before saving (AC-FR-ENTRY-010-19/20)", async () => {
+  const api = setup({
+    [`GET ${prefix}/rules/7`]: () => json(200, existing),
+    "GET /api/v1/admin/templates/owners": request => {
+      expect(new URL(request.url).searchParams.get("q")).toBe("Siam");
+      return json(200, { items: [organization] });
+    },
+    [`PUT ${prefix}/rules/7`]: () => json(200, existing),
+  });
+  await editChecklist();
+  expect(screen.getByRole("radio", { name: "Specific tenant" })).toBeChecked();
+  expect(screen.getByText("Personal · PO Owner (po@example.test)")).toBeInTheDocument();
+  const picker = screen.getByRole("combobox", { name: "Tenant" });
+  await userEvent.type(picker, "Siam");
+  await userEvent.click(await screen.findByText("Organization · Siam Parts"));
+  await userEvent.click(screen.getByRole("button", { name: "Save as paused" }));
+  await waitFor(() => expect(api.count(`PUT ${prefix}/rules/7`)).toBe(1));
+  expect(await api.bodies(`PUT ${prefix}/rules/7`)).toEqual([expect.objectContaining({ tenant_id: 12, revision: 4 })]);
+});
+
+it("editing can select all tenants explicitly (AC-FR-ENTRY-010-19/20)", async () => {
+  const api = setup({ [`GET ${prefix}/rules/7`]: () => json(200, existing), [`PUT ${prefix}/rules/7`]: () => json(200, existing) });
+  await editChecklist();
+  await userEvent.click(screen.getByRole("radio", { name: "All tenants" }));
+  await userEvent.click(screen.getByRole("button", { name: "Save as paused" }));
+  await waitFor(() => expect(api.count(`PUT ${prefix}/rules/7`)).toBe(1));
+  expect(await api.bodies(`PUT ${prefix}/rules/7`)).toEqual([expect.objectContaining({ tenant_id: null })]);
+});
+
+it("new rule selects an organization by name and retains it across wizard steps (AC-FR-ENTRY-010-18)", async () => {
+  const api = setup({
+    "GET /api/v1/admin/templates/owners": () => json(200, { items: [organization] }),
+    [`POST ${prefix}/rules`]: () => json(201, { ...existing, tenant_id: 12, tenant: organization }),
+  });
+  renderAt("/sync/rules/new");
+  await choosePreset();
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.type(screen.getByLabelText("Name"), "Organization PO");
+  await userEvent.click(screen.getByRole("radio", { name: "Specific tenant" }));
+  await userEvent.type(screen.getByRole("combobox", { name: "Tenant" }), "Siam");
+  await userEvent.click(await screen.findByText("Organization · Siam Parts"));
+  await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText("Organization · Siam Parts")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Save as paused" }));
+  await waitFor(() => expect(api.count(`POST ${prefix}/rules`)).toBe(1));
+  expect(await api.bodies(`POST ${prefix}/rules`)).toEqual([expect.objectContaining({ name: "Organization PO", tenant_id: 12 })]);
+});
+
+it("specific tenant without a selection blocks a new rule save (FR-ENTRY-010)", async () => {
+  const api = setup();
+  renderAt("/sync/rules/new");
+  expect(screen.queryByRole("spinbutton", { name: "Tenant" })).not.toBeInTheDocument();
+  await choosePreset();
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.type(screen.getByLabelText("Name"), "Tenant PO");
+  await userEvent.click(screen.getByRole("radio", { name: "Specific tenant" }));
+  await userEvent.click(screen.getByRole("button", { name: "Save as paused" }));
+  expect(await screen.findByText("Select a tenant." )).toBeInTheDocument();
+  expect(api.count(`POST ${prefix}/rules`)).toBe(0);
+  expect(screen.getByLabelText("Name")).toHaveValue("Tenant PO");
+});
+
 it("checklist warns about untested changes but saves as paused in one request", async () => {
   const api = setup({ [`POST ${prefix}/rules`]: () => json(201, { id: 7, name: "Paused PO", target_id: 1, template_id: 3, config, status: "PAUSED", version: 1, revision: 1, tenant_id: null }) });
   renderAt("/sync/rules/new"); await choosePreset();
