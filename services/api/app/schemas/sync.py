@@ -238,7 +238,7 @@ class SyncRuleOut(BaseModel):
     template_id: int
     tenant_id: int | None
     tenant: OwnerItem | None
-    status: Literal["ACTIVE", "PAUSED", "DISABLED"]
+    status: Literal["ACTIVE", "PAUSED", "DISABLED", "DELETING"]
     version: int
     revision: int
     config: dict[str, Any]
@@ -254,6 +254,11 @@ class SyncRuleOut(BaseModel):
 
 class SyncRulesOut(BaseModel):
     items: list[SyncRuleOut]
+
+
+class SyncRuleDeleteOut(BaseModel):
+    deleted: bool
+    jobs: int
 
 
 class SyncRuleVersionOut(BaseModel):

@@ -850,7 +850,8 @@ export interface paths {
         /** Update Rule */
         put: operations["adminSyncUpdateRule"];
         post?: never;
-        delete?: never;
+        /** Delete Rule */
+        delete: operations["adminSyncDeleteRule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5951,6 +5952,15 @@ export interface components {
             name: string;
             /** Target Id */
             target_id?: number | null;
+            /** Tenant Id */
+            tenant_id?: number | null;
+        };
+        /** SyncRuleDeleteOut */
+        SyncRuleDeleteOut: {
+            /** Deleted */
+            deleted: boolean;
+            /** Jobs */
+            jobs: number;
         };
         /** SyncRuleIn */
         SyncRuleIn: {
@@ -6005,13 +6015,14 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ACTIVE" | "PAUSED" | "DISABLED";
+            status: "ACTIVE" | "PAUSED" | "DISABLED" | "DELETING";
             /** Step Count */
             step_count: number;
             /** Target Id */
             target_id: number;
             /** Template Id */
             template_id: number;
+            tenant: components["schemas"]["OwnerItem"] | null;
             /** Tenant Id */
             tenant_id: number | null;
             /**
@@ -8394,7 +8405,7 @@ export interface operations {
             query?: {
                 target_id?: number | null;
                 template_id?: number | null;
-                status?: ("ACTIVE" | "PAUSED" | "DISABLED") | null;
+                status?: ("ACTIVE" | "PAUSED" | "DISABLED" | "DELETING") | null;
             };
             header?: never;
             path?: never;
@@ -8673,6 +8684,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncDeleteRule: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleDeleteOut"];
                 };
             };
             /** @description Validation Error */

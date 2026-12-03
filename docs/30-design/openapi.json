@@ -7355,12 +7355,43 @@
               }
             ],
             "title": "Target Id"
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 9.223372036854776e+18,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
           }
         },
         "required": [
           "name"
         ],
         "title": "SyncRuleCopyIn",
+        "type": "object"
+      },
+      "SyncRuleDeleteOut": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted",
+          "jobs"
+        ],
+        "title": "SyncRuleDeleteOut",
         "type": "object"
       },
       "SyncRuleIn": {
@@ -7497,7 +7528,8 @@
             "enum": [
               "ACTIVE",
               "PAUSED",
-              "DISABLED"
+              "DISABLED",
+              "DELETING"
             ],
             "title": "Status",
             "type": "string"
@@ -7513,6 +7545,16 @@
           "template_id": {
             "title": "Template Id",
             "type": "integer"
+          },
+          "tenant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tenant_id": {
             "anyOf": [
@@ -7546,6 +7588,7 @@
           "target_id",
           "template_id",
           "tenant_id",
+          "tenant",
           "status",
           "version",
           "revision",
@@ -12436,7 +12479,8 @@
                   "enum": [
                     "ACTIVE",
                     "PAUSED",
-                    "DISABLED"
+                    "DISABLED",
+                    "DELETING"
                   ],
                   "type": "string"
                 },
@@ -12721,6 +12765,59 @@
       }
     },
     "/api/v1/admin/sync/rules/{id}": {
+      "delete": {
+        "operationId": "adminSyncDeleteRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Revision",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRuleDeleteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Rule",
+        "tags": [
+          "admin"
+        ]
+      },
       "get": {
         "operationId": "adminSyncGetRule",
         "parameters": [

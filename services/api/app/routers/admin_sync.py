@@ -35,6 +35,7 @@ from app.schemas.sync import (
     SyncPreviewIn,
     SyncPreviewOut,
     SyncRuleCopyIn,
+    SyncRuleDeleteOut,
     SyncRuleIn,
     SyncRuleOut,
     SyncRulesOut,
@@ -312,7 +313,7 @@ async def list_rules(
     db: Db,
     target_id: PathId | None = None,
     template_id: PathId | None = None,
-    status: Literal["ACTIVE", "PAUSED", "DISABLED"] | None = None,
+    status: Literal["ACTIVE", "PAUSED", "DISABLED", "DELETING"] | None = None,
 ):
     return {
         "items": await rules.list_rules(
@@ -360,6 +361,16 @@ async def update_rule(id: PathId, body: SyncRuleUpdateIn, admin: Admin, db: Db, 
             admin.account.id,
         ),
     )
+
+
+@router.delete("/rules/{id}", operation_id="adminSyncDeleteRule", response_model=SyncRuleDeleteOut)
+async def delete_rule(
+    id: PathId,
+    revision: Annotated[int, Query(ge=1, le=2**31 - 1)],
+    admin: Admin,
+    db: Db,
+):
+    return await rules.delete_rule(db, id, revision, admin.account.id)
 
 
 @router.post(

@@ -1,7 +1,15 @@
-from sqlalchemy import or_, select, text
+from sqlalchemy import delete, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import OcrJob, ResultVersion, SyncEvent, SyncRule, SyncState, TemplateMapping
+from app.models import (
+    OcrJob,
+    ResultVersion,
+    SyncEvent,
+    SyncRule,
+    SyncRuleVersion,
+    SyncState,
+    TemplateMapping,
+)
 
 
 async def enqueue(
@@ -58,6 +66,7 @@ async def on_results_deleted(db: AsyncSession, job: OcrJob) -> int:
             await db.scalars(
                 select(SyncRule)
                 .where(
+                    SyncRule.status != "DELETING",
                     or_(
                         select(SyncState.rule_id)
                         .where(
@@ -73,7 +82,7 @@ async def on_results_deleted(db: AsyncSession, job: OcrJob) -> int:
                             SyncEvent.write_intents != [],
                         )
                         .exists(),
-                    )
+                    ),
                 )
                 .order_by(SyncRule.id)
             )
@@ -82,3 +91,18 @@ async def on_results_deleted(db: AsyncSession, job: OcrJob) -> int:
     for rule in rules:
         await enqueue(db, job.id, job.tenant_id, rule, "RESULT_DELETED")
     return len(rules)
+
+
+async def finish_rule_delete(db: AsyncSession, rule_id: int, *, skip_locked: bool = False) -> bool:
+    # The worker skips a locked rule; the delete request holding the lock finishes it instead.
+    locked = await db.scalar(
+        select(SyncRule.id).where(SyncRule.id == rule_id).with_for_update(skip_locked=skip_locked)
+    )
+    if locked is None:
+        return False
+    for model in (SyncEvent, SyncState):
+        if await db.scalar(select(model.rule_id).where(model.rule_id == rule_id).limit(1)):
+            return False
+    await db.execute(delete(SyncRuleVersion).where(SyncRuleVersion.rule_id == rule_id))
+    await db.execute(delete(SyncRule).where(SyncRule.id == rule_id))
+    return True

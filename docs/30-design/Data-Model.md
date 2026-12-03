@@ -3,8 +3,8 @@ doc_id: DES-002
 title: "SaiFlow — 数据模型"
 type: data-model
 status: active
-version: 2.21.0
-updated: 2026-12-03
+version: 2.22.0
+updated: 2026-12-04
 owner: Product Engineering
 source: "PRD-001 v3.3 §3, §4, §4.9; ADR-008"
 related: [ADR-008, DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, DM-DocumentTemplate, DM-Tenant, DM-Subscription]
@@ -97,7 +97,7 @@ erDiagram
 | `DM-DataSource` | 组织 PostgreSQL 数据源的连接配置；密码用绑定租户与数据源 ID 的 AES-GCM 密文保存，主密钥只在服务器环境变量中 | PostgreSQL | 组织租户 | N:1 租户；1:N 报表引用 | 创建 → 修改 / 停用 → 删除；有草稿或发布引用时禁止删除 |
 | `DM-ReportSourceRef` | 报表草稿与发布配置对 SQL 数据源的引用；与模板引用分开保护删除 | PostgreSQL | 组织租户（随报表） | N:1 报表、数据源 | 随保存 / 发布重写；撤销发布或删除报表时移除对应引用 |
 | `DM-SyncTarget` | 同步库连接配置与最近检查；口令按同步库 ID 绑定加密 | PostgreSQL | 平台 | 1:N 同步规则 | 创建 → 修改 / 停用 → 删除；被规则引用时不可删除 |
-| `DM-SyncRule` | 模板到同步库的当前写入规则，可限定租户；保存生成版本 | PostgreSQL（配置为 jsonb） | 平台 | N:1 同步库、模板；0..1 租户；1:N 规则版本、同步记录 | 启用 ↔ 暂停 / 停用；同步库绑定创建后不可改 |
+| `DM-SyncRule` | 模板到同步库的当前写入规则，可限定租户；保存生成版本 | PostgreSQL（配置为 jsonb） | 平台 | N:1 同步库、模板；0..1 租户；1:N 规则版本、同步记录 | 启用 ↔ 暂停 / 停用 → 删除中（清理同步库数据后连同版本、同步记录删除）；同步库绑定创建后不可改 |
 | `DM-SyncRuleVersion` | 每次保存的不可变规则配置 | PostgreSQL（jsonb） | 平台 | N:1 同步规则；被同步记录与当前状态引用 | 保存时追加，不修改 |
 | `DM-SyncEvent` | 确认、撤销、重试、补数与手动删除的持久同步记录；也是事务发件箱；`write_intents jsonb` 保存去重的尝试规则版本与来源身份，覆盖目标提交后业务状态未提交的崩溃恢复 | PostgreSQL | 平台 | N:1 任务、租户、同步库、规则；0..1 规则版本 | 待处理 → 重试中 → 成功 / 失败；不自动删除，手动删除须先删除目标数据 |
 | `DM-SyncState` | 当前已同步事实与来源摘要，供撤销及删除目标数据使用 | PostgreSQL | 平台 | 任务 × 同步规则；N:1 同步库、规则版本、租户 | 写入成功时建立 / 更新，撤销或手动删除成功后移除 |
@@ -175,6 +175,7 @@ erDiagram
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.22.0 | 2026-12-04 | Product Engineering | FR-ENTRY-010：同步规则增加 `DELETING` 状态与删除流程（迁移 0028） |
 | 2.21.0 | 2026-12-03 | Product Engineering | FR-OCR-017：单据库逻辑移除与确认历史边界（迁移 0027），保留原件、结果、占用及用量，禁止降级复活已移除记录 |
 | 2.20.0 | 2026-12-03 | Product Engineering | 新增同步库、规则、不可变版本、发件箱记录与当前同步状态（迁移 0026），说明独立目标库与手动删除生命周期 |
 | 2.19.0 | 2026-11-22 | Product Engineering | PostgreSQL 数据源、报表数据源引用与固定 SQL 基础 Dashboard（迁移 0024、0025）；明细表分页不持久化页码 |
