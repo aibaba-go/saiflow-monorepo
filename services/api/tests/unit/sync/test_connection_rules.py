@@ -55,6 +55,41 @@ async def test_link_local_resolution_rejected(settings, monkeypatch):
     assert not result.items[0].ok
 
 
+async def test_platform_localhost_accepts_ipv6_loopback(settings):
+    from app.sync.connection import _target_address
+
+    settings = settings.model_copy(update={"db_host": "localhost"})
+    address = await _target_address(settings, draft(host="localhost"))
+    assert address in {"::1", "127.0.0.1"}
+
+
+@pytest.mark.parametrize("address", ["::", "fe80::1", "ff02::1", "240.0.0.1"])
+async def test_platform_host_still_rejects_unsafe_addresses(settings, monkeypatch, address):
+    from app.sync import connection
+
+    async def addresses(host, port):
+        return [address]
+
+    monkeypatch.setattr(connection, "_addresses", addresses)
+    with pytest.raises(AppError) as denied:
+        await connection._target_address(settings, draft())
+    assert denied.value.code == "sync_host_denied"
+
+
+async def test_external_allowlist_does_not_allow_ipv6_loopback(settings, monkeypatch):
+    from app.sync import connection
+
+    settings = settings.model_copy(update={"data_source_allowed_hosts": "sync.invalid"})
+
+    async def addresses(host, port):
+        return ["::1"]
+
+    monkeypatch.setattr(connection, "_addresses", addresses)
+    with pytest.raises(AppError) as denied:
+        await connection._target_address(settings, draft(host="sync.invalid", ssl_mode="require"))
+    assert denied.value.code == "sync_host_denied"
+
+
 def test_session_options_values():
     from app.sync.connection import session_options
     from app.sync.runtime import DEFAULTS

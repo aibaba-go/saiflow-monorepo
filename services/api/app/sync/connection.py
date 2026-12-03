@@ -67,7 +67,9 @@ async def _target_address(settings: Settings, target: TargetDraft | SyncTarget) 
         raise AppError(422, "sync_host_denied", "error.sync_host_denied")
     addresses = await _addresses(host, target.port)
     if not addresses or any(
-        not allowed_address(ipaddress.ip_address(a), explicitly_allowed=True) for a in addresses
+        not (host == platform_host and address.is_loopback)
+        and not allowed_address(address, explicitly_allowed=True)
+        for address in map(ipaddress.ip_address, addresses)
     ):
         raise AppError(422, "sync_host_denied", "error.sync_host_denied")
     return addresses[0]

@@ -1,8 +1,20 @@
 # result-sync-db 验证记录
 
-日期：2026-12-03。工作区：`develop`，基准提交 `44861f35fe0fe8a5ea52c45b56227441317ea993`。实现仍为未提交的本地改动；未部署、未归档。
+日期：2026-12-03。工作区：`develop`，基准提交 `44861f35fe0fe8a5ea52c45b56227441317ea993`。实现已提交并推送 TEST 部署分支；TEST 部署尚未执行，未部署生产、未合并 main、未归档。下文“未提交/未部署”描述为先前本地验证时点，不代表发布阶段当前状态。
 
-## 当前结论
+## TEST 发布阶段
+
+- 用户授权：部署 TEST、完整测试并修复；不包含生产发布、main 合并或 OpenSpec 归档。
+- 功能提交 `73a08aba3792cb26bd02c3714cadfe2114d9d9d5`，已快进推送 `origin/chore/ai-workflow-v2`；预先存在的 `docs/10-product/User-Manual.md` 未暂存或修改。
+- CI `46998158551` 发现新跟踪脚本 `scripts/tests/sync-db.test.sh` 的 Git 执行位为 100644；本地 RED 33/34，改为 100755 后 GREEN 34/34。仅执行位修复提交 `3ad4a2ac4478237e128f7e4649bbd5ad1a7d6ca7` 已推送。
+- CI `46998725721`：contract、scripts（含真实 shellcheck）、frontend、stack（真实 Linux Compose/迁移/恢复演练）成功；backend 失败，未绕过 CI 门禁或手动发布。
+- backend 集中失败起点为同步目标 host 检查：`localhost` 解析包含 `::1`，Python 将其同时标记为 reserved 与 loopback，原保留地址拒绝逻辑阻断平台数据库。真实 localhost 单元/集成 RED 2 失败 / 14 通过；只为精确平台主机增加回环例外，外部 allowlist 的 IPv6 回环、组播、链路本地、未指定和其他保留地址仍拒绝。定向 GREEN 26/26；完整后端 Ruff 检查与格式通过，pytest 2055/2055 通过（775.79 秒，退出 0；`temp/result-sync-db/ci-ipv6-full-suite.log`）。本地 PostgreSQL 仅 IPv4 监听，不能以其证明 CI Docker 的 IPv6 连通性，须由新提交 CI 复核。
+- TEST 上仍为旧 SHA `44861f3-test`，无 production-forwarding。已生成独立同步写入密码，放入服务器环境文件及 GitHub `test` Environment Secret；DATA_SOURCE_KEY 未改，未输出凭据。短期平台管理员通过原生 CLI 创建并正常界面登录，原管理员未改。
+- 已创建独立合成用户/个人与两级复核租户（46/47），两个终态合成任务，没有对象存储路径、OCR/LLM/LINE/邮件调用；只修正本次合成数据的整数 seq，不修改已有真实数据。尚未确认、审批或撤销这两个主流程合成结果；另以同一隔离个人租户创建并通过真实服务确认一份合成 sample，只用于后续预览/回滚试运行，避免使用已有客户数据。
+- TEST 发布前真实备份/上传/隔离恢复已成功：`saiflow-20261203T001216Z.dump`（250759 字节）上传到既有 `gs://saiflow-db-backup/test/`，throwaway PostgreSQL 恢复并确认 `saiflow_v3.alembic_version` 一行，退出 0（`temp/result-sync-db/test-baseline-backup-restore.log`）。此时只有业务库，不能替代部署后的业务+同步多库演练。
+- TEST 备份 timer active，每天 04:00 CST（03:00 曼谷）。备份身份查询桶生命周期被 `storage.buckets.get` 拒绝，未换身份或扩大权限；生命周期元数据尚未证实。
+
+## 本地验证时点结论
 
 - 后端分阶段单元与真实 PostgreSQL 集成测试、web-admin 前端回归和真实浏览器联调已有证据。
 - 全工作区前端 1142 项、脚本回归 311 项、web-admin 构建及 API 生成一致性已验证。包含最终修正的后端全量首次为 2048 通过 / 1 失败（既有 `test_password_check_does_not_block_event_loop`，329 ms > 300 ms）；未改代码或门槛的安静重跑为 2049 / 2049 通过，791.82 秒，退出 0。该耗时用例在本机全量中偶发超限，根因未定位。本节不能视为最终验收通过。
