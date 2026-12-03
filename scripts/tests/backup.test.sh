@@ -64,6 +64,7 @@ for db in saiflow saiflow_sync saiflow_sync_b; do
 done
 check "business dump keeps its name" bash -c "ls '$work'/backups/saiflow-2*.dump >/dev/null 2>&1"
 check "three uploads" test "$(grep -c 'gcloud storage cp' "$FAKE_LOG")" -eq 3
+check "Docker stdin forwarding preserves every database in the loop" test "$(grep -c pg_dump "$FAKE_LOG")" -eq 3
 rm -rf "$work"
 
 # 6. one database failing does not stop the others; the run fails and names it

@@ -8,6 +8,7 @@ case "$args" in
     for db in ${FAKE_DATABASES:-saiflow}; do printf '%s\n' "$db"; done
     ;;
   *pg_dump*)
+    cat >/dev/null
     [ "${FAKE_DUMP_FAIL:-0}" = "1" ] && { echo "pg_dump: connection refused" >&2; exit 1; }
     if [ -n "${FAKE_DUMP_FAIL_DB:-}" ] && [[ "$args" == *"-Fc $FAKE_DUMP_FAIL_DB" ]]; then
       echo "pg_dump: database $FAKE_DUMP_FAIL_DB failed" >&2; exit 1

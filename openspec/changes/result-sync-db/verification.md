@@ -1,6 +1,6 @@
 # result-sync-db 验证记录
 
-日期：2026-12-03。工作区：`develop`，基准提交 `44861f35fe0fe8a5ea52c45b56227441317ea993`。实现已提交并推送 TEST 部署分支；TEST 部署尚未执行，未部署生产、未合并 main、未归档。下文“未提交/未部署”描述为先前本地验证时点，不代表发布阶段当前状态。
+日期：2026-12-03。工作区：`develop`，基准提交 `44861f35fe0fe8a5ea52c45b56227441317ea993`。实现已提交并推送 TEST 部署分支；TEST 已部署 `13f69dbb92ec01420d01e908cdceef7b828059a4` 并完成真实功能走查，多库备份修复待新提交 CI 与再次部署复核；未部署生产、未合并 main、未归档。下文“未提交/未部署”描述为先前本地验证时点，不代表发布阶段当前状态。
 
 ## TEST 发布阶段
 
@@ -9,10 +9,44 @@
 - CI `46998158551` 发现新跟踪脚本 `scripts/tests/sync-db.test.sh` 的 Git 执行位为 100644；本地 RED 33/34，改为 100755 后 GREEN 34/34。仅执行位修复提交 `3ad4a2ac4478237e128f7e4649bbd5ad1a7d6ca7` 已推送。
 - CI `46998725721`：contract、scripts（含真实 shellcheck）、frontend、stack（真实 Linux Compose/迁移/恢复演练）成功；backend 失败，未绕过 CI 门禁或手动发布。
 - backend 集中失败起点为同步目标 host 检查：`localhost` 解析包含 `::1`，Python 将其同时标记为 reserved 与 loopback，原保留地址拒绝逻辑阻断平台数据库。真实 localhost 单元/集成 RED 2 失败 / 14 通过；只为精确平台主机增加回环例外，外部 allowlist 的 IPv6 回环、组播、链路本地、未指定和其他保留地址仍拒绝。定向 GREEN 26/26；完整后端 Ruff 检查与格式通过，pytest 2055/2055 通过（775.79 秒，退出 0；`temp/result-sync-db/ci-ipv6-full-suite.log`）。本地 PostgreSQL 仅 IPv4 监听，不能以其证明 CI Docker 的 IPv6 连通性，须由新提交 CI 复核。
-- TEST 上仍为旧 SHA `44861f3-test`，无 production-forwarding。已生成独立同步写入密码，放入服务器环境文件及 GitHub `test` Environment Secret；DATA_SOURCE_KEY 未改，未输出凭据。短期平台管理员通过原生 CLI 创建并正常界面登录，原管理员未改。
-- 已创建独立合成用户/个人与两级复核租户（46/47），两个终态合成任务，没有对象存储路径、OCR/LLM/LINE/邮件调用；只修正本次合成数据的整数 seq，不修改已有真实数据。尚未确认、审批或撤销这两个主流程合成结果；另以同一隔离个人租户创建并通过真实服务确认一份合成 sample，只用于后续预览/回滚试运行，避免使用已有客户数据。
+- IPv6 修复提交 `9803a8654b7e6b11a13f20f0c641d01a7cb797d0` 的 CI `47003017896`：2054 通过 / 1 失败（415.99 秒）；所有同步连接、权限与进程用例成功。唯一失败是主机变更测试把 CI 原主机 `localhost` 改成同一个 `localhost`，正常维护返回 200，测试却期待位置改变 409。只将变更主机改为保留测试域名 `changed-sync.invalid`，并断言位置确实变化；生产逻辑未改。定向目标/规则 GREEN 37/37（31.44 秒），完整 Ruff 通过；测试修正提交 `13f69dbb92ec01420d01e908cdceef7b828059a4` 的 CI `47004373347` 五项全部成功，本地完整后端 2055/2055 通过（742.06 秒，退出 0）。
+- Actions Deploy `47005692771` 在 TEST 成功部署 `13f69dbb92ec01420d01e908cdceef7b828059a4`；API、OCR、reminders、sync 与三前端镜像均为该 SHA，三站健康及外部数据库端口检查成功，无 production-forwarding。独立同步写入密码放入服务器环境文件及 GitHub `test` Environment Secret；DATA_SOURCE_KEY 未改，未输出凭据。短期平台管理员通过原生 CLI 创建并正常界面登录，原管理员未改。
+- 已创建独立合成用户/个人与两级复核租户（46/47），没有对象存储路径、OCR/LLM/LINE/邮件调用；只修正本次合成数据的整数 seq，不修改已有真实数据。使用真实结果保存、确认、复核与删除服务完成下述链路；另有独立正式 sample 用于预览/回滚试运行。所有演示规则限定在合成租户，交付时均暂停，运行设置已恢复默认值。
 - TEST 发布前真实备份/上传/隔离恢复已成功：`saiflow-20261203T001216Z.dump`（250759 字节）上传到既有 `gs://saiflow-db-backup/test/`，throwaway PostgreSQL 恢复并确认 `saiflow_v3.alembic_version` 一行，退出 0（`temp/result-sync-db/test-baseline-backup-restore.log`）。此时只有业务库，不能替代部署后的业务+同步多库演练。
 - TEST 备份 timer active，每天 04:00 CST（03:00 曼谷）。备份身份查询桶生命周期被 `storage.buckets.get` 拒绝，未换身份或扩大权限；生命周期元数据尚未证实。
+
+## TEST 真实功能走查（13f69db）
+
+正常管理界面登录与操作，真实 API、PostgreSQL 和已部署独立 sync 容器；没有模拟响应。内嵌浏览器处于 hidden，DOM 操作与结构检查可用，但截图返回 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`，本轮不声称完成视觉截图验证；本地此前截图不替代本轮 TEST 渲染证据。
+
+| 验证项 | 实际结果与证据 |
+|---|---|
+| 默认同步库 | `postgres:5432/saiflow_sync`、专用 writer；七项真实连接/权限检查通过后在界面保存。返回 `password_configured=true`，不回显口令或密文 |
+| 引用位置与凭据 | 改主机返回 409 `sync_target_location_in_use`，列出四条引用规则；留空口令正常保存，原凭据复用 |
+| 字段向导 | 表头 + 明细两步、名称自动匹配、关联列固定；样例显示 `03/12/2569 → 2026-12-03`，`1,234.50 → 1234.50`，明细 seq 为 1/2 |
+| 字段试运行 | 界面报告写入表头 1 / 明细 2，并全部回滚；真实查询四张目标表均为 0 行（`test-field-dry-run-rollback.log`） |
+| SQL 向导与试运行 | 自动生成 `src_document` / `src_goods__line_items` INSERT/DELETE；界面展示强类型源列、样例行与 SQL；试运行 1+2 行，真实目标表均为 0 行（`test-sql-dry-run-rollback.log`） |
+| 个人确认 | 两规则 WRITE 成功，耗时 0.282 秒，两个目标模式各表头 1 / 明细 2；真实日期、金额、序号正确（`test-personal-confirm.log`、`test-personal-written.log`） |
+| 两级终审 | 确认后 PENDING_L1、一级后 PENDING_L2，均无事件；最终级 CONFIRMED 后两规则成功，耗时 0.155 秒（`test-review-confirm.log`、`test-review-l1.log`、`test-review-final.log`） |
+| 补数幂等 | 仅合成租户 #46 的个人/sample；两模式各两事件成功。已有个人行删除 1+2 后重写 1+2；目标 PK 无重复（`test-backfill-idempotent.log`） |
+| 暂停与总开关 | 暂停规则和关闭消费总开关后补数，均保留 PENDING、attempts=0；恢复后成功，总开关已恢复 |
+| 同步库停用 | 停用后补数返回 409 `sync_target_disabled`；随后恢复 ENABLED |
+| 故障隔离与事务 | 仅在自建演示明细表加 NOT VALID CHECK，拒绝个人任务重写；个人字段事件 FAILED/23514，sample 与 SQL 独立成功；原表头及明细保持完整（`test-failure-rollback.log`） |
+| 界面手动重试 | 删除本次 CHECK 后点击失败行“重试”；新事件 17/RETRY 成功，原失败 13 保留；重试次数设置已恢复 |
+| 版本与冲突 | 编辑产生 v2，v1 保留；同 revision 再保存返回 409 `sync_revision_conflict`。复制遵循现有默认 ACTIVE，本次立即限定为终审租户并暂停；无业务确认发生在临时复制窗口 |
+| 界面删除同步记录 | 选中个人两模式记录；预览扩展为 9 条历史、1 个任务；确认后进度 2/2 完成。个人目标行与历史清除，SaiFlow 仍 CONFIRMED、official_at 与两份结果版本不变（`test-manual-delete-target.log`、`test-manual-delete-source.log`） |
+| 删除 SaiFlow 结果 | 真实删除合成终审结果，两个 REVOKE 成功，耗时 0.167 秒，各删除表头 1 / 明细 2；official_at 清空（`test-review-revoke.log`） |
+| 授权与 CSRF | TEST 未携带会话请求 401，无 CSRF 写请求 403；普通用户所有同步端点拒绝由完整 CI 真实集成用例覆盖 |
+| 收尾状态 | 四条规则均暂停，默认运行设置恢复；overview 总记录 10、失败 0。规则/设置/记录详情与删除进度页面结构已验证（`test-final-rules-snapshot.txt`）；控制台只有预期 401/403/409 请求，无 JS 异常 |
+
+以上日志均在 `temp/result-sync-db/`，不含凭据。
+
+### TEST 多库备份发现与修复
+
+- 首次真实多库演练失败：只生成 `saiflow-20261203T010517Z.dump`，缺少同步库备份（`test-multidb-backup-restore.log`）。哈希确认服务器与提交脚本一致，排除旧脚本/交付遗漏；数据库目录确有 `saiflow_sync`。
+- 真实只读 Docker 复现：继承 stdin 的 `docker compose exec -T` 吞掉循环余下数据库名称，只打印 saiflow；给调用 stdin 接 `/dev/null` 后两库均遍历（`test-docker-stdin.log`）。
+- fake docker 的 pg_dump 分支按真实 Docker 行为消费 stdin；未修复备份脚本时 RED 21 通过 / 8 失败，包括多库遗漏与失败库未处理。只隔离 pg_dump stdin，GREEN 29/29；14 份完整脚本回归 313/313，退出 0。没有改 CI/部署工作流或绕过门禁。
+- 修复后的新提交 CI、TEST Actions 再部署与真实两库导出/上传/隔离恢复仍待完成；此前单库成功不能替代此项。桶生命周期元数据与独立审查权限限制继续保留。
 
 ## 本地验证时点结论
 

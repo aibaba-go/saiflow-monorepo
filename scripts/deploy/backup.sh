@@ -40,8 +40,9 @@ while IFS= read -r db; do
   fi
   name="$db-$stamp.dump"
   partial="$backups/$name.partial"
+  # Docker forwards stdin; keep it from consuming the remaining database list.
   # shellcheck disable=SC2016  # $POSTGRES_USER must expand inside the container
-  if ! "${compose[@]}" exec -T postgres sh -c "pg_dump -U \"\$POSTGRES_USER\" -Fc $db" >"$partial"; then
+  if ! "${compose[@]}" exec -T postgres sh -c "pg_dump -U \"\$POSTGRES_USER\" -Fc $db" </dev/null >"$partial"; then
     rm -f "$partial"
     log "backup: dump failed for $db"
     status=1; failed+=("$db")
