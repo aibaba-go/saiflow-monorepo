@@ -14,6 +14,7 @@ check "deploy triggers are exactly workflow_dispatch and workflow_call (AC-FR-PL
 # shellcheck disable=SC2016  # "$1" expands inside bash -c
 check "deploy is never triggered by pushes, PRs or other runs" \
   bash -c '! sed -n "/^on:/,/^[a-z]/p" "$1" | grep -qE "^  (push|pull_request|workflow_run):"' _ "$wf"
+# shellcheck disable=SC2016  # "$1" expands inside bash -c
 check "a call from CI must name its target" \
   bash -c 'sed -n "/^  workflow_call:/,/^  [a-z_]*:\$/p" "$1" | grep -qx "        required: true"' _ "$wf"
 check "the CI gate is skipped only when CI itself calls (event push) (AC-FR-PLAT-005-02)" \
