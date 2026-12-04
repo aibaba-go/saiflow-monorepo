@@ -36,4 +36,13 @@ Ruling：保留既有 Web PC 1200 最小宽度，不扩展为响应式改造—�
 
 ## 发布边界
 
-按负责人授权，后续在同一最终提交通过 GitHub Actions CI 后，仅通过 Deploy Actions 发布 TEST；不归档、不合并默认分支、不部署生产。健康检查之后交负责人做功能验收。自动抽取故障独立未结论，本变更不宣称修复该问题。
+按负责人授权，仅通过 Deploy Actions 发布 TEST；不归档、不合并默认分支、不部署生产。健康检查之后交负责人做功能验收。自动抽取故障独立未结论，本变更不宣称修复该问题。
+
+## TEST 发布结果
+
+- 功能提交：`e415377ca53542014ad33e96bada7911e5b2b79d`；与单据库删除分别提交，最终发布 SHA `91fce7c23a8eaff1e731cd1ca38d4f4658d233a7`。
+- [CI 47114376668](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47114376668)：同 SHA 五项门禁全部成功，后端 2071、前端 1159，契约一致性及隔离备份恢复通过。
+- [Deploy 47116268983](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47116268983)：同 SHA 的 TEST 部署一次成功；迁移 0026→0027、两份数据库备份与三站健康通过。
+- 部署后独立用已安装 Python 解释器运行 smoke-check，三站均 HTTP 200 text/html、status/database=ok、版本精确匹配。首次本机默认 python3 调用未能校验 JSON，改用脚本支持的 PYTHON 配置后通过，未修改服务或部署脚本。
+- 真实 TEST 浏览器打开套餐页到登录页，无本地请求夹具；登录后的功能验收交负责人，不声明完成真实帐号验收。
+- 功能与发布分支均已推送，develop 保持原状；工作树保留。此节为发布后追加的本地证据，未再创建影响部署 SHA 的提交。

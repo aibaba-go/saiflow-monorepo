@@ -57,3 +57,14 @@ Python 命令在隔离工作树 `services/api` 内，以已有虚拟环境执行
 一旦有移除标记，不能直接换旧镜像或降级 schema 作为默认回滚，否则会重新展示移除记录；优先前向修复。恢复备份须另评估数据边界并取得授权。健康通过不等于负责人功能验收通过。
 
 自动抽取问题独立未解决：TEST 管理运行时接口需要有效管理员会话，现有访问返回 401，没有取得问题任务的确认、事件、worker 运行时与错误时间线；不推断五秒轮询故障，不用补数或认证绕过掩盖。
+
+## TEST 发布结果
+
+- 删除提交及最终部署 SHA：`91fce7c23a8eaff1e731cd1ca38d4f4658d233a7`；前一个独立提交 `e415377` 为套餐提醒。
+- [CI 47114376668](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47114376668)：同 SHA 所有门禁成功，后端真实 PostgreSQL 2071 passed in 586.02s、前端 1159、脚本、契约一致性、Compose 健康及隔离恢复演练通过。
+- [Deploy 47116268983](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47116268983)：同 SHA、environment=test，一次成功；正式执行迁移 0026→0027。
+- 迁移前同一时点 `20261203T133309Z` 两份非空备份：业务库 `saiflow-20261203T133309Z.dump` 287047 bytes，同步库 `saiflow_sync-20261203T133309Z.dump` 9310 bytes，均上传 `gs://saiflow-db-backup/test/`。本次没有在 TEST 额外恢复这两份 dump，恢复证据来自同 SHA 的隔离 CI 演练。
+- 三站独立 smoke-check：HTTP 200 text/html，health status/database=ok，version 精确匹配最终 SHA。外部 5432 关闭由 Deploy 核验；本机 smoke 首次默认 python3 未成功解析 JSON，改用既有虚拟环境 PYTHON 后通过，未改部署脚本。
+- 同步容器在发布日志中 Started；这仅证明启动步骤执行，不证明问题任务已抽取。真实 TEST 浏览器无本地夹具，管理运行时 GET 仍 401；未对真实记录删除或补数，自动抽取排查仍待有效管理员上下文及问题任务时间线。
+- 保留工作树与两个功能提交，feature/release 分支已推送；develop 仍为 29c0e84，不扩展合并范围。此节为发布后追加的本地证据，未再提交或更换部署 SHA。
+- 日志存仓库根 temp 下 `billing-library-ci-full.log`、`billing-library-deploy-full.log`。健康通过后交负责人核验：到期卡单一日期、可删除从未确认记录、待核验同步消失、曾提交/退回不可删除。
