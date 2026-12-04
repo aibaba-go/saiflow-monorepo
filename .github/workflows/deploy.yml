@@ -35,8 +35,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: only develop may be deployed
-        run: bash scripts/require-deploy-branch.sh "$GITHUB_REF"
+      - name: only develop (test) or release (production) may be deployed
+        run: bash scripts/require-deploy-branch.sh "${{ inputs.environment }}" "$GITHUB_REF"
 
       - name: CI must have passed for this commit (AC-FR-PLAT-005-02)
         env:

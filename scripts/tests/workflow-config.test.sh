@@ -11,7 +11,8 @@ check "deploy job times out after 10 minutes (owner decision 2026-11-03)" \
 check "deploy is manual only (AC-FR-PLAT-005-01)" \
   test "$(sed -n '/^on:/,/^[a-z]/p' "$wf" | grep -cE '^  [a-z_]+:')" -eq 1
 # shellcheck disable=SC2016  # the literal text $GITHUB_REF is what we look for
-check "first gate is the branch check" grep -qF 'require-deploy-branch.sh "$GITHUB_REF"' "$wf"
+check "first gate is the branch check per target (AC-FR-PLAT-005-13)" \
+  grep -qF 'require-deploy-branch.sh "${{ inputs.environment }}" "$GITHUB_REF"' "$wf"
 # line-mini-account: the LIFF app ID (public) reaches the frontend build from the GitHub variable
 # shellcheck disable=SC2016  # literal workflow text
 check "deploy reads the production LIFF_ID variable" grep -qF 'vars.LIFF_ID' "$wf"
