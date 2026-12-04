@@ -104,7 +104,7 @@ check "missing image tag exits non-zero" test "$code" -ne 0
 check "missing image tag does nothing" test ! -s "$FAKE_LOG"
 rm -rf "$work"
 
-# db-intranet-access: DB_BIND_IP publishes PostgreSQL on the intranet IP only (AC-FR-PLAT-005-07)
+# db-intranet-access: DB_BIND_IP publishes PostgreSQL on the intranet IP only (AC-FR-PLAT-005-09)
 setup
 echo 'DB_BIND_IP=172.16.1.151' >>"$work/.env"
 printf 'bot

@@ -38,30 +38,38 @@
 - **WHEN** 从服务器以外的网络尝试连接服务器的数据库端口
 - **THEN** 连接失败
 
-#### Scenario: AC-FR-PLAT-005-07 本环境专用内网可以连接数据库
+#### Scenario: AC-FR-PLAT-005-07 目标隔离
+- **WHEN** 人手动选择 test 或 production 部署
+- **THEN** 工作流只使用所选 Environment 的目标服务器和凭据，不更新另一环境；同一提交不同目标的镜像标签不相同
+
+#### Scenario: AC-FR-PLAT-005-08 安全默认值
+- **WHEN** 人触发手动部署但没有改变默认目标
+- **THEN** 部署目标为 test，不触碰生产
+
+#### Scenario: AC-FR-PLAT-005-09 本环境专用内网可以连接数据库
 - **GIVEN** 服务已部署在本环境的一台服务器上（开发/测试环境为 `dev-saiflow-01`，内网 IP 172.16.1.151），本环境专用内网中还有另一台服务器（开发/测试环境为 `dev-saiflow-02`）
 - **WHEN** 从另一台服务器经内网 IP 连接数据库端口，再从公网经公网 IP 连接同一端口
 - **THEN** 经内网 IP 的连接可以建立；经公网 IP 的连接失败
 
-#### Scenario: AC-FR-PLAT-005-08 推送到 develop 后自动部署到测试环境
+#### Scenario: AC-FR-PLAT-005-10 推送到 develop 后自动部署到测试环境
 - **GIVEN** 有人向 `develop` 推送了一个提交，且没有人手动触发部署
 - **WHEN** 该提交的 CI 全部通过
 - **THEN** 系统把该提交部署到测试环境，不部署到生产；部署结果按 AC-FR-PLAT-005-03 的健康检查报告
 
-#### Scenario: AC-FR-PLAT-005-09 develop 上 CI 未通过时不自动部署
+#### Scenario: AC-FR-PLAT-005-11 develop 上 CI 未通过时不自动部署
 - **GIVEN** 有人向 `develop` 推送了一个提交
 - **WHEN** 该提交的 CI 未通过
 - **THEN** 不发生任何部署，测试环境保持原来的版本
 
-#### Scenario: AC-FR-PLAT-005-10 不自动部署过时的提交
+#### Scenario: AC-FR-PLAT-005-12 不自动部署过时的提交
 - **GIVEN** 提交 A 和较新的提交 B 先后推送到 `develop`
 - **WHEN** 提交 A 的 CI 在提交 B 已成为 `develop` 最新提交之后才通过
 - **THEN** 系统不自动部署提交 A；测试环境最终运行提交 B（B 的 CI 通过后）
 
-#### Scenario: AC-FR-PLAT-005-11 手动部署按目标环境限制分支
+#### Scenario: AC-FR-PLAT-005-13 手动部署按目标环境限制分支
 - **WHEN** 有人手动触发部署：分别选择 `develop` 部署到测试环境、`release` 部署到生产、`release` 部署到测试环境、`develop` 部署到生产、其他分支部署到任一环境
 - **THEN** 前两种部署被接受（仍须满足 AC-FR-PLAT-005-02）；其余部署被拒绝，不构建、不发布任何服务
 
-#### Scenario: AC-FR-PLAT-005-12 推送到 release 只运行 CI
+#### Scenario: AC-FR-PLAT-005-14 推送到 release 只运行 CI
 - **WHEN** 向 `release` 推送提交
 - **THEN** CI 运行，但不发生任何部署；生产只在有人手动触发后才部署

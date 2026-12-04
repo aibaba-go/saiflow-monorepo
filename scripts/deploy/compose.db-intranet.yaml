@@ -1,6 +1,6 @@
 # Loaded by compose-files.sh only when .env sets DB_BIND_IP (this server's intranet IPv4).
 # Publishes PostgreSQL on that address only, never on the public IP or 0.0.0.0, so only
-# this environment's private VLAN can connect (FR-PLAT-005, AC-005-07, ADR-012).
+# this environment's private VLAN can connect (FR-PLAT-005, AC-005-09, ADR-012).
 services:
   postgres:
     ports:

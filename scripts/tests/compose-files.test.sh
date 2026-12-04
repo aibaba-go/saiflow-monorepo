@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/deploy/compose-files.sh: which Compose files a server loads, and the
-# check that PostgreSQL is published only where .env says (FR-PLAT-005, AC-005-06/07).
+# check that PostgreSQL is published only where .env says (FR-PLAT-005, AC-005-06/09).
 # The bash -c bodies below are single-quoted on purpose: "$1" expands inside them.
 # shellcheck disable=SC2016
 set -uo pipefail

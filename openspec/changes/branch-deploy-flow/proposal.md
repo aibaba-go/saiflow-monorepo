@@ -13,7 +13,8 @@
   - 生产只能手动部署，只接受 `release` 上 CI 已通过的提交。推送到 `release` 只运行 CI，不部署。
   - 推送到功能分支或 worktree 分支、开 PR 或在 PR 上推送提交，都不会部署。
   - 自动部署永远不会部署到生产。
-- AC-FR-PLAT-005-01（标题不变）的内容改为"推送到 `develop`、`release` 以外的分支或 PR 不触发部署"，新增 AC-08 到 AC-12。AC-02 到 AC-07 保持不变。
+- AC-FR-PLAT-005-01（标题不变）的内容改为"推送到 `develop`、`release` 以外的分支或 PR 不触发部署"，新增 AC-10 到 AC-14。AC-02 到 AC-06 保持不变。
+- 编号修正（负责人 2026-12-04 确认）：未归档的 `promote-new-production` 已定义 AC-07 目标隔离、AC-08 安全默认值（工作流测试在引用），但没有合并进主 spec；`db-intranet-access` 归档时又把"本环境专用内网可以连接数据库"编为 AC-07。本变更保留前者的 AC-07、AC-08 并把它们带进主 spec；内网一条改为 AC-09（主 spec 与代码注释已先行改号；已归档的 `db-intranet-access` 作为历史不改）。以后归档 `promote-new-production` 时不再合并它的 spec delta（其内容基于旧版 FR-PLAT-005）。
 - 本变更在 TEST 验收通过后，从 `develop` 创建 `release` 分支。
 - 一并修订 ADR-008 的"部署"一行、`docs/deployment/README.md` 的部署步骤，以及 ADR-006 发布分支一节的说明。
 
@@ -25,7 +26,7 @@
 
 ### Modified Capabilities
 
-- `platform-baseline`：FR-PLAT-005 改名，并修改部署的触发方式与允许部署的分支；AC-01 改写，新增 AC-08 到 AC-12。
+- `platform-baseline`：FR-PLAT-005 改名，并修改部署的触发方式与允许部署的分支；AC-01 改写，新增 AC-10 到 AC-14。
 
 ## Impact
 
