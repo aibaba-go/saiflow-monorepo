@@ -35,11 +35,11 @@
 
 **Interfaces:** Produces `require-deploy-branch.sh <environment> <git ref>`：`test` + `refs/heads/develop` → 0；`production` + `refs/heads/release` → 0；其余（含未知环境、空参数）→ 1，stderr 写 `deploy refused: '<ref>' cannot be deployed to '<environment>'`。
 
-- [ ] **Step 1：改测试。** 用例：`test refs/heads/develop`→0；`production refs/heads/release`→0；`test refs/heads/release`→1；`production refs/heads/develop`→1；`test refs/heads/chore/ai-workflow-v2`→1；`test refs/tags/develop`→1；`production refs/heads/release-old`→1；`staging refs/heads/develop`→1；无参数→1；拒绝信息同时含 ref 与环境名。
-- [ ] **Step 2：** `bash scripts/tests/require-deploy-branch.test.sh` → 预期 FAIL。
-- [ ] **Step 3：** 改脚本；`deploy.yml` 步骤名改为 `only develop (test) or release (production) may be deployed`，命令 `bash scripts/require-deploy-branch.sh "${{ inputs.environment }}" "$GITHUB_REF"`；`workflow-config` 的 "first gate" 检查改为匹配这条命令。
-- [ ] **Step 4：** 两个测试 → PASS。
-- [ ] **Step 5：提交** `[branch-deploy-flow] check the deploy branch per target: develop for test, release for production (FR-PLAT-005)`
+- [x] **Step 1：改测试。** 用例：`test refs/heads/develop`→0；`production refs/heads/release`→0；`test refs/heads/release`→1；`production refs/heads/develop`→1；`test refs/heads/chore/ai-workflow-v2`→1；`test refs/tags/develop`→1；`production refs/heads/release-old`→1；`staging refs/heads/develop`→1；无参数→1；拒绝信息同时含 ref 与环境名。
+- [x] **Step 2：** `bash scripts/tests/require-deploy-branch.test.sh` → 预期 FAIL。
+- [x] **Step 3：** 改脚本；`deploy.yml` 步骤名改为 `only develop (test) or release (production) may be deployed`，命令 `bash scripts/require-deploy-branch.sh "${{ inputs.environment }}" "$GITHUB_REF"`；`workflow-config` 的 "first gate" 检查改为匹配这条命令。
+- [x] **Step 4：** 两个测试 → PASS。
+- [x] **Step 5：提交** `[branch-deploy-flow] check the deploy branch per target: develop for test, release for production (FR-PLAT-005)`
 
 ### Task 2：判断提交是否仍是分支最新提交（AC-12）
 
@@ -47,11 +47,11 @@
 
 **Interfaces:** Produces `is-branch-head.sh <sha> <branch>`：用 `gh api "repos/$GITHUB_REPOSITORY/commits/<branch>" --jq .sha` 取分支最新提交；相等 → 退出 0 并输出 `current=true`；不等 → 退出 0 并输出 `current=false`，stderr 说明 `<sha> is no longer the head of <branch> (<head>)`；`gh` 失败或结果为空 → 退出 2。输出格式可直接追加到 `$GITHUB_OUTPUT`。
 
-- [ ] **Step 1：写测试。** 假 `gh` 返回同一 sha → `current=true`、0；返回别的 sha → `current=false`、0、stderr 含两个 sha；假 `gh` 退出 1 → 2；返回空 → 2；缺参数 → 2。
-- [ ] **Step 2：** 运行 → FAIL（脚本不存在）。
-- [ ] **Step 3：** 写脚本。
-- [ ] **Step 4：** 运行 → PASS；`git ls-files -s` 确认两个文件为 100755（`executable-bits` 测试会查）。
-- [ ] **Step 5：提交** `[branch-deploy-flow] add the check that a commit is still the head of its branch (FR-PLAT-005)`
+- [x] **Step 1：写测试。** 假 `gh` 返回同一 sha → `current=true`、0；返回别的 sha → `current=false`、0、stderr 含两个 sha；假 `gh` 退出 1 → 2；返回空 → 2；缺参数 → 2。
+- [x] **Step 2：** 运行 → FAIL（脚本不存在）。
+- [x] **Step 3：** 写脚本。
+- [x] **Step 4：** 运行 → PASS；`git ls-files -s` 确认两个文件为 100755（`executable-bits` 测试会查）。
+- [x] **Step 5：提交** `[branch-deploy-flow] add the check that a commit is still the head of its branch (FR-PLAT-005)`
 
 ### Task 3：CI 在 develop 通过后自动部署测试环境（AC-01、02、07、08、10、11、14）
 
@@ -70,19 +70,19 @@
 - 工作流级 `concurrency` 移到 `deploy` job 级（`group: deploy-${{ inputs.environment }}`，`cancel-in-progress: false`）。
 - CI 通过检查步骤加 `if: github.event_name != 'push'`，并注释：只有 CI 在 `needs` 全部通过后调用时 event 才是 `push`。
 
-- [ ] **Step 1：写测试。** `ci-config.test.sh`：push 分支恰为 `[develop, release]`；`cancel-in-progress` 为上面的表达式；`deploy-test` 存在且 `uses: ./.github/workflows/deploy.yml`、`environment: test`、`secrets: inherit`；gate 的 `if` 同时含 `github.event_name == 'push'` 与 `refs/heads/develop`；gate 的 `needs` 含五个 CI job；`ci.yml` 里不出现 `environment: production`；`deploy-test` 的 `if` 引用 gate 的 `current`。`workflow-config.test.sh`："deploy is manual only" 改为"触发方式恰为 workflow_dispatch 与 workflow_call"（并检查不含 `push:`、`pull_request:`、`workflow_run:`）；并发组在 job 级（6 空格缩进 `concurrency:`）；CI 检查步骤带 `if: github.event_name != 'push'`；`workflow_call` 的 `environment` 输入为 `required: true`。
-- [ ] **Step 2：** 两个测试 → FAIL。
-- [ ] **Step 3：** 改两个工作流。
-- [ ] **Step 4：** 两个测试 → PASS；`python` 用 `yaml.safe_load`（`encoding='utf-8'`）解析两个工作流不报错；全部 `scripts/tests/*.test.sh` 通过。
-- [ ] **Step 5：** 改三份文档：ADR-008"部署"一行写明三种方式（develop 自动→test；手动 test←develop；手动 production←release），README §3 写清"合并到 develop 即自动部署测试；发布生产：把 develop 合并到 release，CI 通过后手动部署 production"及回滚方式；ADR-006 加注。各文档更新版本与修订记录。
-- [ ] **Step 6：提交** `[branch-deploy-flow] auto-deploy develop to TEST after CI and accept release only for production (FR-PLAT-005)`
+- [x] **Step 1：写测试。** `ci-config.test.sh`：push 分支恰为 `[develop, release]`；`cancel-in-progress` 为上面的表达式；`deploy-test` 存在且 `uses: ./.github/workflows/deploy.yml`、`environment: test`、`secrets: inherit`；gate 的 `if` 同时含 `github.event_name == 'push'` 与 `refs/heads/develop`；gate 的 `needs` 含五个 CI job；`ci.yml` 里不出现 `environment: production`；`deploy-test` 的 `if` 引用 gate 的 `current`。`workflow-config.test.sh`："deploy is manual only" 改为"触发方式恰为 workflow_dispatch 与 workflow_call"（并检查不含 `push:`、`pull_request:`、`workflow_run:`）；并发组在 job 级（6 空格缩进 `concurrency:`）；CI 检查步骤带 `if: github.event_name != 'push'`；`workflow_call` 的 `environment` 输入为 `required: true`。
+- [x] **Step 2：** 两个测试 → FAIL。
+- [x] **Step 3：** 改两个工作流。
+- [x] **Step 4：** 两个测试 → PASS；`python` 用 `yaml.safe_load`（`encoding='utf-8'`）解析两个工作流不报错；全部 `scripts/tests/*.test.sh` 通过。
+- [x] **Step 5：** 改三份文档：ADR-008"部署"一行写明三种方式（develop 自动→test；手动 test←develop；手动 production←release），README §3 写清"合并到 develop 即自动部署测试；发布生产：把 develop 合并到 release，CI 通过后手动部署 production"及回滚方式；ADR-006 加注。各文档更新版本与修订记录。
+- [x] **Step 6：提交** `[branch-deploy-flow] auto-deploy develop to TEST after CI and accept release only for production (FR-PLAT-005)`
 
 ### Task 4：TEST 发布、创建 release 与验收（需要负责人授权）
 
-- [ ] **Step 1：** 推送 `develop`。预期：CI 全部通过后 `test-deploy-gate` 输出 `current=true`，`deploy-test` 自动部署成功，测试环境 `/api/v1/health` 的 `version` 等于该提交（AC-10）。
-- [ ] **Step 2：** Actions 手动触发 Deploy：分支 `develop`、目标 `production` → 预期在分支检查步骤被拒绝，未构建（AC-13）。
-- [ ] **Step 3：** 从 `develop` 创建并推送 `release`。预期：CI 运行，`test-deploy-gate` 与 `deploy-test` 被跳过，没有部署（AC-14）；再手动触发分支 `release`、目标 `test` → 在分支检查步骤被拒绝（AC-13）。
-- [ ] **Step 4：** 写 `verification.md`（AC → 证据 → 结果；AC-11、AC-12 以脚本测试与 CI 运行记录为证据）并提交。
+- [x] **Step 1：** 推送 `develop`。预期：CI 全部通过后 `test-deploy-gate` 输出 `current=true`，`deploy-test` 自动部署成功，测试环境 `/api/v1/health` 的 `version` 等于该提交（AC-10）。
+- [x] **Step 2：** Actions 手动触发 Deploy：分支 `develop`、目标 `production` → 预期在分支检查步骤被拒绝，未构建（AC-13）。
+- [x] **Step 3：** 从 `develop` 创建并推送 `release`。预期：CI 运行，`test-deploy-gate` 与 `deploy-test` 被跳过，没有部署（AC-14）；再手动触发分支 `release`、目标 `test` → 在分支检查步骤被拒绝（AC-13）。
+- [x] **Step 4：** 写 `verification.md`（AC → 证据 → 结果；AC-11、AC-12 以脚本测试与 CI 运行记录为证据）并提交。
 
 ## 需要负责人确认的检查点
 
