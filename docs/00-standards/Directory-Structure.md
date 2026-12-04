@@ -3,8 +3,8 @@ doc_id: STD-004
 title: "SaiFlow monorepo — 目录结构与文档地图"
 type: standard
 status: active
-version: 2.7.2
-updated: 2026-11-07
+version: 2.7.3
+updated: 2026-12-04
 owner: Product Engineering
 doc_source: manual
 ---
@@ -31,7 +31,7 @@ saiflow/
 ├── .claudeignore                          # Claude Code 索引排除列表（node_modules / 构建产物 / 临时文件等）
 ├── pnpm-workspace.yaml  package.json      # JS 工作区根（glob: apps/*, packages/*）
 ├── eslint.config.js                       # 共享 ESLint 配置（apps/*、packages/*）
-├── .github/workflows/                     # CI（ci.yml）与手动部署（deploy.yml）
+├── .github/workflows/                     # CI（ci.yml，develop 通过后自动部署 test）与部署（deploy.yml，手动或由 CI 调用）
 │
 ├── apps/                                  # JS/TS 可部署应用（pnpm）
 │   ├── web-pc/                            # React + AntDesign PC 端（web-pc 企业版）
@@ -130,6 +130,7 @@ saiflow/
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.7.3 | 2026-12-04 | Product Engineering | `.github/workflows/` 注释：develop 自动部署 test（`branch-deploy-flow`） |
 | 2.7.2 | 2026-11-07 | Product Engineering | `line-mini` 技术栈与 `packages/ui` 的用途按 ADR-010 更新（变更 `ui-restyle`） |
 | 2.7.1 | 2026-11-07 | Product Engineering | `00-standards/` 新增 STD-008 `UI-Design-System.md`（界面设计规范） |
 | 2.7.0 | 2026-11-03 | Product Engineering | B-1：新增 `apps/web-admin`、`.github/workflows/`、`eslint.config.js`、`docs/deployment/`、`scripts/{deploy,docker,tests}/`；规则 10 启用 `docs/deployment/`；新增服务命名规则 |

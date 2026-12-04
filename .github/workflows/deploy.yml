@@ -1,5 +1,8 @@
-# Manual deploy to the VPS (FR-PLAT-005, ADR-008). Only workflow_dispatch: pushes and
-# merged PRs never deploy. Deploys the commit selected when triggering (github.sha).
+# Deploy to the VPS (FR-PLAT-005, ADR-008). Two triggers only: a person runs it by hand
+# (workflow_dispatch: test from develop, production from release), or CI calls it
+# (workflow_call) to deploy a develop commit to test after every CI job passed. Pushes, PRs
+# and release never trigger it themselves. Deploys github.sha: the selected branch head, or
+# the commit CI ran on.
 name: Deploy
 
 on:
@@ -11,20 +14,26 @@ on:
         type: choice
         default: test
         options: [test, production]
+  workflow_call:
+    inputs:
+      environment:
+        description: Deployment target (CI passes test)
+        required: true
+        type: string
 
 permissions:
   contents: read
   packages: write
   actions: read
 
-concurrency:
-  group: deploy-${{ inputs.environment }}
-  cancel-in-progress: false
-
 jobs:
   deploy:
     runs-on: ubuntu-24.04
     environment: ${{ inputs.environment }}
+    # At job level so manual deploys and CI's calls queue on the same target.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
     # A normal deploy takes about 3 minutes; stop a hung SSH, pull or health check.
     timeout-minutes: 10
     env:
@@ -38,7 +47,10 @@ jobs:
       - name: only develop (test) or release (production) may be deployed
         run: bash scripts/require-deploy-branch.sh "${{ inputs.environment }}" "$GITHUB_REF"
 
+      # The event is push only when CI calls this workflow, and CI calls it only after every
+      # CI job passed; a manual run (workflow_dispatch) always checks.
       - name: CI must have passed for this commit (AC-FR-PLAT-005-02)
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/require-ci-success.sh "$SHA"

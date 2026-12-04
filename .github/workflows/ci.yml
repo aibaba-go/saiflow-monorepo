@@ -1,9 +1,11 @@
-# CI for every push to develop and every PR. Never deploys (FR-PLAT-005).
+# CI for every push to develop or release and every PR. Only a push to develop deploys: when
+# every CI job passed and the commit is still the develop head, the last job deploys it to test
+# (FR-PLAT-005, branch-deploy-flow). release and PRs never deploy; production is manual only.
 name: CI
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, release]
   pull_request:
 
 permissions:
@@ -11,7 +13,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # On develop the run may be deploying: queue newer pushes instead of cancelling it
+  # (a queued older run is still replaced by a newer one).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
 
 jobs:
   backend:
@@ -192,3 +196,30 @@ jobs:
         if: failure()
         working-directory: ${{ env.STACK_DIR }}
         run: docker compose logs --no-color --tail 200
+
+  # Auto-deploy to test (AC-FR-PLAT-005-10..12): only pushes to develop, only after every job
+  # above passed, and only while the commit is still the develop head.
+  test-deploy-gate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: [backend, frontend, contract, scripts, stack]
+    runs-on: ubuntu-24.04
+    outputs:
+      current: ${{ steps.head.outputs.current }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/is-branch-head.sh "$GITHUB_SHA" develop >>"$GITHUB_OUTPUT"
+
+  deploy-test:
+    needs: [test-deploy-gate]
+    if: needs.test-deploy-gate.outputs.current == 'true'
+    permissions:
+      contents: read
+      packages: write
+      actions: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: test
+    secrets: inherit

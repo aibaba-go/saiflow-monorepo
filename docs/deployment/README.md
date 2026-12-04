@@ -3,7 +3,7 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.14.0
+version: 1.15.0
 updated: 2026-12-04
 owner: Product Engineering
 related: [ADR-008, ADR-012, FR-PLAT-005, FR-PLAT-006]
@@ -226,12 +226,20 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 
 ## 3. 部署
 
+部署方式（branch-deploy-flow）：
+
+- **测试环境（自动）：** 功能分支或 worktree 分支合并到 `develop` 并推送后，`CI` 的全部检查通过、且该提交仍是 `develop` 的最新提交时，`CI` 的最后一个 job `deploy-test` 自动把它部署到 `test`。`develop` 上 CI 未通过，或已有更新的提交，就不部署。
+- **测试环境（手动重新部署）：** Actions → `Deploy` → Run workflow，选择分支 `develop`、目标 `test`。部署的是 `develop` 的最新提交；要回滚测试环境，在 `develop` 上回退（`git revert`）后推送，由自动部署完成。
+- **生产环境（只能手动）：** 把 `develop` 合并到 `release` 并推送（只运行 CI，不部署）；CI 通过后，Actions → `Deploy` → Run workflow，选择分支 `release`、目标 `production`。热修复也先修 `develop`，再合并到 `release`。
+
+手动部署的步骤：
+
 1. 确认要部署的提交在 GitHub Actions 的 `CI` 中已通过。
-2. 双环境 workflow 发布后，Actions → `Deploy` → Run workflow，选择分支 `develop` 和目标 `test` / `production`。默认 `test`；正式发布须显式选择 `production`。发布前的旧 workflow 没有目标选项，只部署仓库级配置所指的新生产。
-3. 工作流依次：检查分支（只允许 `develop`，选了别的分支即停止）→ 检查 CI 结果（未通过即停止）→ 构建并推送所选目标的 4 个镜像 → 复制 Compose 与脚本到目标服务器 `/opt/saiflow` → 拉取镜像、数据库迁移、重启服务 → 核对数据库端口只发布在 `.env` 的 `DB_BIND_IP` 上（未配置时不发布）→ 检查所选环境三个地址的健康检查与版本 → 确认 5432 端口从公网不可连。
+2. Actions → `Deploy` → Run workflow，选择分支和目标：`develop` → `test`，或 `release` → `production`。默认 `test`；正式发布须显式选择 `production`。
+3. 工作流依次：检查分支（`test` 只允许 `develop`，`production` 只允许 `release`，不符即停止）→ 检查 CI 结果（未通过即停止）→ 构建并推送所选目标的 4 个镜像 → 复制 Compose 与脚本到目标服务器 `/opt/saiflow` → 拉取镜像、数据库迁移、重启服务 → 核对数据库端口只发布在 `.env` 的 `DB_BIND_IP` 上（未配置时不发布）→ 检查所选环境三个地址的健康检查与版本 → 确认 5432 端口从公网不可连。
 4. 结果见该次运行的 Summary；任何一步失败，工作流即为失败。不同环境分别串行部署，互不更新另一环境的服务。
 
-推送代码或合并 PR **不会**触发部署。
+推送到 `develop` 以外的分支、推送到 `release`、开 PR 或在 PR 上推送提交，都**不会**触发部署；自动部署只部署到 `test`，从不部署到 `production`。
 
 ### 3.1 数据库账号
 
@@ -356,6 +364,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.15.0 | 2026-12-04 | Product Engineering | `branch-deploy-flow`：§3 写明 develop 自动部署 test、手动部署按目标限制分支（test←develop，production←release）与测试回滚方式 |
 | 1.14.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：§2.11 内网访问与 Archery 入口；部署核对数据库发布地址；`COMPOSE_FILE` 由部署写入；发布分支改为 `develop`（`chore/ai-workflow-v2` 已废弃） |
 | 1.13.0 | 2026-12-03 | Product Engineering | `result-sync-db`：同步库账号模板、配置步骤、下游只读授权、全库备份与多库恢复演练 |
 | 1.12.0 | 2026-11-17 | Product Engineering | `promote-new-production`：测试域名由 `test-saiflow-*` 改为 `dev-saiflow-*`（旧机 `.env`、Caddy 路由与 GitHub test Environment 变量同步），生产域名与转发桥不变 |

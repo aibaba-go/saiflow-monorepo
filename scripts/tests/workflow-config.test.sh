@@ -8,8 +8,19 @@ wf="$here/../../.github/workflows/deploy.yml"
 
 check "deploy job times out after 10 minutes (owner decision 2026-11-03)" \
   grep -qE '^    timeout-minutes: 10$' "$wf"
-check "deploy is manual only (AC-FR-PLAT-005-01)" \
-  test "$(sed -n '/^on:/,/^[a-z]/p' "$wf" | grep -cE '^  [a-z_]+:')" -eq 1
+# Manual runs, or a call from CI after every CI job passed on develop (branch-deploy-flow)
+check "deploy triggers are exactly workflow_dispatch and workflow_call (AC-FR-PLAT-005-01)" \
+  test "$(sed -n '/^on:/,/^[a-z]/p' "$wf" | grep -E '^  [a-z_]+:' | tr -d ' :' | sort | tr '\n' ' ')" = "workflow_call workflow_dispatch "
+# shellcheck disable=SC2016  # "$1" expands inside bash -c
+check "deploy is never triggered by pushes, PRs or other runs" \
+  bash -c '! sed -n "/^on:/,/^[a-z]/p" "$1" | grep -qE "^  (push|pull_request|workflow_run):"' _ "$wf"
+check "a call from CI must name its target" \
+  bash -c 'sed -n "/^  workflow_call:/,/^  [a-z_]*:\$/p" "$1" | grep -qx "        required: true"' _ "$wf"
+check "the CI gate is skipped only when CI itself calls (event push) (AC-FR-PLAT-005-02)" \
+  grep -qxF "        if: github.event_name != 'push'" "$wf"
+# shellcheck disable=SC2016  # "$1" expands inside bash -c
+check "deploys serialize per target at job level (manual and CI share it)" \
+  bash -c 'grep -qx "    concurrency:" "$1" && ! grep -qx "concurrency:" "$1"' _ "$wf"
 # shellcheck disable=SC2016  # the literal text $GITHUB_REF is what we look for
 check "first gate is the branch check per target (AC-FR-PLAT-005-13)" \
   grep -qF 'require-deploy-branch.sh "${{ inputs.environment }}" "$GITHUB_REF"' "$wf"

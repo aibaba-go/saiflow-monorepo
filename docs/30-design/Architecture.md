@@ -3,7 +3,7 @@ doc_id: DES-001
 title: "SaiFlow — 系统架构"
 type: design
 status: active
-version: 3.13.0
+version: 3.14.0
 updated: 2026-12-04
 owner: Product Engineering
 source: "PRD-001 v3.3 §3.1, §3.2, §4, §4.9, §5; ADR-008"
@@ -30,7 +30,7 @@ doc_source: manual
 | 数据库 | PostgreSQL（Docker 容器）：系统数据与表单数据；识别结果用 jsonb |
 | 对象存储 | 私有 Google Cloud Storage Bucket（签名 URL 下载） |
 | 密钥 | 服务器上的环境变量文件（仅管理员可读）；部署用值在 GitHub Secrets |
-| 镜像与部署 | GHCR；GitHub Actions 手动触发，经 SSH 部署 |
+| 镜像与部署 | GHCR；GitHub Actions 经 SSH 部署：`develop` 在 CI 通过后自动部署 test，生产只从 `release` 手动部署（`branch-deploy-flow`） |
 | 身份与消息入口 | LINE Login、LINE LIFF、LINE Official Account |
 | OCR 引擎 | TextIn、Google Document AI OCR（asia-southeast1 处理器；首选/备用，可配置） |
 | 大模型 | 可配置的大模型服务（地址与 AppKey 由平台 admin 配置） |
@@ -188,6 +188,7 @@ v2 中列为 proposed 的 ADR-002（可插拔 OCR 引擎）已由 PRD §4.6 的�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 3.14.0 | 2026-12-04 | Product Engineering | §镜像与部署：develop 自动部署 test、生产从 release 手动部署（`branch-deploy-flow`） |
 | 3.13.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：数据库只接受本机 Docker 内部网络与本环境专用内网的连接；部署模型的服务器描述改为两个环境（ADR-012） |
 | 3.12.0 | 2026-12-03 | Product Engineering | 独立正式结果同步进程、多同步库与事务对账 / 删除屏障；连接口令按 ADR-011 加密存储 |
 | 3.11.0 | 2026-11-22 | Product Engineering | PostgreSQL 数据源 TLS / 只读 / 有界查询边界、明细分页与固定系统来源 Dashboard |
