@@ -109,11 +109,11 @@
 
 ### Task 5：TEST 发布与验收（需要负责人授权）
 
-- [ ] **Step 1：** 推送 `develop` 后等待 CI 全部通过。
-- [ ] **Step 2：** 经负责人授权，在 `dev-saiflow-01` 的 `/opt/saiflow/.env` 中写入 Global Constraints 里的三个值，保持文件权限 600。
-- [ ] **Step 3：** 用 Actions Deploy（分支 `develop`）部署到 `test`，预期成功，且“database port is closed from outside”这一步通过（AC-06）。
-- [ ] **Step 4：** 从 `dev-saiflow-02` 运行 `nc -z -w 5 172.16.1.151 5432`，预期成功（AC-07）。打开 `https://dev-archery.aibaba.asia`，预期返回 Archery 登录页，HTTPS 证书有效。
-- [ ] **Step 5：** 把结果写入 `openspec/changes/db-intranet-access/verification.md`（AC → 证据 → 结果），然后提交。
+- [x] **Step 1：** 推送 `develop` 后等待 CI 全部通过。
+- [x] **Step 2：** 经负责人授权，在 `dev-saiflow-01` 的 `/opt/saiflow/.env` 中写入 Global Constraints 里的三个值，保持文件权限 600。
+- [x] **Step 3：** 用 Actions Deploy（分支 `develop`）部署到 `test`，预期成功，且“database port is closed from outside”这一步通过（AC-06）。
+- [x] **Step 4：** 从 `dev-saiflow-02` 运行 `nc -z -w 5 172.16.1.151 5432`，预期成功（AC-07）。打开 `https://dev-archery.aibaba.asia`，预期返回 Archery 登录页，HTTPS 证书有效。
+- [x] **Step 5：** 把结果写入 `openspec/changes/db-intranet-access/verification.md`（AC → 证据 → 结果），然后提交。
 
 ## 需要负责人确认的检查点
 
