@@ -73,10 +73,10 @@ LINE 小程序、web-pc 企业版与 web-pc admin 后台 SHALL 只通过由后�
 - **THEN** 页面显示明确的失败状态，不显示为正常
 
 ### Requirement: FR-PLAT-005 手动触发部署
-部署 SHALL 只能由人手动触发，推送代码或合并 PR SHALL NOT 自动部署。部署 SHALL 只接受 CI 已通过的提交。仓库内容 SHALL NOT 包含私钥、服务账号密钥或其他凭据；部署所需的凭据 SHALL 只保存在 CI 平台的加密 Secrets 中；服务器上 SHALL NOT 长期保存镜像仓库凭据。系统数据库 SHALL NOT 可从公网访问。部署 SHALL 在后端健康检查（含数据库连通性）以及三个前端地址的健康检查都返回正常后才报告成功，否则报告失败。
+部署 SHALL 只能由人手动触发，推送代码或合并 PR SHALL NOT 自动部署。部署 SHALL 只接受 CI 已通过的提交。仓库内容 SHALL NOT 包含私钥、服务账号密钥或其他凭据；部署所需的凭据 SHALL 只保存在 CI 平台的加密 Secrets 中；服务器上 SHALL NOT 长期保存镜像仓库凭据。系统数据库 SHALL NOT 可从公网访问；系统数据库 SHALL 只接受来自本机 Docker 内部网络和本环境专用内网的连接（ADR-012）。部署 SHALL 在后端健康检查（含数据库连通性）以及三个前端地址的健康检查都返回正常后才报告成功，否则报告失败。
 
 #### Scenario: AC-FR-PLAT-005-01 推送不触发部署
-- **WHEN** 向 `chore/ai-workflow-v2` 推送提交
+- **WHEN** 向 `develop` 推送提交
 - **THEN** CI 运行，但不发生任何部署
 
 #### Scenario: AC-FR-PLAT-005-02 拒绝未通过 CI 的提交
@@ -102,6 +102,11 @@ LINE 小程序、web-pc 企业版与 web-pc admin 后台 SHALL 只通过由后�
 - **GIVEN** 服务已部署
 - **WHEN** 从服务器以外的网络尝试连接服务器的数据库端口
 - **THEN** 连接失败
+
+#### Scenario: AC-FR-PLAT-005-07 本环境专用内网可以连接数据库
+- **GIVEN** 服务已部署在本环境的一台服务器上（开发/测试环境为 `dev-saiflow-01`，内网 IP 172.16.1.151），本环境专用内网中还有另一台服务器（开发/测试环境为 `dev-saiflow-02`）
+- **WHEN** 从另一台服务器经内网 IP 连接数据库端口，再从公网经公网 IP 连接同一端口
+- **THEN** 经内网 IP 的连接可以建立；经公网 IP 的连接失败
 
 ### Requirement: FR-PLAT-006 数据库每日备份
 系统 SHALL 每天自动导出一次系统数据库的完整备份。备份 SHALL 在服务器本地保留 7 天，超过 7 天的本地备份 SHALL 被删除。每次导出完成后，系统 SHALL 立即把该备份复制到对象存储中一个与业务数据分开的备份桶；备份桶中的备份 SHALL 保留 30 天后自动删除。导出或复制失败时，系统 SHALL 记录失败日志并保留已经得到的本地备份。备份 SHALL 能够恢复为一个可用的数据库（NFR-DATA-005）。
