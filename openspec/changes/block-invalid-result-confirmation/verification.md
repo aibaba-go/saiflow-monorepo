@@ -21,3 +21,12 @@
 - 发布提交：`1525f9d53bda9b7735dfd923dc17bb32c6a74e61`。[CI](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47059054102) 全部通过（含 PostgreSQL 集成门禁）；[Deploy](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47060232269) 目标为 `test`，成功完成。
 - 发布后独立复核 Web PC、LINE Mini、管理站：首页均返回 HTTP 200，健康接口均报告 `status=ok`、`database=ok` 且版本与发布提交一致。功能验收待负责人在 TEST 操作。
 - 未部署生产。
+
+## develop 对齐 TEST 再发布（2026-12-03）
+
+- 目标提交 `29c0e84f690204960371fbdb611d3181f3460d32`，相对 `1525f9d` 仅更新两份验证记录，未新增应用行为。负责人确认后快进推送 `chore/ai-workflow-v2`，不包含工作区未跟踪的手册或待实现方案。
+- [CI 47100098099](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47100098099) 五项全部通过：后端真实 PostgreSQL 测试 2058 通过、前端 workspace 1144 通过，脚本、契约一致性、Compose 健康与隔离备份恢复演练通过。
+- [Deploy 47101408685](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/47101408685) 首次在 Web PC 镜像上传 GHCR 时返回 `unknown blob`；SSH、备份、迁移与服务器重启步骤均未执行，失败后独立核对三站仍健康运行 `1525f9d`。同一 SHA、同一 TEST Actions 重试一次后成功，未修改工作流或改用手动发布；未确定首次注册表错误的内部原因。
+- 重试日志确认迁移前已生成并上传同一时点两份非空备份：业务库 285661 字节，同步库 9310 字节。迁移、同步容器启动、三站健康、外部 5432 关闭均通过。本轮没有对 TEST 的这两份 dump 额外执行真实恢复，恢复演练证据来自该 SHA 的 CI。
+- 发布后独立执行三站 `smoke-check.sh`：首页 HTTP 200 `text/html`，健康接口均为 `status=ok`、`database=ok`，版本精确匹配 `29c0e84f690204960371fbdb611d3181f3460d32`。完整 CI 与两次发布日志存于 `temp/ci-47100098099-full.log`、`temp/deploy-47101408685-full.log`、`temp/deploy-47101408685-attempt2-full.log`。
+- 仅部署 TEST，未部署生产；功能验收仍待负责人操作。套餐到期提示与删除未确认单据方案尚未实现，本次再发布不包含这些功能，也不宣称解决自动同步反馈。
