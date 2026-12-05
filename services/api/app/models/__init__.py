@@ -7,6 +7,15 @@ from app.models.data_source import DataSource, ReportSourceRef
 from app.models.document import Export, File, OcrJob, OcrRawResult, ResultVersion
 from app.models.email_code import EmailCode
 from app.models.impersonation import ImpersonationTicket
+from app.models.integration import (
+    IntegrationApp,
+    IntegrationAppGrant,
+    IntegrationLease,
+    IntegrationNode,
+    IntegrationQueryLog,
+    IntegrationRateWindow,
+    SyncRuleCode,
+)
 from app.models.notification import Notification, Reminder
 from app.models.ocr_engine import OcrEngineHealth
 from app.models.organization import (
@@ -43,6 +52,13 @@ __all__ = [
     "Export",
     "File",
     "ImpersonationTicket",
+    "IntegrationApp",
+    "IntegrationAppGrant",
+    "IntegrationLease",
+    "IntegrationNode",
+    "IntegrationQueryLog",
+    "IntegrationRateWindow",
+    "SyncRuleCode",
     "OcrEngineHealth",
     "OcrJob",
     "OcrRawResult",

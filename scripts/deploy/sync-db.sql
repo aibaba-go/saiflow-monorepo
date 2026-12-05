@@ -34,3 +34,33 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"sync_owner" IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"sync_user";
 ALTER DEFAULT PRIVILEGES FOR ROLE :"sync_owner" IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO :"sync_user";
+
+\set reader_password ''
+\getenv reader_password SYNC_READER_PASSWORD
+SELECT :'sync_db' || '_reader' AS sync_reader,
+  coalesce(:'reader_password', '') = '' AS missing_reader_password \gset
+SELECT format('CREATE ROLE %I NOLOGIN', :'sync_reader')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'sync_reader') \gexec
+ALTER ROLE :"sync_reader" NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT
+  NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 12;
+ALTER ROLE :"sync_reader" SET default_transaction_read_only = on;
+ALTER ROLE :"sync_reader" SET statement_timeout = '15s';
+ALTER ROLE :"sync_reader" SET lock_timeout = '1s';
+\if :missing_reader_password
+  ALTER ROLE :"sync_reader" NOLOGIN;
+\else
+  ALTER ROLE :"sync_reader" LOGIN PASSWORD :'reader_password';
+\endif
+REVOKE ALL ON DATABASE :"sync_db" FROM :"sync_reader";
+GRANT CONNECT ON DATABASE :"sync_db" TO :"sync_reader";
+REVOKE ALL ON SCHEMA public FROM :"sync_reader";
+GRANT USAGE ON SCHEMA public TO :"sync_reader";
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM :"sync_reader";
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM :"sync_reader";
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO :"sync_reader";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"sync_owner" IN SCHEMA public
+  REVOKE ALL ON TABLES FROM :"sync_reader";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"sync_owner" IN SCHEMA public
+  GRANT SELECT ON TABLES TO :"sync_reader";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"sync_owner" IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM :"sync_reader";

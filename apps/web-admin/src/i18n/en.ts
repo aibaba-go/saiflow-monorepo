@@ -1,3 +1,4 @@
+import { integrationEn } from "./integration.en";
 import { reportsEn } from "./reports.en";
 import { syncEn } from "./sync.en";
 import type { MessageKey } from "./zh";
@@ -552,4 +553,5 @@ export const en: Record<MessageKey, string> = {
   "field.content": "The template must be a JSON object",
   ...reportsEn,
   ...syncEn,
+  ...integrationEn,
 };

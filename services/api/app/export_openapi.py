@@ -4,8 +4,8 @@ Uses placeholder settings and never connects to a database, so it runs anywhere
 (local, CI contract job) and the output does not depend on the environment.
 """
 
+import argparse
 import json
-import sys
 from pathlib import Path
 
 from pydantic import SecretStr
@@ -22,14 +22,21 @@ _PLACEHOLDER = Settings(
 )
 
 
-def export(path: Path) -> None:
-    spec = create_app(_PLACEHOLDER).openapi()
+def export(path: Path, *, integration: bool = False) -> None:
+    if integration:
+        from app.query_main import create_query_app
+
+        spec = create_query_app(_PLACEHOLDER).openapi()
+    else:
+        spec = create_app(_PLACEHOLDER).openapi()
     Path(path).write_text(
         json.dumps(spec, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: python -m app.export_openapi <path>")
-    export(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--integration", action="store_true")
+    args = parser.parse_args()
+    export(args.path, integration=args.integration)

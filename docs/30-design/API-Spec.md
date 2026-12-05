@@ -3,8 +3,8 @@ doc_id: DES-003
 title: "SaiFlow — API 规范"
 type: api
 status: active
-version: 2.6.0
-updated: 2026-12-04
+version: 2.7.0
+updated: 2026-12-05
 owner: Product Engineering
 source: "services/api（FastAPI 导出的 OpenAPI）"
 related: [STD-004, FR-PLAT-004]
@@ -13,9 +13,9 @@ doc_source: generated
 
 # SaiFlow — API 规范
 
-> 对外 API 契约的**唯一来源**是 [`openapi.json`](./openapi.json)，由后端代码导出，禁止手工编辑（`Directory-Structure.md` 规则 5）。本页只说明如何获得与使用它。
+> API 契约以实际后端导出的 [`openapi.json`](./openapi.json)（业务与管理接口）及 [`openapi-integration.json`](./openapi-integration.json)（独立同步查询服务）为唯一来源，禁止手工编辑（`Directory-Structure.md` 规则 5）。本页只说明如何获得与使用它。
 
-- **重新生成：** 在仓库根执行 `pnpm generate:api-client`：先由 `services/api` 导出 `docs/30-design/openapi.json`，再生成前端接口客户端 `packages/api-client/src/generated/schema.ts`。
+- **重新生成：** 在仓库根执行 `pnpm generate:api-client`：先由 `services/api` 导出两份 OpenAPI，再从业务与管理接口生成前端接口客户端 `packages/api-client/src/generated/schema.ts`。
 - **一致性：** CI 的 `contract` 任务重新生成两者，与仓库中的版本不一致时失败（FR-PLAT-004）。
 - **运行时：** 后端在 `GET /api/v1/openapi.json` 提供同一份描述；接口前缀为 `/api/v1`。
 - **修改接口：** 改 `services/api/app/routers/` 与 `app/schemas/` 中的代码，再重新生成；本页只维护导航说明，不定义接口契约，不手改 `openapi.json`。
@@ -52,10 +52,19 @@ doc_source: generated
 | 422 `sync_backfill_too_large` | 超过运行设置中的补数最大天数或任务数 |
 | 422 `sync_runtime_invalid` | 运行设置无效，包括语句超时大于任务超时 |
 
+## 同步数据查询接口导航（FR-ENTRY-016～027）
+
+- 独立查询服务：`POST /api/integration/v1/query`，Header 为 `appid`、`appSecret`，JSON 请求及嵌套响应见 `openapi-integration.json`；`GET /api/integration/v1/openapi.json` 提供运行时契约，`GET /api/integration/healthz` 提供健康检查。
+- 规则发布与配置：`POST /api/v1/admin/sync/rules/{id}/publish`、`GET/PUT /api/v1/admin/sync/rules/{id}/query-config`；规则列表支持 `api_published` 筛选，返回稳定 `rule_code`。
+- 接入应用：`GET/POST /api/v1/admin/integration/apps`、`GET/PUT /apps/{id}`、`POST /apps/{id}/status`、`POST /apps/{id}/rotate`（后三者同样以前述 integration 为前缀）。管理员响应包含完整密钥并禁止缓存，普通客户会话不获授权。
+- 监控与设置：`GET /api/v1/admin/integration/logs`、`GET /api/v1/admin/integration/monitor`、`GET/PUT /api/v1/admin/integration/settings/runtime`。
+- 同步库输入支持独立 `reader_username`/`reader_password`，输出只报告只读账号与配置状态，不返回数据库口令。完整管理 DTO、错误和修订字段见 `openapi.json`。
+
 ## 版本历史
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.7.0 | 2026-12-05 | Product Engineering | `sync-query-api`：新增独立查询契约与发布、查询配置、接入应用、监控、运行设置导航 |
 | 2.6.0 | 2026-12-04 | Product Engineering | `sync-rule-delete-tenant-select`：新增删除规则与 `DELETING` 状态、`sync_rule_deleting`；规则返回租户信息，复制可改租户 |
 | 2.5.0 | 2026-12-03 | Product Engineering | `result-sync-db`：新增平台管理员同步库、运行设置、规则、样例、回滚试运行、记录删除/重试、补数与概览契约；本页仅提供接口导航 |
 | 2.4.0 | 2026-11-13 | Product Engineering | `customer-email-login`：`openapi.json` 新增邮箱验证码发送（`POST /api/v1/auth/email-code`，用途 `login` / `reset`）、邮箱密码登录（`POST /api/v1/auth/password`）、邮箱验证码登录（`POST /api/v1/auth/email-login`）与重置密码（`POST /api/v1/auth/password-reset`）；注册（`POST /api/v1/me/registration`）增加必填 `password` |

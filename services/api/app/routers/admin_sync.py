@@ -34,10 +34,13 @@ from app.schemas.sync import (
     SyncPresetOut,
     SyncPreviewIn,
     SyncPreviewOut,
+    SyncQueryConfigIn,
+    SyncQueryConfigOut,
     SyncRuleCopyIn,
     SyncRuleDeleteOut,
     SyncRuleIn,
     SyncRuleOut,
+    SyncRulePublishIn,
     SyncRulesOut,
     SyncRuleStatusIn,
     SyncRuleUpdateIn,
@@ -314,6 +317,7 @@ async def list_rules(
     target_id: PathId | None = None,
     template_id: PathId | None = None,
     status: Literal["ACTIVE", "PAUSED", "DISABLED", "DELETING"] | None = None,
+    api_status: Literal["PUBLISHED", "UNPUBLISHED"] | None = None,
 ):
     return {
         "items": await rules.list_rules(
@@ -321,6 +325,7 @@ async def list_rules(
             target_id=target_id,
             template_id=template_id,
             status=status,
+            api_status=api_status,
         )
     }
 
@@ -342,6 +347,38 @@ async def create_rule(body: SyncRuleIn, admin: Admin, db: Db, settings: Config):
 )
 async def dry_run_rule(body: SyncDryRunIn, admin: Admin, db: Db, settings: Config):
     return await rules.dry_run(db, settings, body)
+
+
+@router.post(
+    "/rules/{id}/publish",
+    operation_id="adminSyncPublishRule",
+    response_model=SyncRuleOut,
+)
+async def publish_rule(id: PathId, body: SyncRulePublishIn, admin: Admin, db: Db, settings: Config):
+    rule = await rules.set_publish(
+        db, settings, id, body.published, body.revision, admin.account.id
+    )
+    return await rules.rule_out(db, rule)
+
+
+@router.get(
+    "/rules/{id}/query-config",
+    operation_id="adminSyncGetQueryConfig",
+    response_model=SyncQueryConfigOut,
+)
+async def get_query_config(id: PathId, admin: Admin, db: Db, settings: Config):
+    return await rules.query_config_out(db, settings, await rules.get_rule(db, id))
+
+
+@router.put(
+    "/rules/{id}/query-config",
+    operation_id="adminSyncSaveQueryConfig",
+    response_model=SyncQueryConfigOut,
+)
+async def save_query_config(
+    id: PathId, body: SyncQueryConfigIn, admin: Admin, db: Db, settings: Config
+):
+    return await rules.save_query_config(db, settings, id, body, admin.account.id)
 
 
 @router.get("/rules/{id}", operation_id="adminSyncGetRule", response_model=SyncRuleOut)

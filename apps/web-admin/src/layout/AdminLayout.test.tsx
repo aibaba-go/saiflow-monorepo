@@ -12,6 +12,18 @@ beforeEach(() => {
 });
 
 describe("branded admin shell (FR-SYS-135, FR-SYS-138)", () => {
+  it("reaches integration app management from the sync navigation", async () => {
+    useLanguage.getState().setLang("en");
+    signedIn({
+      "GET /api/v1/admin/audit-log": () => json(200, { items: [], next_before: null }),
+      "GET /api/v1/admin/integration/apps": () => json(200, { items: [] }),
+    });
+    renderAt("/audit-log");
+    const nav = await screen.findByRole("navigation", { name: "Main navigation" });
+    await userEvent.click(within(nav).getByRole("link", { name: "Integration apps" }));
+    expect(await screen.findByRole("heading", { name: "Integration apps" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Integration apps" }).closest("li")).toHaveClass("ant-menu-item-selected");
+  });
   it("collapses with keyboard, preserves links and remembers the admin preference (FR-SYS-170)", async () => {
     signedIn({ "GET /api/v1/admin/audit-log": () => json(200, { items: [], next_before: null }) });
     const view = renderAt("/audit-log");

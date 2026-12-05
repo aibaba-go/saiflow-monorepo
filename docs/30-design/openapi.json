@@ -1267,6 +1267,80 @@
         "title": "ChangePasswordIn",
         "type": "object"
       },
+      "ChildSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/OutputColumn"
+            },
+            "maxItems": 1600,
+            "title": "Columns",
+            "type": "array"
+          },
+          "link_column": {
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Link Column",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "order_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Order Columns",
+            "type": "array"
+          },
+          "parent_column": {
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Parent Column",
+            "type": "string"
+          },
+          "shape": {
+            "default": "array",
+            "enum": [
+              "array",
+              "object"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "table": {
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Table",
+            "type": "string"
+          },
+          "tenant_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Column"
+          }
+        },
+        "required": [
+          "table",
+          "name",
+          "link_column",
+          "parent_column",
+          "columns"
+        ],
+        "title": "ChildSpec",
+        "type": "object"
+      },
       "ColumnInfoOut": {
         "properties": {
           "char_max": {
@@ -2469,6 +2543,1054 @@
         "title": "IntSettingOut",
         "type": "object"
       },
+      "IntegrationAppCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationGrantIn"
+            },
+            "maxItems": 10000,
+            "title": "Grants",
+            "type": "array"
+          },
+          "max_concurrency": {
+            "default": 2,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Concurrency",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rate_per_minute": {
+            "default": 60,
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Rate Per Minute",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "IntegrationAppCreateIn",
+        "type": "object"
+      },
+      "IntegrationAppOut": {
+        "properties": {
+          "app_secret": {
+            "title": "App Secret",
+            "type": "string"
+          },
+          "appid": {
+            "title": "Appid",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationGrantOut"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_called_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Called At"
+          },
+          "max_concurrency": {
+            "title": "Max Concurrency",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "previous_secret_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Secret Expires At"
+          },
+          "rate_per_minute": {
+            "title": "Rate Per Minute",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "appid",
+          "name",
+          "description",
+          "enabled",
+          "rate_per_minute",
+          "max_concurrency",
+          "app_secret",
+          "previous_secret_expires_at",
+          "grants",
+          "last_called_at",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "IntegrationAppOut",
+        "type": "object"
+      },
+      "IntegrationAppRotateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "previous_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Expires At"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "previous_expires_at",
+          "revision"
+        ],
+        "title": "IntegrationAppRotateIn",
+        "type": "object"
+      },
+      "IntegrationAppStats": {
+        "properties": {
+          "app_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Id"
+          },
+          "app_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Name"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "rate_limited": {
+            "title": "Rate Limited",
+            "type": "integer"
+          },
+          "success": {
+            "title": "Success",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "success",
+          "rate_limited",
+          "p95_ms",
+          "app_id",
+          "app_name"
+        ],
+        "title": "IntegrationAppStats",
+        "type": "object"
+      },
+      "IntegrationAppStatusIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "revision"
+        ],
+        "title": "IntegrationAppStatusIn",
+        "type": "object"
+      },
+      "IntegrationAppUpdateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Description",
+            "type": "string"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationGrantIn"
+            },
+            "maxItems": 10000,
+            "title": "Grants",
+            "type": "array"
+          },
+          "max_concurrency": {
+            "default": 2,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Concurrency",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rate_per_minute": {
+            "default": 60,
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Rate Per Minute",
+            "type": "integer"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "revision"
+        ],
+        "title": "IntegrationAppUpdateIn",
+        "type": "object"
+      },
+      "IntegrationAppsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationAppOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "IntegrationAppsOut",
+        "type": "object"
+      },
+      "IntegrationBacklog": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "oldest_age_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Age Seconds"
+          },
+          "oldest_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest At"
+          }
+        },
+        "required": [
+          "count",
+          "oldest_at",
+          "oldest_age_seconds"
+        ],
+        "title": "IntegrationBacklog",
+        "type": "object"
+      },
+      "IntegrationGrantIn": {
+        "additionalProperties": false,
+        "properties": {
+          "rule_id": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9.223372036854776e+18,
+            "title": "Rule Id",
+            "type": "integer"
+          },
+          "tenant_id": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9.223372036854776e+18,
+            "title": "Tenant Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tenant_id",
+          "rule_id"
+        ],
+        "title": "IntegrationGrantIn",
+        "type": "object"
+      },
+      "IntegrationGrantOut": {
+        "properties": {
+          "rule_code": {
+            "title": "Rule Code",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "integer"
+          },
+          "rule_name": {
+            "title": "Rule Name",
+            "type": "string"
+          },
+          "tenant": {
+            "$ref": "#/components/schemas/OwnerItem"
+          },
+          "tenant_id": {
+            "title": "Tenant Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tenant_id",
+          "tenant",
+          "rule_id",
+          "rule_name",
+          "rule_code"
+        ],
+        "title": "IntegrationGrantOut",
+        "type": "object"
+      },
+      "IntegrationHealth": {
+        "properties": {
+          "backlog": {
+            "$ref": "#/components/schemas/IntegrationBacklog"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationNodeHealth"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationTargetHealth"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes",
+          "targets",
+          "backlog"
+        ],
+        "title": "IntegrationHealth",
+        "type": "object"
+      },
+      "IntegrationLogOut": {
+        "properties": {
+          "app_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Id"
+          },
+          "app_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Name"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "item_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Count"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Size"
+          },
+          "replica": {
+            "title": "Replica",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "rule_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Code"
+          },
+          "status_code": {
+            "title": "Status Code",
+            "type": "integer"
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          },
+          "time_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time From"
+          }
+        },
+        "required": [
+          "id",
+          "request_id",
+          "created_at",
+          "replica",
+          "app_id",
+          "app_name",
+          "tenant_id",
+          "rule_code",
+          "time_from",
+          "page",
+          "page_size",
+          "item_count",
+          "duration_ms",
+          "status_code",
+          "error_code"
+        ],
+        "title": "IntegrationLogOut",
+        "type": "object"
+      },
+      "IntegrationLogsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationLogOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "IntegrationLogsOut",
+        "type": "object"
+      },
+      "IntegrationMonitorOut": {
+        "properties": {
+          "by_app": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationAppStats"
+            },
+            "title": "By App",
+            "type": "array"
+          },
+          "by_rule": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationRuleStats"
+            },
+            "title": "By Rule",
+            "type": "array"
+          },
+          "health": {
+            "$ref": "#/components/schemas/IntegrationHealth"
+          },
+          "non_success_by_code": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Non Success By Code",
+            "type": "object"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "rate_limited": {
+            "title": "Rate Limited",
+            "type": "integer"
+          },
+          "success": {
+            "title": "Success",
+            "type": "integer"
+          },
+          "success_rate": {
+            "title": "Success Rate",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrationTrendPoint"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "total",
+          "success",
+          "rate_limited",
+          "p95_ms",
+          "success_rate",
+          "non_success_by_code",
+          "trend",
+          "by_app",
+          "by_rule",
+          "health"
+        ],
+        "title": "IntegrationMonitorOut",
+        "type": "object"
+      },
+      "IntegrationNodeHealth": {
+        "properties": {
+          "alive": {
+            "title": "Alive",
+            "type": "boolean"
+          },
+          "db_ok": {
+            "title": "Db Ok",
+            "type": "boolean"
+          },
+          "heartbeat_at": {
+            "format": "date-time",
+            "title": "Heartbeat At",
+            "type": "string"
+          },
+          "replica": {
+            "title": "Replica",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "replica",
+          "alive",
+          "heartbeat_at",
+          "version",
+          "db_ok"
+        ],
+        "title": "IntegrationNodeHealth",
+        "type": "object"
+      },
+      "IntegrationRuleStats": {
+        "properties": {
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "rate_limited": {
+            "title": "Rate Limited",
+            "type": "integer"
+          },
+          "rule_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Code"
+          },
+          "rule_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Name"
+          },
+          "success": {
+            "title": "Success",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "success",
+          "rate_limited",
+          "p95_ms",
+          "rule_code",
+          "rule_name"
+        ],
+        "title": "IntegrationRuleStats",
+        "type": "object"
+      },
+      "IntegrationRuntime": {
+        "additionalProperties": false,
+        "properties": {
+          "default_page_size": {
+            "default": 100,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Default Page Size",
+            "type": "integer"
+          },
+          "log_retention_days": {
+            "default": 30,
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Log Retention Days",
+            "type": "integer"
+          },
+          "max_child_rows_per_document": {
+            "default": 1000,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Max Child Rows Per Document",
+            "type": "integer"
+          },
+          "max_page_size": {
+            "default": 500,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Max Page Size",
+            "type": "integer"
+          },
+          "max_response_bytes": {
+            "default": 5000000,
+            "maximum": 20000000.0,
+            "minimum": 100000.0,
+            "title": "Max Response Bytes",
+            "type": "integer"
+          },
+          "pool_max_per_target": {
+            "default": 5,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Pool Max Per Target",
+            "type": "integer"
+          },
+          "pool_wait_seconds": {
+            "default": 2,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Pool Wait Seconds",
+            "type": "integer"
+          },
+          "query_timeout_seconds": {
+            "default": 10,
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Query Timeout Seconds",
+            "type": "integer"
+          },
+          "revision": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "updated_by_admin_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 9.223372036854776e+18,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Admin Id"
+          }
+        },
+        "title": "IntegrationRuntime",
+        "type": "object"
+      },
+      "IntegrationRuntimeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "default_page_size": {
+            "default": 100,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Default Page Size",
+            "type": "integer"
+          },
+          "limits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RuntimeLimit"
+            },
+            "title": "Limits",
+            "type": "object"
+          },
+          "log_retention_days": {
+            "default": 30,
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Log Retention Days",
+            "type": "integer"
+          },
+          "max_child_rows_per_document": {
+            "default": 1000,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Max Child Rows Per Document",
+            "type": "integer"
+          },
+          "max_page_size": {
+            "default": 500,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Max Page Size",
+            "type": "integer"
+          },
+          "max_response_bytes": {
+            "default": 5000000,
+            "maximum": 20000000.0,
+            "minimum": 100000.0,
+            "title": "Max Response Bytes",
+            "type": "integer"
+          },
+          "pool_max_per_target": {
+            "default": 5,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Pool Max Per Target",
+            "type": "integer"
+          },
+          "pool_wait_seconds": {
+            "default": 2,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Pool Wait Seconds",
+            "type": "integer"
+          },
+          "query_timeout_seconds": {
+            "default": 10,
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Query Timeout Seconds",
+            "type": "integer"
+          },
+          "revision": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "updated_by_admin_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 9.223372036854776e+18,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Admin Id"
+          }
+        },
+        "required": [
+          "limits"
+        ],
+        "title": "IntegrationRuntimeOut",
+        "type": "object"
+      },
+      "IntegrationTargetHealth": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reachable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reachable"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "reachable",
+          "checked_at"
+        ],
+        "title": "IntegrationTargetHealth",
+        "type": "object"
+      },
+      "IntegrationTrendPoint": {
+        "properties": {
+          "bucket": {
+            "format": "date-time",
+            "title": "Bucket",
+            "type": "string"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "rate_limited": {
+            "title": "Rate Limited",
+            "type": "integer"
+          },
+          "success": {
+            "title": "Success",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "success",
+          "rate_limited",
+          "p95_ms",
+          "bucket"
+        ],
+        "title": "IntegrationTrendPoint",
+        "type": "object"
+      },
       "InvitationCreatedOut": {
         "properties": {
           "created_at": {
@@ -2881,6 +4003,83 @@
           }
         },
         "title": "LineLoginRequest",
+        "type": "object"
+      },
+      "MainSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/OutputColumn"
+            },
+            "maxItems": 1600,
+            "title": "Columns",
+            "type": "array"
+          },
+          "identity_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Identity Columns",
+            "type": "array"
+          },
+          "job_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Column"
+          },
+          "mode": {
+            "default": "DOCUMENT",
+            "enum": [
+              "DOCUMENT",
+              "LINE_GROUP"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "synced_at_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At Column"
+          },
+          "table": {
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Table",
+            "type": "string"
+          },
+          "tenant_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Column"
+          }
+        },
+        "required": [
+          "table",
+          "identity_columns",
+          "columns"
+        ],
+        "title": "MainSpec",
         "type": "object"
       },
       "MappingOut": {
@@ -3573,6 +4772,34 @@
         "title": "OrganizationProfileIn",
         "type": "object"
       },
+      "OutputColumn": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "name"
+        ],
+        "title": "OutputColumn",
+        "type": "object"
+      },
       "OwnerItem": {
         "properties": {
           "email": {
@@ -4219,6 +5446,27 @@
           "diagnostics"
         ],
         "title": "QueryCard",
+        "type": "object"
+      },
+      "QueryConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ChildSpec"
+            },
+            "maxItems": 10,
+            "title": "Children",
+            "type": "array"
+          },
+          "main": {
+            "$ref": "#/components/schemas/MainSpec"
+          }
+        },
+        "required": [
+          "main"
+        ],
+        "title": "QueryConfig",
         "type": "object"
       },
       "QueryPeriod": {
@@ -5352,6 +6600,29 @@
         "title": "RoleRef",
         "type": "object"
       },
+      "RuntimeLimit": {
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "integer"
+          },
+          "max": {
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min",
+          "max",
+          "default"
+        ],
+        "title": "RuntimeLimit",
+        "type": "object"
+      },
       "RuntimeSettings": {
         "additionalProperties": false,
         "properties": {
@@ -6261,6 +7532,11 @@
           },
           "ok": {
             "title": "Ok",
+            "type": "boolean"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
             "type": "boolean"
           }
         },
@@ -7334,6 +8610,66 @@
         "title": "SyncPreviewStepOut",
         "type": "object"
       },
+      "SyncQueryConfigIn": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/QueryConfig"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "config",
+          "revision"
+        ],
+        "title": "SyncQueryConfigIn",
+        "type": "object"
+      },
+      "SyncQueryConfigOut": {
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueryConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "derived": {
+            "title": "Derived",
+            "type": "boolean"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SyncIssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "tables": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TableInfoOut"
+            },
+            "title": "Tables",
+            "type": "object"
+          }
+        },
+        "required": [
+          "config",
+          "derived",
+          "issues",
+          "tables"
+        ],
+        "title": "SyncQueryConfigOut",
+        "type": "object"
+      },
       "SyncRuleCopyIn": {
         "additionalProperties": false,
         "properties": {
@@ -7466,6 +8802,10 @@
       },
       "SyncRuleOut": {
         "properties": {
+          "api_published": {
+            "title": "Api Published",
+            "type": "boolean"
+          },
           "config": {
             "additionalProperties": true,
             "title": "Config",
@@ -7523,6 +8863,17 @@
           "revision": {
             "title": "Revision",
             "type": "integer"
+          },
+          "rule_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Code"
           },
           "status": {
             "enum": [
@@ -7590,6 +8941,8 @@
           "tenant_id",
           "tenant",
           "status",
+          "api_published",
+          "rule_code",
           "version",
           "revision",
           "config",
@@ -7603,6 +8956,27 @@
           "step_count"
         ],
         "title": "SyncRuleOut",
+        "type": "object"
+      },
+      "SyncRulePublishIn": {
+        "additionalProperties": false,
+        "properties": {
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "published",
+          "revision"
+        ],
+        "title": "SyncRulePublishIn",
         "type": "object"
       },
       "SyncRuleStatusIn": {
@@ -8155,6 +9529,30 @@
             "title": "Port",
             "type": "integer"
           },
+          "reader_password": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Password"
+          },
+          "reader_username": {
+            "anyOf": [
+              {
+                "maxLength": 63,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Username"
+          },
           "revision": {
             "anyOf": [
               {
@@ -8250,6 +9648,21 @@
             "title": "Port",
             "type": "integer"
           },
+          "reader_configured": {
+            "title": "Reader Configured",
+            "type": "boolean"
+          },
+          "reader_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reader Username"
+          },
           "revision": {
             "title": "Revision",
             "type": "integer"
@@ -8306,6 +9719,8 @@
           "status",
           "revision",
           "password_configured",
+          "reader_username",
+          "reader_configured",
           "rule_count",
           "created_by_admin_id",
           "updated_by_admin_id",
@@ -8437,6 +9852,16 @@
             },
             "maxItems": 1600,
             "title": "Columns",
+            "type": "array"
+          },
+          "indexes": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Indexes",
             "type": "array"
           },
           "name": {
@@ -10350,6 +11775,599 @@
           }
         },
         "summary": "Test Source",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/apps": {
+      "get": {
+        "operationId": "adminIntegrationListApps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationAppsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Apps",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "adminIntegrationCreateApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationAppCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationAppOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create App",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/apps/{id}": {
+      "get": {
+        "operationId": "adminIntegrationGetApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationAppOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get App",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "adminIntegrationUpdateApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationAppUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationAppOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update App",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/apps/{id}/rotate": {
+      "post": {
+        "operationId": "adminIntegrationRotateSecret",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationAppRotateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationAppOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rotate Secret",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/apps/{id}/status": {
+      "post": {
+        "operationId": "adminIntegrationSetAppStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationAppStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationAppOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set App Status",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/logs": {
+      "get": {
+        "operationId": "adminIntegrationListLogs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "created_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "created_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "app_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9223372036854775807,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "App Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tenant_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9223372036854775807,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rule_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rule Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "success",
+                    "client_error",
+                    "auth",
+                    "rate_limited",
+                    "server_error"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 599,
+                  "minimum": 100,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "request_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Request Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationLogsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Logs",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/monitor": {
+      "get": {
+        "operationId": "adminIntegrationMonitor",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationMonitorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Monitor",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/settings/runtime": {
+      "get": {
+        "operationId": "adminIntegrationGetRuntime",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationRuntimeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Runtime",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "adminIntegrationSaveRuntime",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationRuntime"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationRuntimeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Runtime",
         "tags": [
           "admin"
         ]
@@ -12490,6 +14508,26 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "in": "query",
+            "name": "api_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PUBLISHED",
+                    "UNPUBLISHED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Api Status"
+            }
           }
         ],
         "responses": {
@@ -13016,6 +15054,156 @@
           }
         },
         "summary": "Copy Rule",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/sync/rules/{id}/publish": {
+      "post": {
+        "operationId": "adminSyncPublishRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRulePublishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Rule",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/sync/rules/{id}/query-config": {
+      "get": {
+        "operationId": "adminSyncGetQueryConfig",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncQueryConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Query Config",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "adminSyncSaveQueryConfig",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncQueryConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncQueryConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Query Config",
         "tags": [
           "admin"
         ]

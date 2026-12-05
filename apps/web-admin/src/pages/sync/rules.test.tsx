@@ -7,7 +7,7 @@ import { json } from "../../test/mockApi";
 
 const prefix = "/api/v1/admin/sync";
 const target = { id: 1, name: "PO output", status: "ENABLED" };
-const rule = { id: 7, name: "PO header and lines", description: "Approved orders", target_id: 1, template_id: 3, tenant_id: 9, tenant: { tenant_id: 9, kind: "organization", name: "Siam Parts", email: null }, status: "ACTIVE", version: 2, revision: 4, config: { steps: [] }, step_count: 2, failed_count: 3, last_success_at: "2026-11-01T00:00:00Z", last_failure_at: "2026-11-02T00:00:00Z", created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-02T00:00:00Z", created_by_admin_id: 1, updated_by_admin_id: 1 };
+const rule = { id: 7, name: "PO header and lines", description: "Approved orders", target_id: 1, template_id: 3, tenant_id: 9, tenant: { tenant_id: 9, kind: "organization", name: "Siam Parts", email: null }, status: "ACTIVE", api_published: false, rule_code: null, version: 2, revision: 4, config: { steps: [] }, step_count: 2, failed_count: 3, last_success_at: "2026-11-01T00:00:00Z", last_failure_at: "2026-11-02T00:00:00Z", created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-02T00:00:00Z", created_by_admin_id: 1, updated_by_admin_id: 1 };
 
 function setup(extra: Parameters<typeof signedIn>[0] = {}) {
   return signedIn({
@@ -19,6 +19,11 @@ function setup(extra: Parameters<typeof signedIn>[0] = {}) {
   });
 }
 beforeEach(() => { localStorage.clear(); useLanguage.getState().setLang("en"); });
+
+async function chooseAction(name: string) {
+  await userEvent.click(await screen.findByRole("button", { name: "More" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name }));
+}
 
 it("lists rule target, template, tenant, steps, status, version and success/failure statistics", async () => {
   setup(); renderAt("/sync/rules");
@@ -42,7 +47,7 @@ it("pause, resume and disable submit the latest revision", async () => {
   });
   renderAt("/sync/rules");
   for (const label of ["Pause", "Resume", "Disable"]) {
-    await userEvent.click(await screen.findByRole("button", { name: label }));
+    await chooseAction(label);
     await userEvent.click(await screen.findByRole("button", { name: "OK" }));
     await waitFor(() => expect(api.count(`POST ${prefix}/rules/7/status`)).toBe(["Pause", "Resume", "Disable"].indexOf(label) + 1));
     await waitFor(() => expect(screen.getByText(label === "Pause" ? "Paused" : label === "Resume" ? "Active" : "Disabled")).toBeInTheDocument());
@@ -53,7 +58,7 @@ it("pause, resume and disable submit the latest revision", async () => {
 it("copy can select another target without changing the original", async () => {
   const api = setup({ [`POST ${prefix}/rules/7/copy`]: () => json(201, { ...rule, id: 8 }) });
   renderAt("/sync/rules");
-  await userEvent.click(await screen.findByRole("button", { name: "Copy" }));
+  await chooseAction("Copy");
   const dialog = await screen.findByRole("dialog");
   await userEvent.clear(within(dialog).getByLabelText("Name"));
   await userEvent.type(within(dialog).getByLabelText("Name"), "Another PO");
@@ -83,8 +88,8 @@ it.each([true, false])("delete uses the current revision and refreshes the list 
     },
   });
   renderAt("/sync/rules");
-  await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
-  expect(await screen.findByText(/sync records and versions.*jobs and results are not affected/i)).toBeInTheDocument();
+  await chooseAction("Delete");
+  expect(await screen.findByRole("dialog")).toHaveTextContent(/sync records and versions.*jobs and results are not affected/i);
   await userEvent.click(screen.getByRole("button", { name: "OK" }));
   await waitFor(() => expect(api.count(`DELETE ${prefix}/rules/7`)).toBe(1));
   if (deleted) await waitFor(() => expect(screen.queryByText(rule.name)).not.toBeInTheDocument());
@@ -125,7 +130,7 @@ it("copy searches another tenant without changing the original (AC-FR-ENTRY-010-
     [`POST ${prefix}/rules/7/copy`]: () => json(201, { ...rule, id: 8 }),
   });
   renderAt("/sync/rules");
-  await userEvent.click(await screen.findByRole("button", { name: "Copy" }));
+  await chooseAction("Copy");
   const dialog = await screen.findByRole("dialog");
   await userEvent.type(within(dialog).getByRole("combobox", { name: "Tenant" }), "Somchai");
   await userEvent.click(await screen.findByText("Personal · Somchai (somchai@example.test)"));
@@ -139,7 +144,7 @@ it("copy searches another tenant without changing the original (AC-FR-ENTRY-010-
 it("copy explicitly switches the original tenant to all tenants (AC-FR-ENTRY-010-19/21)", async () => {
   const api = setup({ [`POST ${prefix}/rules/7/copy`]: () => json(201, { ...rule, id: 8 }) });
   renderAt("/sync/rules");
-  await userEvent.click(await screen.findByRole("button", { name: "Copy" }));
+  await chooseAction("Copy");
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByRole("radio", { name: "Specific tenant" })).toBeChecked();
   expect(within(dialog).getByText("Organization · Siam Parts")).toBeInTheDocument();
@@ -152,7 +157,7 @@ it("copy explicitly switches the original tenant to all tenants (AC-FR-ENTRY-010
 it("copy blocks a specific tenant with no selection (FR-ENTRY-010)", async () => {
   const api = setup({ [`GET ${prefix}/rules`]: () => json(200, { items: [{ ...rule, tenant: null, tenant_id: null }] }) });
   renderAt("/sync/rules");
-  await userEvent.click(await screen.findByRole("button", { name: "Copy" }));
+  await chooseAction("Copy");
   const dialog = await screen.findByRole("dialog");
   await userEvent.click(within(dialog).getByRole("radio", { name: "Specific tenant" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Create copy" }));
@@ -163,7 +168,7 @@ it("copy blocks a specific tenant with no selection (FR-ENTRY-010)", async () =>
 it("backfill displays the configured day limit and preserves dates on server rejection", async () => {
   const api = setup({ [`POST ${prefix}/rules/7/backfill`]: () => json(422, { code: "sync_backfill_too_large" }) });
   renderAt("/sync/rules");
-  await userEvent.click(await screen.findByRole("button", { name: "Backfill" }));
+  await chooseAction("Backfill");
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText(/31 days.*Bangkok/)).toBeInTheDocument();
   await userEvent.type(within(dialog).getByLabelText("Start date"), "2026-11-01");
@@ -174,10 +179,51 @@ it("backfill displays the configured day limit and preserves dates on server rej
   expect(await api.bodies(`POST ${prefix}/rules/7/backfill`)).toEqual([{ date_from: "2026-11-01", date_to: "2026-12-10" }]);
 });
 
+it("publishes current stock and unpublishes without changing the code or sync status", async () => {
+  let current = { ...rule, rule_code: null as string | null };
+  const api = setup({
+    [`GET ${prefix}/rules`]: () => json(200, { items: [current] }),
+    [`POST ${prefix}/rules/7/publish`]: async request => {
+      const body = await request.json();
+      current = { ...current, api_published: body.published, rule_code: "R_ABCDEFGH", revision: current.revision + 1 };
+      return json(200, current);
+    },
+  });
+  renderAt("/sync/rules");
+  await userEvent.click(await screen.findByRole("button", { name: "Publish" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent(/current stock/i);
+  expect(dialog).toHaveTextContent(/not re-synchronize/i);
+  expect(dialog).toHaveTextContent(/other rules.*same tenant/i);
+  await userEvent.click(within(dialog).getByRole("button", { name: "Publish" }));
+  await screen.findByText("R_ABCDEFGH");
+  await userEvent.click(screen.getByRole("button", { name: "Unpublish" }));
+  await userEvent.click(await screen.findByRole("button", { name: "OK" }));
+  await waitFor(() => expect(api.count(`POST ${prefix}/rules/7/publish`)).toBe(2));
+  expect(await api.bodies(`POST ${prefix}/rules/7/publish`)).toEqual([{ published: true, revision: 4 }, { published: false, revision: 5 }]);
+  expect(screen.getByText("Active")).toBeInTheDocument();
+  expect(screen.getByText("R_ABCDEFGH")).toBeInTheDocument();
+  await screen.findByRole("button", { name: "Publish" });
+});
+
+it("refreshes stale rules on publication conflict without silently retrying", async () => {
+  let conflicted = false;
+  const api = setup({
+    [`GET ${prefix}/rules`]: () => json(200, { items: [{ ...rule, revision: conflicted ? 5 : 4, version: conflicted ? 3 : 2 }] }),
+    [`POST ${prefix}/rules/7/publish`]: () => { conflicted = true; return json(409, { code: "sync_revision_conflict" }); },
+  });
+  renderAt("/sync/rules");
+  await userEvent.click(await screen.findByRole("button", { name: "Publish" }));
+  await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Publish" }));
+  expect(await screen.findByText(/changed.*refresh/i)).toBeInTheDocument();
+  expect(await screen.findByText("v3")).toBeInTheDocument();
+  expect(api.count(`POST ${prefix}/rules/7/publish`)).toBe(1);
+});
+
 it("shows immutable version history without edit controls", async () => {
   setup({ [`GET ${prefix}/rules/7/versions`]: () => json(200, { items: [{ version: 1, config: { steps: [{ key: "original" }] }, created_by_admin_id: 1, created_at: "2026-11-01T00:00:00Z" }] }) });
   renderAt("/sync/rules");
-  await userEvent.click(await screen.findByRole("button", { name: "Versions" }));
+  await chooseAction("Versions");
   const dialog = await screen.findByRole("dialog");
   expect(await within(dialog).findByText("v1")).toBeInTheDocument();
   expect(within(dialog).getByText(/original/)).toBeInTheDocument();

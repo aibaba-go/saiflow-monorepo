@@ -92,6 +92,32 @@ async def test_report_ticket_is_redacted_in_access_logs(client, caplog):
     assert any("/api/v1/report-downloads/[redacted]" in m for m in messages)
 
 
+async def test_app_error_retry_after_header_is_preserved(settings):
+    import httpx
+
+    from app.errors import AppError
+    from app.main import create_app
+
+    app = create_app(settings)
+
+    async def limited():
+        raise AppError(
+            429,
+            "integration_rate_limited",
+            "error.integration_rate_limited",
+            headers={"Retry-After": "17"},
+        )
+
+    app.add_api_route("/api/v1/_test/limited", limited, methods=["GET"])
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, raise_app_exceptions=False), base_url="https://test"
+    ) as client:
+        response = await client.get("/api/v1/_test/limited")
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "17"
+    assert response.json()["code"] == "integration_rate_limited"
+
+
 async def test_app_error_details_in_body(client):  # rebuild-plans-metering: quota_exceeded
     r = await client.get("/api/v1/_test/details")
     body = r.json()

@@ -9,9 +9,15 @@ from psycopg.sql import Identifier
 
 from app.config import Settings
 from app.errors import AppError
+from app.integration.runtime import IntegrationRuntime
 from app.models import SyncTarget
 from app.services.data_source_connection import _addresses
-from app.services.data_source_security import allowed_address, decrypt_secret, sync_target_context
+from app.services.data_source_security import (
+    allowed_address,
+    decrypt_secret,
+    sync_target_context,
+    sync_target_reader_context,
+)
 from app.sync.runtime import DEFAULTS, RuntimeSettings
 
 
@@ -27,6 +33,8 @@ class TargetDraft:
     password: str | None = field(repr=False)
     ssl_mode: str
     id: int | None = None
+    reader_username: str | None = None
+    reader_password: str | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -39,10 +47,14 @@ class CheckItem:
         "no_admin_role",
         "privileges",
         "no_business_access",
+        "reader_connect",
+        "reader_read_only",
+        "reader_no_business_access",
     ]
     ok: bool
     detail: str
     fix: str | None = None
+    skipped: bool = False
 
 
 @dataclass
@@ -75,11 +87,15 @@ async def _target_address(settings: Settings, target: TargetDraft | SyncTarget) 
     return addresses[0]
 
 
-def session_options(schema: str, rt: RuntimeSettings) -> str:
+def _schema_option(schema: str) -> str:
     if not schema or "\x00" in schema or len(schema.encode()) > 63:
         raise AppError(422, "sync_schema_invalid", "error.sync_schema_invalid", ["schema"])
     name = schema if re.fullmatch(r"[a-z_][a-z0-9_]*", schema) else Identifier(schema).as_string()
-    name = re.sub(r"([\\\s])", r"\\\1", name)
+    return re.sub(r"([\\\s])", r"\\\1", name)
+
+
+def session_options(schema: str, rt: RuntimeSettings) -> str:
+    name = _schema_option(schema)
     return (
         f"-c statement_timeout={rt.statement_timeout_seconds * 1000} -c lock_timeout=3000 "
         f"-c search_path={name} "
@@ -120,8 +136,127 @@ async def connect(
     )
 
 
+async def connect_reader(settings: Settings, target: SyncTarget, rt: IntegrationRuntime) -> dict:
+    address = await _target_address(settings, target)
+    if target.database == settings.db_name:
+        raise AppError(422, "sync_business_db_denied", "error.sync_business_db_denied")
+    if not target.reader_username or not target.reader_password_cipher:
+        raise AppError(503, "integration_reader_missing", "error.integration_reader_missing")
+    if target.reader_username == target.username:
+        raise AppError(503, "integration_reader_invalid", "error.integration_reader_invalid")
+    password = decrypt_secret(
+        settings, target.reader_password_cipher, sync_target_reader_context(target.id)
+    )
+    return _reader_options(target, address, password, rt)
+
+
+def _reader_options(
+    target: TargetDraft | SyncTarget, address: str, password: str, rt: IntegrationRuntime
+) -> dict:
+    return {
+        **_options(target, address, password, DEFAULTS),
+        "user": target.reader_username,
+        "application_name": "saiflow-query",
+        "options": (
+            f"-c statement_timeout={rt.query_timeout_seconds * 1000} -c lock_timeout=1000 "
+            f"-c search_path={_schema_option(target.schema)} -c default_transaction_read_only=on "
+            f"-c idle_in_transaction_session_timeout={(rt.query_timeout_seconds + 5) * 1000}"
+        ),
+    }
+
+
+async def _check_reader(
+    settings: Settings, draft: TargetDraft, address: str, password: str, report: CheckReport
+) -> None:
+    stage = 7
+
+    def result(index: int, ok: bool, detail: str, fix: str | None = None) -> bool:
+        report.items[index] = CheckItem(report.items[index].code, ok, detail, None if ok else fix)
+        return ok
+
+    try:
+        async with asyncio.timeout(20):
+            options = _reader_options(draft, address, password, IntegrationRuntime())
+            async with await psycopg.AsyncConnection.connect(**options, autocommit=True) as conn:
+                result(7, True, "Reader connected.")
+                stage = 8
+                rights = await (
+                    await conn.execute(
+                        "SELECT rolsuper, rolcreaterole, rolcreatedb FROM pg_roles "
+                        "WHERE rolname=current_user"
+                    )
+                ).fetchone()
+                privileges = await (
+                    await conn.execute(
+                        "SELECT has_schema_privilege(current_user, %s, 'USAGE'), "
+                        "has_schema_privilege(current_user, %s, 'CREATE'), "
+                        "has_database_privilege(current_user, current_database(), 'CREATE'), "
+                        "has_database_privilege(current_user, current_database(), 'TEMPORARY')",
+                        (draft.schema, draft.schema),
+                    )
+                ).fetchone()
+                writable = await (
+                    await conn.execute(
+                        "SELECT EXISTS (SELECT FROM pg_class c JOIN pg_namespace n "
+                        "ON n.oid=c.relnamespace WHERE n.nspname=%s "
+                        "AND c.relkind IN ('r','p','v','m','f') "
+                        "AND has_table_privilege(current_user,c.oid,"
+                        "'INSERT,UPDATE,DELETE,TRUNCATE'))",
+                        (draft.schema,),
+                    )
+                ).fetchone()
+                if not result(
+                    8,
+                    draft.reader_username != draft.username
+                    and rights is not None
+                    and not any(rights)
+                    and privileges[0]
+                    and not any(privileges[1:])
+                    and not writable[0],
+                    "Reader requires schema USAGE, no write/DDL privileges and a separate account.",
+                    "Use a read-only role; revoke write, CREATE and TEMPORARY privileges.",
+                ):
+                    return
+            stage = 9
+            platform_addresses = await _addresses(settings.db_host, settings.db_port)
+            probe = {
+                **options,
+                "host": settings.db_host,
+                "hostaddr": platform_addresses[0],
+                "port": settings.db_port,
+                "dbname": settings.db_name,
+            }
+            try:
+                async with await psycopg.AsyncConnection.connect(**probe, autocommit=True):
+                    result(
+                        9,
+                        False,
+                        "Reader can connect to the business database.",
+                        "Revoke business database CONNECT from the reader and PUBLIC.",
+                    )
+            except psycopg.Error as exc:
+                denied = exc.sqlstate == "42501" or (
+                    f'permission denied for database "{settings.db_name}"' in str(exc)
+                    and "User does not have CONNECT privilege." in str(exc)
+                )
+                if not denied:
+                    raise
+                result(9, True, "Reader business database connection denied.")
+    except (psycopg.Error, TimeoutError, AppError):
+        result(
+            stage,
+            False,
+            "Reader connection or privilege check failed.",
+            "Check the reader account, password, network and grants.",
+        )
+
+
 async def check_target(
-    settings: Settings, draft: TargetDraft, password: str, others: list[SyncTarget]
+    settings: Settings,
+    draft: TargetDraft,
+    password: str,
+    others: list[SyncTarget],
+    reader_password: str | None = None,
 ) -> CheckReport:
     report = CheckReport(
         False,
@@ -137,6 +272,11 @@ async def check_target(
                 "no_business_access",
             )
         ],
+    )
+
+    report.items.extend(
+        CheckItem(code, not draft.reader_username, "skipped", skipped=not draft.reader_username)
+        for code in ("reader_connect", "reader_read_only", "reader_no_business_access")
     )
 
     def result(i: int, ok: bool, detail: str, fix: str | None = None) -> bool:
@@ -258,5 +398,7 @@ async def check_target(
             "Check the account, password, network and required grants.",
         )
         return report
-    report.ok = True
+    if draft.reader_username:
+        await _check_reader(settings, draft, address, reader_password or "", report)
+    report.ok = all(item.ok for item in report.items)
     return report

@@ -131,6 +131,50 @@ services:
       postgres:
         condition: service_healthy
 
+  saiflow-be-query-1:
+    <<: *common
+    image: ${IMAGE_REGISTRY:-ghcr.io/aibaba-go}/saiflow-be-api:${IMAGE_TAG:?}
+    command: ["uvicorn", "app.query_main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: saiflow
+      DB_USER: saiflow_v3_query
+      DB_PASSWORD: ${QUERY_DB_PASSWORD:-}
+      DATA_SOURCE_KEY: ${DATA_SOURCE_KEY:-}
+      DATA_SOURCE_ALLOWED_HOSTS: ${DATA_SOURCE_ALLOWED_HOSTS:-}
+      QUERY_REPLICA: query-1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/integration/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  saiflow-be-query-2:
+    <<: *common
+    image: ${IMAGE_REGISTRY:-ghcr.io/aibaba-go}/saiflow-be-api:${IMAGE_TAG:?}
+    command: ["uvicorn", "app.query_main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: saiflow
+      DB_USER: saiflow_v3_query
+      DB_PASSWORD: ${QUERY_DB_PASSWORD:-}
+      DATA_SOURCE_KEY: ${DATA_SOURCE_KEY:-}
+      DATA_SOURCE_ALLOWED_HOSTS: ${DATA_SOURCE_ALLOWED_HOSTS:-}
+      QUERY_REPLICA: query-2
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/integration/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # Reminder passes (rebuild-notifications, FR-SYS-037): expiry, usage and free-quota
   # reminders, at least every 30 minutes. REMINDERS_ENABLED=false in .env stops sending.
   saiflow-be-reminders:
@@ -201,6 +245,8 @@ services:
       - caddy_config:/config
     depends_on:
       - saiflow-be-api
+      - saiflow-be-query-1
+      - saiflow-be-query-2
       - saiflow-fe-web-pc
       - saiflow-fe-web-admin
       - saiflow-fe-line-mini

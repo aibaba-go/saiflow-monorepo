@@ -27,7 +27,9 @@ export type PageName =
   | "syncSettings"
   | "syncRules"
   | "syncRule"
-  | "syncEvents";
+  | "syncEvents"
+  | "integrationApps"
+  | "queryMonitor";
 
 /** A console page in the branded PC page language (enterprise-ui-redesign, FR-SYS-135,
  * FR-SYS-138): a small uppercase eyebrow, the title as the page heading, a one-line

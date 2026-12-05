@@ -81,3 +81,45 @@ DO $$ BEGIN
     GRANT SELECT ON ALL TABLES IN SCHEMA reporting TO saiflow_v3_reporter;
   END IF;
 END $$;
+
+\set query_password ''
+\getenv query_password QUERY_DB_PASSWORD
+SELECT coalesce(:'query_password', '') = '' AS missing_query_password \gset
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'saiflow_v3_query') THEN
+    CREATE ROLE saiflow_v3_query NOLOGIN;
+  END IF;
+END $$;
+ALTER ROLE saiflow_v3_query NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 20;
+ALTER ROLE saiflow_v3_query SET statement_timeout = '15s';
+ALTER ROLE saiflow_v3_query SET lock_timeout = '1s';
+\if :missing_query_password
+  ALTER ROLE saiflow_v3_query NOLOGIN;
+\else
+  ALTER ROLE saiflow_v3_query LOGIN PASSWORD :'query_password';
+\endif
+GRANT CONNECT ON DATABASE saiflow TO saiflow_v3_query;
+REVOKE CREATE ON DATABASE saiflow FROM saiflow_v3_query;
+DO $$ DECLARE relation text; BEGIN
+  IF EXISTS (SELECT FROM pg_namespace WHERE nspname = 'saiflow_v3') THEN
+    REVOKE ALL ON SCHEMA saiflow_v3 FROM saiflow_v3_query;
+    REVOKE ALL ON ALL TABLES IN SCHEMA saiflow_v3 FROM saiflow_v3_query;
+    REVOKE ALL ON ALL SEQUENCES IN SCHEMA saiflow_v3 FROM saiflow_v3_query;
+    GRANT USAGE ON SCHEMA saiflow_v3 TO saiflow_v3_query;
+    FOREACH relation IN ARRAY ARRAY['sync_rules', 'sync_targets', 'sync_rule_codes',
+      'integration_apps', 'integration_app_grants', 'system_settings', 'tenants'] LOOP
+      IF to_regclass('saiflow_v3.' || relation) IS NOT NULL THEN
+        EXECUTE format('GRANT SELECT ON saiflow_v3.%I TO saiflow_v3_query', relation);
+      END IF;
+    END LOOP;
+    IF to_regclass('saiflow_v3.integration_query_logs') IS NOT NULL THEN
+      GRANT SELECT, INSERT, DELETE ON saiflow_v3.integration_query_logs TO saiflow_v3_query;
+      GRANT USAGE ON SEQUENCE saiflow_v3.integration_query_logs_id_seq TO saiflow_v3_query;
+    END IF;
+    FOREACH relation IN ARRAY ARRAY['integration_rate_windows', 'integration_leases', 'integration_nodes'] LOOP
+      IF to_regclass('saiflow_v3.' || relation) IS NOT NULL THEN
+        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON saiflow_v3.%I TO saiflow_v3_query', relation);
+      END IF;
+    END LOOP;
+  END IF;
+END $$;

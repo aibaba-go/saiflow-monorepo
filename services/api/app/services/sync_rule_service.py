@@ -2,13 +2,17 @@ import asyncio
 from dataclasses import asdict
 
 import psycopg
+from pydantic import ValidationError
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clock import utcnow
 from app.config import Settings
 from app.errors import AppError
+from app.integration import codes
+from app.integration.query_config import QueryConfig, derive_default, validate_query_config
 from app.models import (
     DocumentTemplate,
     DocumentTemplateVersion,
@@ -18,6 +22,7 @@ from app.models import (
     ResultVersion,
     SyncEvent,
     SyncRule,
+    SyncRuleCode,
     SyncRuleVersion,
     SyncState,
     SyncTarget,
@@ -138,6 +143,7 @@ def table_out(table: TableInfo) -> dict:
             {k: v for k, v in asdict(c).items() if k != "udt_name"} for c in table.columns.values()
         ],
         "uniques": table.uniques,
+        "indexes": table.indexes,
     }
 
 
@@ -348,6 +354,80 @@ def ensure_not_deleting(rule: SyncRule) -> None:
         raise AppError(409, "sync_rule_deleting", "error.sync_rule_deleting")
 
 
+async def _query_config(db, settings, rule):
+    target = await sync_target_service.get_target(db, rule.target_id)
+    tables = await target_tables(db, settings, target)
+    derived = rule.query_config is None
+    try:
+        cfg = (
+            derive_default(RuleConfig.model_validate(rule.config), tables)
+            if derived
+            else QueryConfig.model_validate(rule.query_config)
+        )
+    except ValidationError:
+        cfg = None
+    issues = (
+        validate_query_config(cfg, tables)
+        if cfg
+        else [
+            Issue(
+                "integration_config_missing",
+                "config",
+                "A valid query configuration is required.",
+                "Configure the main table and child relationships explicitly.",
+            )
+        ]
+    )
+    return cfg, issues, derived, tables
+
+
+async def effective_config(db, settings, rule) -> tuple[QueryConfig | None, list[Issue], bool]:
+    cfg, issues, derived, _ = await _query_config(db, settings, rule)
+    return cfg, issues, derived
+
+
+async def query_config_out(db, settings, rule):
+    cfg, issues, derived, tables = await _query_config(db, settings, rule)
+    return {
+        "config": cfg,
+        "derived": derived,
+        "issues": [asdict(i) for i in issues],
+        "tables": {name: table_out(table) for name, table in tables.items()},
+    }
+
+
+def query_config_error(issues: list[Issue]) -> AppError:
+    return AppError(
+        422,
+        "integration_config_invalid",
+        "error.integration_config_invalid",
+        details={"issues": [asdict(i) for i in issues]},
+    )
+
+
+async def save_query_config(db, settings, id: int, body, admin_id: int):
+    rule = await get_rule(db, id, lock=True)
+    ensure_not_deleting(rule)
+    if rule.revision != body.revision:
+        raise AppError(409, "sync_revision_conflict", "error.sync_revision_conflict")
+    target = await sync_target_service.get_target(db, rule.target_id)
+    tables = await target_tables(db, settings, target)
+    issues = validate_query_config(body.config, tables)
+    if any(i.severity == "error" for i in issues):
+        raise query_config_error(issues)
+    rule.query_config = body.config.model_dump()
+    rule.revision += 1
+    rule.updated_by_admin_id, rule.updated_at = admin_id, utcnow()
+    await record(db, Actor("admin", admin_id).event("sync.rule.query_config", "sync_rule", id))
+    await db.commit()
+    return {
+        "config": body.config,
+        "derived": False,
+        "issues": [asdict(i) for i in issues],
+        "tables": {name: table_out(table) for name, table in tables.items()},
+    }
+
+
 async def rule_out(db: AsyncSession, rule: SyncRule) -> dict:
     success, failure, count = (
         await db.execute(
@@ -366,6 +446,8 @@ async def rule_out(db: AsyncSession, rule: SyncRule) -> dict:
         "template_id",
         "tenant_id",
         "status",
+        "api_published",
+        "rule_code",
         "version",
         "revision",
         "config",
@@ -400,7 +482,9 @@ async def _tenant_out(db: AsyncSession, tenant_id: int | None) -> dict | None:
     return {"tenant_id": tenant_id, "kind": "personal", "name": user_name, "email": email}
 
 
-async def list_rules(db: AsyncSession, *, target_id=None, template_id=None, status=None):
+async def list_rules(
+    db: AsyncSession, *, target_id=None, template_id=None, status=None, api_status=None
+):
     query = select(SyncRule).order_by(SyncRule.id)
     if target_id is not None:
         query = query.where(SyncRule.target_id == target_id)
@@ -408,6 +492,8 @@ async def list_rules(db: AsyncSession, *, target_id=None, template_id=None, stat
         query = query.where(SyncRule.template_id == template_id)
     if status is not None:
         query = query.where(SyncRule.status == status)
+    if api_status is not None:
+        query = query.where(SyncRule.api_published == (api_status == "PUBLISHED"))
     return [await rule_out(db, rule) for rule in await db.scalars(query)]
 
 
@@ -499,6 +585,45 @@ async def copy_rule(db: AsyncSession, settings: Settings, id: int, body, admin_i
         config=rule.config,
     )
     return await create_rule(db, settings, draft, admin_id)
+
+
+async def set_publish(
+    db, settings, rule_id: int, published: bool, revision: int, admin_id: int
+) -> SyncRule:
+    rule = await get_rule(db, rule_id, lock=True)
+    ensure_not_deleting(rule)
+    if rule.revision != revision:
+        raise AppError(409, "sync_revision_conflict", "error.sync_revision_conflict")
+    if published:
+        target = await sync_target_service.get_target(db, rule.target_id)
+        if not target.reader_username or not target.reader_password_cipher:
+            raise AppError(422, "integration_reader_missing", "error.integration_reader_missing")
+        cfg, issues, derived = await effective_config(db, settings, rule)
+        if cfg is None or any(i.severity == "error" for i in issues):
+            raise query_config_error(issues)
+        if derived:
+            rule.query_config = cfg.model_dump()
+        if rule.rule_code is None:
+            for _ in range(5):
+                code = codes.new_rule_code()
+                allocated = await db.scalar(
+                    insert(SyncRuleCode)
+                    .values(code=code, rule_id=rule.id)
+                    .on_conflict_do_nothing(index_elements=[SyncRuleCode.code])
+                    .returning(SyncRuleCode.code)
+                )
+                if allocated is not None:
+                    rule.rule_code = allocated
+                    break
+            else:
+                raise AppError(503, "integration_unavailable", "error.integration_unavailable")
+    rule.api_published = published
+    rule.revision += 1
+    rule.updated_by_admin_id, rule.updated_at = admin_id, utcnow()
+    action = "sync.rule.publish" if published else "sync.rule.unpublish"
+    await record(db, Actor("admin", admin_id).event(action, "sync_rule", rule_id))
+    await db.commit()
+    return rule
 
 
 async def set_status(db: AsyncSession, id: int, status: str, revision: int, admin_id: int):

@@ -31,6 +31,8 @@ import { SyncSettingsPage } from "./pages/sync/SyncSettingsPage";
 import { SyncRulesPage } from "./pages/sync/SyncRulesPage";
 import { SyncRulePage } from "./pages/sync/RuleWizard";
 import { SyncEventsPage } from "./pages/sync/SyncEventsPage";
+import { IntegrationAppsPage } from "./pages/sync/IntegrationAppsPage";
+import { QueryMonitorPage } from "./pages/sync/QueryMonitorPage";
 import { TemplateDetailPage, TemplateNewPage } from "./pages/TemplateEditPage";
 import { TemplateSamplePage } from "./pages/TemplateSamplePage";
 import { TemplatesPage } from "./pages/TemplatesPage";
@@ -96,6 +98,8 @@ export function AppRoutes() {
             <Route path="/sync/settings" element={<SyncSettingsPage />} />
             <Route path="/sync/events" element={<SyncEventsPage />} />
             <Route path="/sync/rules" element={<SyncRulesPage />} />
+            <Route path="/sync/apps" element={<IntegrationAppsPage />} />
+            <Route path="/sync/monitor" element={<QueryMonitorPage />} />
             <Route path="/sync/rules/new" element={<SyncRulePage />} />
             <Route path="/sync/rules/:id" element={<SyncRulePage />} />
             <Route path="/reports/:id" element={<ReportDesignPage />} />
