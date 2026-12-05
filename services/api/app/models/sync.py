@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -9,6 +10,7 @@ from sqlalchemy import (
     Identity,
     Index,
     Integer,
+    String,
     Text,
     func,
     text,
@@ -38,6 +40,8 @@ class SyncTarget(Base):
     schema: Mapped[str] = mapped_column(Text, server_default="public")
     username: Mapped[str] = mapped_column(Text)
     password_cipher: Mapped[str] = mapped_column(Text)
+    reader_username: Mapped[str | None] = mapped_column(String(63))
+    reader_password_cipher: Mapped[str | None] = mapped_column(Text)
     ssl_mode: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="ENABLED")
     revision: Mapped[int] = mapped_column(Integer, server_default="1")
@@ -65,6 +69,13 @@ class SyncRule(Base):
     status: Mapped[str] = mapped_column(Text, server_default="ACTIVE")
     version: Mapped[int] = mapped_column(Integer, server_default="1")
     config: Mapped[dict] = mapped_column(JSONB)
+    api_published: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    rule_code: Mapped[str | None] = mapped_column(
+        String(16),
+        ForeignKey("sync_rule_codes.code", name="sync_rules_rule_code_fkey", use_alter=True),
+        unique=True,
+    )
+    query_config: Mapped[dict | None] = mapped_column(JSONB)
     revision: Mapped[int] = mapped_column(Integer, server_default="1")
     created_by_admin_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("admin_accounts.id"))
     updated_by_admin_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("admin_accounts.id"))

@@ -33,7 +33,7 @@ case "$args" in
   *"gcloud storage cp"*)
     [ "${FAKE_UPLOAD_FAIL:-0}" = "1" ] && { echo "AccessDenied" >&2; exit 1; }
     ;;
-  *"exec -T -e DB_MIGRATE_PASSWORD -e REPORT_DB_PASSWORD postgres"*)
+  *"exec -T"*" -e DB_MIGRATE_PASSWORD -e REPORT_DB_PASSWORD postgres"*)
     cat >/dev/null
     # the value docker would pass into the container (kept out of the call log)
     [ -n "${FAKE_ENV_LOG:-}" ] && printf '%s' "${DB_MIGRATE_PASSWORD:-}" >"$FAKE_ENV_LOG"

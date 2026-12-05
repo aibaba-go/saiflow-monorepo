@@ -15,6 +15,7 @@ from app.services.data_source_security import (
     decrypt_secret,
     encrypt_secret,
     sync_target_context,
+    sync_target_reader_context,
 )
 from app.services.organization_service import Actor
 from app.sync.connection import CheckReport, TargetDraft, check_target
@@ -57,6 +58,7 @@ def target_out(t: SyncTarget) -> dict:
         "database",
         "schema",
         "username",
+        "reader_username",
         "ssl_mode",
         "status",
         "revision",
@@ -69,6 +71,7 @@ def target_out(t: SyncTarget) -> dict:
     return {
         **{key: getattr(t, key) for key in keys},
         "password_configured": bool(t.password_cipher),
+        "reader_configured": bool(t.reader_username and t.reader_password_cipher),
     }
 
 
@@ -82,6 +85,25 @@ async def _password(db: AsyncSession, settings: Settings, draft: TargetDraft) ->
     raise AppError(422, "sync_password_required", "error.sync_password_required", ["password"])
 
 
+async def _reader_password(db: AsyncSession, settings: Settings, draft: TargetDraft) -> str | None:
+    if not draft.reader_username:
+        return None
+    if draft.reader_password:
+        return draft.reader_password
+    if draft.id is not None:
+        target = await get_target(db, draft.id)
+        if target.reader_username == draft.reader_username and target.reader_password_cipher:
+            return decrypt_secret(
+                settings, target.reader_password_cipher, sync_target_reader_context(target.id)
+            )
+    raise AppError(
+        422,
+        "sync_reader_password_required",
+        "error.sync_reader_password_required",
+        ["reader_password"],
+    )
+
+
 def _check_out(report: CheckReport) -> dict:
     return {"at": utcnow().isoformat(), **asdict(report)}
 
@@ -90,7 +112,8 @@ async def test_target(
     db: AsyncSession, settings: Settings, draft: TargetDraft, *, admin_id: int | None = None
 ) -> CheckReport:
     password = await _password(db, settings, draft)
-    report = await check_target(settings, draft, password, await list_targets(db))
+    reader_password = await _reader_password(db, settings, draft)
+    report = await check_target(settings, draft, password, await list_targets(db), reader_password)
     if admin_id is not None:
         if draft.id is not None:
             target = await get_target(db, draft.id, lock=True)
@@ -136,7 +159,8 @@ async def save_target(
                 details={"rules": [{"id": r.id, "name": r.name} for r in rules]},
             )
     password = await _password(db, settings, draft)
-    report = await check_target(settings, draft, password, await list_targets(db))
+    reader_password = await _reader_password(db, settings, draft)
+    report = await check_target(settings, draft, password, await list_targets(db), reader_password)
     if not report.ok:
         raise AppError(
             422,
@@ -159,6 +183,7 @@ async def save_target(
         "database",
         "schema",
         "username",
+        "reader_username",
         "ssl_mode",
     ):
         setattr(target, key, getattr(draft, key))
@@ -170,6 +195,12 @@ async def save_target(
         if draft.password or not target.password_cipher:
             target.password_cipher = encrypt_secret(
                 settings, password, sync_target_context(target.id)
+            )
+        if not draft.reader_username:
+            target.reader_password_cipher = None
+        elif draft.reader_password or not target.reader_password_cipher:
+            target.reader_password_cipher = encrypt_secret(
+                settings, reader_password, sync_target_reader_context(target.id)
             )
         await record(
             db, Actor("admin", admin_id).event("sync.target.save", "sync_target", target.id)

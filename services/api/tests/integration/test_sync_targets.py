@@ -40,6 +40,68 @@ async def target_context(db, sync_db):
     return settings, draft, admin
 
 
+async def test_check_rejects_writer_as_reader(db, target_context):
+    from app.services import sync_target_service as service
+
+    settings, draft, admin = target_context
+    report = await service.test_target(
+        db, settings, replace(draft, reader_username=SYNC_USER, reader_password=SYNC_PASSWORD)
+    )
+    assert not report.ok
+    assert not next(i for i in report.items if i.code == "reader_read_only").ok
+
+
+async def test_blank_reader_password_keeps_cipher(db, target_context):
+    from app.services import sync_target_service as service
+
+    settings, draft, admin = target_context
+    draft = replace(
+        draft, reader_username="saiflow_sync_test_reader", reader_password="local-reader"
+    )
+    target = await service.save_target(db, settings, draft, None, admin)
+    cipher = target.reader_password_cipher
+    assert cipher and "local-reader" not in cipher
+    saved = await service.save_target(
+        db, settings, replace(draft, id=target.id, reader_password=""), target.revision, admin
+    )
+    assert saved.reader_password_cipher == cipher
+    assert service.target_out(saved)["reader_configured"]
+    report = await service.test_target(
+        db, settings, replace(draft, id=target.id, reader_password="")
+    )
+    assert report.ok
+    assert "local-reader" not in str(asdict(report)) + str(saved.last_check)
+    removed = await service.save_target(
+        db,
+        settings,
+        replace(draft, id=target.id, reader_username=None, reader_password=None),
+        saved.revision,
+        admin,
+    )
+    assert removed.reader_username is None and removed.reader_password_cipher is None
+
+
+async def test_reader_connection_options_are_read_only(db, target_context):
+    from app.integration.runtime import IntegrationRuntime
+    from app.services import sync_target_service as service
+    from app.sync.connection import connect_reader
+
+    settings, draft, admin = target_context
+    draft = replace(
+        draft, reader_username="saiflow_sync_test_reader", reader_password="local-reader"
+    )
+    target = await service.save_target(db, settings, draft, None, admin)
+    options = await connect_reader(settings, target, IntegrationRuntime())
+    assert options["user"] == "saiflow_sync_test_reader"
+    assert options["application_name"] == "saiflow-query"
+    async with await psycopg.AsyncConnection.connect(**options, autocommit=True) as conn:
+        assert (await (await conn.execute("SHOW default_transaction_read_only")).fetchone()) == (
+            "on",
+        )
+        assert (await (await conn.execute("SHOW statement_timeout")).fetchone()) == ("10s",)
+        assert (await (await conn.execute("SHOW lock_timeout")).fetchone()) == ("1s",)
+
+
 async def test_default_target_passes_all_checks(db, target_context):
     from app.services import sync_target_service as service
 
@@ -54,6 +116,9 @@ async def test_default_target_passes_all_checks(db, target_context):
         "no_admin_role",
         "privileges",
         "no_business_access",
+        "reader_connect",
+        "reader_read_only",
+        "reader_no_business_access",
     ]
     assert report.server_version.startswith("PostgreSQL")
     target = await service.save_target(db, settings, draft, None, admin)
@@ -120,7 +185,7 @@ async def test_business_probe_network_failure_is_not_permission_denial(
     monkeypatch.setattr(psycopg.AsyncConnection, "connect", connect)
     report = await service.test_target(db, settings, draft)
     assert not report.ok
-    assert not report.items[-1].ok
+    assert not next(i for i in report.items if i.code == "no_business_access").ok
     assert SYNC_PASSWORD not in str(asdict(report))
 
 

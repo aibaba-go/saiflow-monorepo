@@ -3,10 +3,10 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.15.0
-updated: 2026-12-04
+version: 1.16.0
+updated: 2026-12-05
 owner: Product Engineering
-related: [ADR-008, ADR-012, FR-PLAT-005, FR-PLAT-006]
+related: [ADR-008, ADR-012, ADR-013, FR-PLAT-005, FR-PLAT-006, FR-ENTRY-025]
 doc_source: manual
 ---
 
@@ -248,6 +248,7 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 | `POSTGRES_USER`（`saiflow_admin`） | 数据库超级账号：建账号、备份 | `POSTGRES_PASSWORD` |
 | `saiflow_v3_migrator` | 拥有 schema `saiflow_v3` 中的全部表，只用于执行数据库迁移 | `DB_MIGRATE_PASSWORD` |
 | `saiflow_v3_app` | 后端运行时使用；只能读写数据，不能改表结构，操作日志只能读取与追加 | `DB_PASSWORD` |
+| `saiflow_v3_query` | 两个独立查询服务；读取接入配置，只能写配额、调用记录及心跳，不能修改业务表；连接上限 20 | `QUERY_DB_PASSWORD` |
 
 每次部署在迁移前运行 `db-roles.sh`：建立或更新迁移账号，并把表的所有者转给它（可重复执行）。`.env` 缺少 `DB_MIGRATE_PASSWORD` 时部署在任何改动之前失败，正在运行的版本不受影响。
 
@@ -305,6 +306,17 @@ ALTER ROLE invoice_export_reader SET statement_timeout = '10s';
 ```
 
 `saiflow_admin` 应替换成实际 `POSTGRES_USER`。各库共享 PostgreSQL 实例的 CPU、内存与磁盘；下游必须限制连接数和查询耗时。同步库不发布端口。其他服务器的同步库须先加入 `DATA_SOURCE_ALLOWED_HOSTS`，使用 SSL，且由该服务器所有者备份。
+
+### 3.3 同步数据查询 API（FR-ENTRY-016～027，ADR-013）
+
+1. 环境维护者在对应服务器的 `/opt/saiflow/.env`（权限 600）配置独立的 `QUERY_DB_PASSWORD` 与 `SYNC_READER_PASSWORD`。前者只注入两个查询服务；后者只用于建账号，不注入任何应用容器。两者留空时，对应账号为 NOLOGIN。应用管理密钥与同步库只读口令均使用既有 `DATA_SOURCE_KEY` 加密；不可随意更换该主密钥。
+2. 部署时 `db-roles.sh` 建立业务查询角色 `saiflow_v3_query`，并为默认同步库建立 `saiflow_sync_reader`。只读账号连接上限为 12，默认事务只读，语句超时 15 秒；只授予 CONNECT、schema USAGE 与现有及以后由数据库所有者创建的表 SELECT，不授予 DML、DDL、TEMP 或序列权限。
+3. 平台管理员打开“数据同步 › 同步库”，在默认同步库中填写只读账号 `saiflow_sync_reader` 与同一 `SYNC_READER_PASSWORD`，执行只读检查后保存。只读口令留空表示保留原值，不回显明文。其他同步库同样配置独立 reader；使用 `sync-db.sql` 时账号名为 `<同步库名>_reader`，需通过环境传入 `SYNC_READER_PASSWORD`。非 `public` schema 由 DBA 另外授予 USAGE、现有及未来表 SELECT。
+4. 在同步规则页完成查询配置并发布，再到“接入应用”按“租户 + 规则”成对授权。下游请求 `APP_HOST` 下的 `POST /api/integration/v1/query`，Header 为 `appid`、`appSecret`；调用的是目标表当前存量，不触发重新抽取或同步。
+5. `saiflow-be-query-1`、`saiflow-be-query-2` 使用同一后端镜像，通过业务 PostgreSQL 共享限流与并发租约；Caddy 按轮询转发并主动检查 `/api/integration/healthz`。单副本失效后，健康检查剔除该副本，另一副本继续服务；在剔除前少量请求可能失败。两个副本仍在同一台 VPS，**不属于主机级高可用**；业务库或目标库故障仍影响查询。
+6. “查询监控”分别查看副本心跳、目标库可达性与同步积压。同步积压不代表查询失败，也不表示数据已追平。调用元数据默认保留 30 天，查询服务自动分批清理；查询结果、凭据、连接串不写调用日志。Caddy 访问日志删除 `appid`、`appSecret` Header。
+
+上述配置与代码需经过授权的 TEST 发布验证后再交付生产；不能把本地验证视为已部署。
 
 ## 4. 回滚
 
@@ -364,6 +376,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.16.0 | 2026-12-05 | Product Engineering | `sync-query-api`：独立查询角色与同步库 reader、双副本路由、界面配置与日志保留说明；非主机级高可用 |
 | 1.15.0 | 2026-12-04 | Product Engineering | `branch-deploy-flow`：§3 写明 develop 自动部署 test、手动部署按目标限制分支（test←develop，production←release）与测试回滚方式 |
 | 1.14.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：§2.11 内网访问与 Archery 入口；部署核对数据库发布地址；`COMPOSE_FILE` 由部署写入；发布分支改为 `develop`（`chore/ai-workflow-v2` 已废弃） |
 | 1.13.0 | 2026-12-03 | Product Engineering | `result-sync-db`：同步库账号模板、配置步骤、下游只读授权、全库备份与多库恢复演练 |

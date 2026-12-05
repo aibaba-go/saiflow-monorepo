@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     db_user: str
     db_password: SecretStr
     app_version: str = "dev"
+    query_replica: str = Field(default="query", min_length=1, max_length=40)
     # Optional integrations: when unset, the features that need them answer 503.
     line_channel_id: str | None = None
     line_channel_secret: SecretStr | None = None

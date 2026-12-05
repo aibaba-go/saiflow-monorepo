@@ -52,6 +52,27 @@ async def create_target(client, settings):
     return response.json()
 
 
+async def test_reader_password_never_returned(sync_admin, sync_db, db, caplog):
+    body = {
+        **target_body(sync_db),
+        "reader_username": "saiflow_sync_test_reader",
+        "reader_password": "local-reader",
+    }
+    created = await sync_admin.post(f"{PREFIX}/targets", json=body)
+    assert created.status_code == 201, created.text
+    target = created.json()
+    assert target["reader_username"] == body["reader_username"]
+    assert target["reader_configured"] is True
+    detail = await sync_admin.get(f"{PREFIX}/targets/{target['id']}")
+    listing = await sync_admin.get(f"{PREFIX}/targets")
+    assert "local-reader" not in created.text + detail.text + listing.text + caplog.text
+    assert "reader_password_cipher" not in detail.text
+    assert "local-reader" not in str(await db.scalar(text("SELECT last_check FROM sync_targets")))
+    assert "local-reader" not in str(
+        (await db.execute(text("SELECT row_to_json(audit_log) FROM audit_log"))).all()
+    )
+
+
 async def test_add_default_target_flow(sync_admin, sync_db):
     defaults = await sync_admin.get(f"{PREFIX}/targets/defaults")
     assert defaults.status_code == 200

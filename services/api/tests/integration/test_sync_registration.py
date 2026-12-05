@@ -75,6 +75,19 @@ async def events(db):
     return list((await db.scalars(select(SyncEvent).order_by(SyncEvent.id))).all())
 
 
+async def test_confirm_unaffected_when_query_tables_locked(sync_case, db, db_engine):
+    org, job, _, make_rule = sync_case
+    rule = await make_rule()
+    async with db_engine.begin() as locker:
+        await locker.execute(
+            text("LOCK TABLE integration_rate_windows, integration_leases IN ACCESS EXCLUSIVE MODE")
+        )
+        response = await confirm(org.clerk, org, job["id"])
+        assert response.status_code == 200, response.text
+    rows = await events(db)
+    assert len(rows) == 1 and rows[0].rule_id == rule.id
+
+
 async def test_level0_confirm_registers_one_event(sync_case, db):
     org, job, _, make_rule = sync_case
     rule = await make_rule()

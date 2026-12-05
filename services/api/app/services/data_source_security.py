@@ -211,6 +211,10 @@ def sync_target_context(target_id: int) -> bytes:
     return f"sync:target:{target_id}".encode()
 
 
+def sync_target_reader_context(target_id: int) -> bytes:
+    return f"sync:target:{target_id}:reader".encode()
+
+
 def encrypt_secret(settings: Settings, plain: str, context: bytes) -> str:
     nonce = os.urandom(12)
     cipher = _cipher(settings).encrypt(nonce, plain.encode(), context)

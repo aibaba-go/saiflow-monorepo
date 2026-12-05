@@ -9,7 +9,7 @@ const prefix = "/api/v1/admin/sync";
 const defaults = { host: "postgres", port: 5432, database: "sync_po", schema: "public", username: "sync_writer", ssl_mode: "disable" };
 const checkCodes = ["host", "not_business", "unique", "connect", "no_admin_role", "privileges", "no_business_access"];
 const checks = { ok: true, items: checkCodes.map(code => ({ code, ok: true, detail: `${code} passed`, fix: null })), server_version: "18.7", current_user: "sync_writer" };
-const target = { ...defaults, id: 1, name: "PO output", description: "", status: "ENABLED", revision: 1, password_configured: true, rule_count: 1, last_check: { ...checks, at: "2026-11-01T00:00:00Z" }, created_by_admin_id: 1, updated_by_admin_id: 1, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-01T00:00:00Z" };
+const target = { ...defaults, id: 1, name: "PO output", description: "", status: "ENABLED", revision: 1, password_configured: true, reader_username: "sync_reader", reader_configured: true, rule_count: 1, last_check: { ...checks, at: "2026-11-01T00:00:00Z" }, created_by_admin_id: 1, updated_by_admin_id: 1, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-01T00:00:00Z" };
 const runtime = { enabled: true, poll_seconds: 5, max_retries: 8, retry_first_seconds: 10, retry_max_seconds: 7200, job_timeout_seconds: 30, statement_timeout_seconds: 10, backfill_max_days: 31, backfill_max_jobs: 10000, revision: 0, updated_by_admin_id: null };
 
 beforeEach(() => { localStorage.clear(); useLanguage.getState().setLang("en"); });
@@ -128,6 +128,30 @@ it("empty state offers a default target and deployment instructions", async () =
   expect(await screen.findByRole("button", { name: "Add default target" })).toBeInTheDocument();
   expect(await screen.findByRole("link", { name: "Deployment instructions" })).toHaveAttribute("href", expect.stringContaining("/docs/deployment/README.md"));
   expect(screen.getByText("No sync targets yet. Target tables must be pre-created by an operator or DBA.")).toBeInTheDocument();
+});
+
+it("sends independent reader credentials, retains a blank reader password and displays skipped checks", async () => {
+  const api = signedIn({
+    [`GET ${prefix}/targets`]: () => json(200, { items: [target] }),
+    [`GET ${prefix}/targets/1`]: () => json(200, target),
+    [`POST ${prefix}/targets/test`]: () => json(200, { ...checks, items: [...checks.items,
+      { code: "reader_readonly", ok: true, skipped: false, detail: "Reader rejects writes and DDL", fix: null },
+      { code: "reader_optional", ok: true, skipped: true, detail: "Optional reader probe skipped", fix: null },
+    ] }),
+    [`PUT ${prefix}/targets/1`]: () => json(200, target),
+  });
+  renderAt("/sync/targets");
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByLabelText("Reader username")).toHaveValue("sync_reader");
+  expect(within(dialog).getByLabelText("Reader password")).toHaveValue("");
+  expect(within(dialog).getByLabelText("Reader password")).toHaveAttribute("placeholder", "Set — leave blank to keep");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Test connection" }));
+  expect(await within(dialog).findByText("Reader rejects writes and DDL")).toBeInTheDocument();
+  expect(within(dialog).getByText("Skipped")).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(api.count(`PUT ${prefix}/targets/1`)).toBe(1));
+  expect(await api.bodies(`PUT ${prefix}/targets/1`)).toEqual([expect.objectContaining({ reader_username: "sync_reader", reader_password: "", revision: 1 })]);
 });
 
 it("runtime settings keep invalid drafts, show defaults and restore locally (AC-FR-ENTRY-010-06)", async () => {

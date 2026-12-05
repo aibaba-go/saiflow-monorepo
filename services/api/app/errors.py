@@ -23,10 +23,12 @@ class AppError(Exception):
         message_key: str,
         fields: list[str] | None = None,
         details: dict | None = None,
+        headers: dict[str, str] | None = None,
     ):
         super().__init__(code)
         self.status, self.code, self.message_key, self.fields = status, code, message_key, fields
         self.details = details
+        self.headers = headers
 
 
 _HTTP_CODES = {
@@ -54,7 +56,10 @@ def _respond(
 
 
 async def _app_error(request: Request, exc: AppError) -> JSONResponse:
-    return _respond(exc.status, exc.code, exc.message_key, exc.fields, exc.details)
+    response = _respond(exc.status, exc.code, exc.message_key, exc.fields, exc.details)
+    if exc.headers:
+        response.headers.update(exc.headers)
+    return response
 
 
 async def _http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:

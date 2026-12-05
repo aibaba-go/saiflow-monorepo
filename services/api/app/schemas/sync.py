@@ -3,6 +3,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.integration.query_config import QueryConfig
 from app.schemas.template_management import OwnerItem
 
 
@@ -18,6 +19,18 @@ class SyncTargetIn(BaseModel):
     schema_name: str = Field(default="public", alias="schema", min_length=1, max_length=63)
     username: str = Field(min_length=1, max_length=63)
     password: str | None = Field(default=None, max_length=1000, repr=False)
+    reader_username: str | None = Field(default=None, max_length=63)
+    reader_password: str | None = Field(default=None, max_length=1000, repr=False)
+
+    @field_validator("reader_username")
+    @classmethod
+    def clean_reader_username(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        if "\x00" in value:
+            raise ValueError("invalid value")
+        return value.strip()
+
     ssl_mode: Literal["disable", "require", "verify-full"] = "disable"
     revision: int | None = Field(default=None, ge=1, le=2**31 - 1, strict=True)
 
@@ -42,6 +55,7 @@ class SyncCheckItemOut(BaseModel):
     ok: bool
     detail: str
     fix: str | None = None
+    skipped: bool = False
 
 
 class SyncCheckOut(BaseModel):
@@ -68,6 +82,8 @@ class SyncTargetOut(BaseModel):
     status: Literal["ENABLED", "DISABLED"]
     revision: int
     password_configured: bool
+    reader_username: str | None
+    reader_configured: bool
     rule_count: int
     last_check: SyncLastCheckOut | None = None
     created_by_admin_id: int
@@ -107,6 +123,7 @@ class TableInfoOut(BaseModel):
     name: str = Field(min_length=1, max_length=63)
     columns: list[ColumnInfoOut] = Field(max_length=1600)
     uniques: list[list[str]] = Field(default_factory=list)
+    indexes: list[list[str]] = Field(default_factory=list)
 
 
 class SyncTableSummaryOut(BaseModel):
@@ -225,6 +242,11 @@ class SyncRuleCopyIn(_SyncIn):
         return value
 
 
+class SyncRulePublishIn(_SyncIn):
+    published: bool = Field(strict=True)
+    revision: SyncRevision
+
+
 class SyncRuleStatusIn(_SyncIn):
     status: Literal["ACTIVE", "PAUSED", "DISABLED"]
     revision: SyncRevision
@@ -239,6 +261,8 @@ class SyncRuleOut(BaseModel):
     tenant_id: int | None
     tenant: OwnerItem | None
     status: Literal["ACTIVE", "PAUSED", "DISABLED", "DELETING"]
+    api_published: bool
+    rule_code: str | None
     version: int
     revision: int
     config: dict[str, Any]
@@ -312,6 +336,18 @@ class SyncIssueOut(BaseModel):
     line: int | None
     column: int | None
     severity: Literal["error", "warning"]
+
+
+class SyncQueryConfigIn(_SyncIn):
+    config: QueryConfig
+    revision: SyncRevision
+
+
+class SyncQueryConfigOut(BaseModel):
+    config: QueryConfig | None
+    derived: bool
+    issues: list[SyncIssueOut]
+    tables: dict[str, TableInfoOut]
 
 
 class ValidationOut(BaseModel):

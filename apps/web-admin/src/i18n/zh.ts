@@ -1,3 +1,4 @@
+import { integrationZh } from "./integration.zh";
 import { reportsZh } from "./reports.zh";
 import { syncZh } from "./sync.zh";
 
@@ -552,6 +553,7 @@ export const zh = {
   "field.content": "模板内容必须是 JSON 对象",
   ...reportsZh,
   ...syncZh,
+  ...integrationZh,
 } as const;
 
 export type MessageKey = keyof typeof zh;

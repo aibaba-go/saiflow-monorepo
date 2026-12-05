@@ -11,7 +11,7 @@ import { ApiError, hasField } from "../../services/errors";
 import { syncApi, syncKeys, type SyncCheck, type SyncTarget, type SyncTargetInput } from "../../services/sync";
 
 type Draft = Omit<SyncTargetInput, "port"> & { port: string };
-const blank: Draft = { name: "", description: "", host: "", port: "5432", database: "", schema: "public", username: "", password: "", ssl_mode: "disable" };
+const blank: Draft = { name: "", description: "", host: "", port: "5432", database: "", schema: "public", username: "", password: "", reader_username: "", reader_password: "", ssl_mode: "disable" };
 
 export function SyncTargetsPage() {
   const t = useT();
@@ -53,7 +53,7 @@ export function SyncTargetsPage() {
           { title: t("sync.actions"), render: (_, row) => <Space wrap>
             <Button disabled={action.pending} onClick={() => void action.run(async () => {
               const target = await syncApi.getTarget(row.id);
-              setEditing({ target, draft: { ...blank, ...target, port: String(target.port), password: "" } });
+              setEditing({ target, draft: { ...blank, ...target, port: String(target.port), password: "", reader_username: target.reader_username ?? "", reader_password: "" } });
             })}>{t("sync.edit")}</Button>
             <ConfirmButton label={t(row.status === "ENABLED" ? "sync.disable" : "sync.enable")} title={t("sync.statusConfirm")} onConfirm={async () => {
               await action.run(async () => { await syncApi.setTargetStatus(row.id, { status: row.status === "ENABLED" ? "DISABLED" : "ENABLED", revision: row.revision }); await refresh(); });
@@ -80,8 +80,8 @@ function TargetForm({ initial, target, onClose, onSaved }: { initial: Draft; tar
   const fingerprint = JSON.stringify(draft);
   const locationLocked = !!target?.rule_count;
   const input = (): SyncTargetInput => {
-    const { name, description, host, port, database, schema, username, password, ssl_mode } = draft;
-    return { name, description, host, port: Number(port), database, schema, username, password, ssl_mode, ...(target ? { id: target.id, revision: target.revision } : {}) };
+    const { name, description, host, port, database, schema, username, password, reader_username, reader_password, ssl_mode } = draft;
+    return { name, description, host, port: Number(port), database, schema, username, password, reader_username: reader_username || null, reader_password: reader_password ?? null, ssl_mode, ...(target ? { id: target.id, revision: target.revision } : {}) };
   };
   const test = useSubmit(async () => {
     await form.validateFields();
@@ -103,14 +103,16 @@ function TargetForm({ initial, target, onClose, onSaved }: { initial: Draft; tar
     try { await syncApi.saveTarget(target?.id, input()); await onSaved(); void message.success(t("sync.saved")); }
     catch (e) { setError(e); setTested(null); }
   });
-  const textField = (name: "name" | "description" | "host" | "port" | "database" | "schema" | "username" | "password") => {
-    const required = name !== "description" && (name !== "password" || !target?.password_configured);
+  const textField = (name: "name" | "description" | "host" | "port" | "database" | "schema" | "username" | "password" | "reader_username" | "reader_password") => {
+    const passwordField = name === "password" || name === "reader_password";
+    const configured = name === "reader_password" ? target?.reader_configured : target?.password_configured;
+    const required = !["description", "reader_username", "reader_password"].includes(name) && (name !== "password" || !configured);
     const rules = name === "port" ? [{ required: true, message: t("field.required") }, { validator: async (_: unknown, value: string) => {
       if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 65535) throw new Error(t("sync.portHelp"));
-    } }] : [{ required, whitespace: name !== "password", message: t("field.required") }];
+    } }] : [{ required, whitespace: !passwordField, message: t("field.required") }];
     return <Form.Item key={name} name={name} label={t(`sync.${name}`)} htmlFor={`sync-${name}`} extra={t(`sync.${name}Help`)} rules={rules}
       validateStatus={hasField(error, name) ? "error" : undefined} help={hasField(error, name) ? t("sync.invalidField") : undefined}>
-      {name === "password" ? <Input.Password id={`sync-${name}`} autoComplete="new-password" placeholder={target?.password_configured ? t("sync.passwordSet") : undefined} />
+      {passwordField ? <Input.Password id={`sync-${name}`} autoComplete="new-password" placeholder={configured ? t("sync.passwordSet") : undefined} />
         : <Input id={`sync-${name}`} disabled={locationLocked && ["host", "port", "database", "schema"].includes(name)} inputMode={name === "port" ? "numeric" : undefined} maxLength={name === "description" ? 1000 : name === "host" ? 253 : name === "name" ? 100 : name === "port" ? 5 : 63} />}
     </Form.Item>;
   };
@@ -118,7 +120,7 @@ function TargetForm({ initial, target, onClose, onSaved }: { initial: Draft; tar
   return <Modal open title={t(target ? "sync.editTarget" : "sync.addTarget")} onCancel={onClose} footer={null} width={720}>
     <Form<Draft> form={form} initialValues={initial} layout="vertical" onValuesChange={(_, values: Draft) => setDraft(values)}>
       {locationLocked && <Alert type="info" showIcon message={t("sync.targetLocationLocked")} style={{ marginBottom: 16 }} />}
-      {(["name", "description", "host", "port", "database", "schema", "username", "password"] as const).map(textField)}
+      {(["name", "description", "host", "port", "database", "schema", "username", "password", "reader_username", "reader_password"] as const).map(textField)}
       <Form.Item name="ssl_mode" label={t("sync.ssl")} htmlFor="sync-ssl" extra={t("sync.sslHelp")}><Select id="sync-ssl" options={["disable", "require", "verify-full"].map(value => ({ value, label: value }))} /></Form.Item>
       <Space direction="vertical" size="middle" style={{ width: "100%" }}>
         <Alert type="info" showIcon message={t("sync.testBeforeSave")} />
@@ -126,7 +128,7 @@ function TargetForm({ initial, target, onClose, onSaved }: { initial: Draft; tar
         {report && <div>{(report.items ?? []).map(item => {
           const key = `sync.check.${item.code}`;
           return <div key={item.code} style={{ marginBottom: 12 }}>
-            <Tag color={item.ok ? "green" : "red"}>{t(item.ok ? "sync.passed" : "sync.failed")}</Tag>
+            <Tag color={item.skipped ? undefined : item.ok ? "green" : "red"}>{t(item.skipped ? "sync.skipped" : item.ok ? "sync.passed" : "sync.failed")}</Tag>
             <strong>{isMessageKey(key) ? t(key as MessageKey) : item.code}</strong>
             <div>{item.detail}</div>
             {item.fix && <Typography.Paragraph code copyable>{item.fix}</Typography.Paragraph>}

@@ -13,6 +13,12 @@ check "reporting ACL dump restores successfully (AC-FR-PLAT-006-04)" test "$code
 reporter=$(grep -n 'CREATE ROLE saiflow_v3_reporter' "$FAKE_LOG" | cut -d: -f1)
 restore=$(grep -n 'pg_restore' "$FAKE_LOG" | cut -d: -f1)
 check "reporter role exists before restoring grants" test -n "$reporter" -a "$reporter" -lt "$restore"
+# The business dump grants schema access to every account db-roles.sql creates, so each must
+# exist before pg_restore (sync-query-api added saiflow_v3_query).
+while read -r role; do
+  line=$(grep -nE "CREATE ROLE ${role}([^a-z_]|\$)" "$FAKE_LOG" | head -1 | cut -d: -f1)
+  check "$role exists before restoring grants" test -n "$line" -a "${line:-0}" -lt "$restore"
+done < <(grep -oE "CREATE ROLE saiflow_v3_[a-z_]+" "$here/../deploy/db-roles.sql" | awk '{print $3}' | sort -u)
 check "restore verifies the migration version" grep -q 'restore-check OK' "$work/output.log"
 : >"$FAKE_LOG"
 bash "$here/../deploy/restore-check.sh" "$work/missing.dump" >/dev/null 2>&1; code=$?

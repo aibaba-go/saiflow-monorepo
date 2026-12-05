@@ -14,7 +14,10 @@ SYNC_DB_B = "saiflow_sync_test_b"
 SYNC_USER = "saiflow_sync_test_writer"
 SYNC_USER_B = "saiflow_sync_test_writer_b"
 SYNC_PASSWORD = "local-sync"
-BUSINESS_ROLES = ("saiflow_v3_app", "saiflow_v3_reporter")
+SYNC_READER = "saiflow_sync_test_reader"
+SYNC_READER_B = "saiflow_sync_test_b_reader"
+SYNC_READER_PASSWORD = "local-reader"
+BUSINESS_ROLES = ("saiflow_v3_app", "saiflow_v3_reporter", "saiflow_v3_query")
 
 
 def conninfo(settings, dbname: str, user: str | None = None, password: str | None = None):
@@ -34,6 +37,23 @@ async def ensure_sync_db(settings, db: str, user: str, password: str) -> None:
         **conninfo(settings, settings.db_name), autocommit=True
     ) as conn:
         role, database = sql.Identifier(user), sql.Identifier(db)
+        reader_name = SYNC_READER if db == SYNC_DB else SYNC_READER_B
+        reader = sql.Identifier(reader_name)
+        if not await (
+            await conn.execute("select 1 from pg_roles where rolname = %s", (reader_name,))
+        ).fetchone():
+            await conn.execute(sql.SQL("CREATE ROLE {} LOGIN").format(reader))
+        await conn.execute(
+            sql.SQL(
+                "ALTER ROLE {} LOGIN PASSWORD {} NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT "
+                "NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 12"
+            ).format(reader, sql.Literal(SYNC_READER_PASSWORD))
+        )
+        await conn.execute(
+            sql.SQL("ALTER ROLE {} SET default_transaction_read_only = on").format(reader)
+        )
+        await conn.execute(sql.SQL("ALTER ROLE {} SET statement_timeout = '15s'").format(reader))
+        await conn.execute(sql.SQL("ALTER ROLE {} SET lock_timeout = '1s'").format(reader))
         if not await (
             await conn.execute("select 1 from pg_roles where rolname = %s", (user,))
         ).fetchone():
@@ -53,6 +73,13 @@ async def ensure_sync_db(settings, db: str, user: str, password: str) -> None:
         )
         await conn.execute(
             sql.SQL("GRANT CONNECT, TEMPORARY ON DATABASE {} TO {}").format(database, role)
+        )
+        await conn.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(database, reader))
+        await conn.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(database, reader))
+        await conn.execute(
+            sql.SQL("REVOKE CONNECT ON DATABASE {} FROM {}").format(
+                sql.Identifier(settings.db_name), reader
+            )
         )
         # db-roles.sql: only the named accounts may connect to the business database
         business = sql.Identifier(settings.db_name)
@@ -76,6 +103,20 @@ async def ensure_sync_db(settings, db: str, user: str, password: str) -> None:
             "GRANT USAGE, SELECT ON SEQUENCES TO {role}",
         ):
             await conn.execute(sql.SQL(statement).format(role=role, owner=owner))
+        for statement in (
+            "REVOKE ALL ON SCHEMA public FROM {reader}",
+            "GRANT USAGE ON SCHEMA public TO {reader}",
+            "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {reader}",
+            "REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM {reader}",
+            "GRANT SELECT ON ALL TABLES IN SCHEMA public TO {reader}",
+            "ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public "
+            "REVOKE ALL ON TABLES FROM {reader}",
+            "ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public "
+            "GRANT SELECT ON TABLES TO {reader}",
+            "ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public "
+            "REVOKE ALL ON SEQUENCES FROM {reader}",
+        ):
+            await conn.execute(sql.SQL(statement).format(reader=reader, owner=owner))
 
 
 @pytest.fixture(scope="session")

@@ -24,6 +24,7 @@ from app.routers import (
     admin_auth,
     admin_billing,
     admin_data_sources,
+    admin_integration,
     admin_ocr,
     admin_organizations,
     admin_query,
@@ -144,6 +145,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(data_sources.router)
     app.include_router(admin_data_sources.router)
     app.include_router(admin_sync.router)
+    app.include_router(admin_integration.router)
     return app
 
 

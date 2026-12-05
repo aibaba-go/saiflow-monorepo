@@ -120,7 +120,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_current_head() == "0028"
+    assert scripts.get_current_head() == "0029"
     env = {
         **os.environ,
         "DB_HOST": db_settings.db_host,
@@ -144,7 +144,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
         assert result.returncode == 0, result.stderr
         async with db_engine.connect() as conn:
             assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == (
-                "0025" if command[0] == "downgrade" else "0028"
+                "0025" if command[0] == "downgrade" else "0029"
             )
             assert await conn.scalar(text("SELECT to_regclass('saiflow_v3.sync_events')")) == (
                 None if command[0] == "downgrade" else "sync_events"

@@ -1,6 +1,6 @@
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from psycopg.rows import dict_row
 
@@ -22,6 +22,7 @@ class TableInfo:
     name: str
     columns: dict[str, ColumnInfo]
     uniques: list[tuple[str, ...]]
+    indexes: list[tuple[str, ...]] = field(default_factory=list)
 
 
 async def read_tables(conn, schema: str) -> dict[str, TableInfo]:
@@ -67,6 +68,21 @@ async def read_tables(conn, schema: str) -> dict[str, TableInfo]:
         for row in await cursor.fetchall():
             if row["table_name"] in tables:
                 tables[row["table_name"]].uniques.append(tuple(row["columns"]))
+        await cursor.execute(
+            "SELECT t.relname AS table_name, array_agg(a.attname ORDER BY k.ord) AS columns "
+            "FROM pg_index i JOIN pg_class t ON t.oid = i.indrelid "
+            "JOIN pg_class ix ON ix.oid = i.indexrelid JOIN pg_am am ON am.oid = ix.relam "
+            "JOIN pg_namespace n ON n.oid = t.relnamespace "
+            "CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY k(attnum, ord) "
+            "JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum "
+            "WHERE n.nspname = %s AND i.indisvalid AND am.amname = 'btree' "
+            "AND i.indpred IS NULL AND i.indexprs IS NULL AND k.ord <= i.indnkeyatts "
+            "GROUP BY t.relname, i.indexrelid ORDER BY t.relname, i.indexrelid",
+            (schema,),
+        )
+        for row in await cursor.fetchall():
+            if row["table_name"] in tables:
+                tables[row["table_name"]].indexes.append(tuple(row["columns"]))
         return tables
 
 

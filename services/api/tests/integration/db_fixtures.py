@@ -56,6 +56,8 @@ def _env_for(settings) -> dict:
 
 APP_ROLE = "saiflow_v3_app"  # what migration 0003 grants to (DB_APP_USER default)
 APP_ROLE_PASSWORD = "local-app"
+QUERY_ROLE = "saiflow_v3_query"
+QUERY_ROLE_PASSWORD = "local-query"
 
 
 async def _ensure_app_role(settings) -> None:
@@ -84,6 +86,17 @@ async def _ensure_app_role(settings) -> None:
         await conn.execute(
             text("ALTER ROLE saiflow_v3_reporter SET default_transaction_read_only = on")
         )
+        if not await conn.scalar(
+            text("select 1 from pg_roles where rolname = :r"), {"r": QUERY_ROLE}
+        ):
+            await conn.execute(text(f"CREATE ROLE {QUERY_ROLE} LOGIN"))
+        await conn.execute(
+            text(
+                f"ALTER ROLE {QUERY_ROLE} LOGIN PASSWORD '{QUERY_ROLE_PASSWORD}' "
+                "NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
+            )
+        )
+        await conn.execute(text(f'GRANT CONNECT ON DATABASE "{settings.db_name}" TO {QUERY_ROLE}'))
     await engine.dispose()
 
 
