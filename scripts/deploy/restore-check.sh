@@ -26,6 +26,7 @@ docker exec "$name" psql -U postgres -d restore -qc "CREATE ROLE saiflow_v3_app"
 # grants and default privileges in the business dump name these accounts too
 docker exec "$name" psql -U postgres -d restore -qc "CREATE ROLE saiflow_v3_migrator" >/dev/null
 docker exec "$name" psql -U postgres -d restore -qc "CREATE ROLE saiflow_v3_reporter" >/dev/null
+docker exec "$name" psql -U postgres -d restore -qc "CREATE ROLE saiflow_v3_query" >/dev/null
 
 status=0
 for dump in "$@"; do
