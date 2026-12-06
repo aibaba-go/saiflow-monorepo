@@ -36,6 +36,43 @@ async function confirm(button: string) {
 }
 
 describe("organizations (FR-SYS-064)", () => {
+  it.each(["zh", "en"] as const)("shows real tenant IDs and zero members in %s (064-04)", async lang => {
+    useLanguage.getState().setLang(lang);
+    signedIn({
+      "GET /api/v1/admin/organizations": () => json(200, [org(9, "Siam Tools"), org(12, "Bangkok Trading", { member_count: 0 })]),
+    });
+    renderAt("/organizations");
+    const rowA = (await screen.findByText("Siam Tools")).closest("tr")!;
+    const rowB = screen.getByText("Bangkok Trading").closest("tr")!;
+    expect(screen.getByRole("columnheader", { name: lang === "zh" ? "租户 ID" : "Tenant ID" })).toBeInTheDocument();
+    expect(within(rowA).getAllByRole("cell")[0]).toHaveTextContent(/^9$/);
+    expect(within(rowA).getAllByRole("cell")[4]).toHaveTextContent(/^3$/);
+    expect(within(rowB).getAllByRole("cell")[0]).toHaveTextContent(/^12$/);
+    expect(within(rowB).getAllByRole("cell")[4]).toHaveTextContent(/^0$/);
+    expect(screen.getAllByRole("columnheader", { name: lang === "zh" ? "成员人数" : "Members" })).toHaveLength(1);
+  });
+
+  it("keeps IDs associated after searching, clearing and paging (064-05)", async () => {
+    const rows = [org(9, "Siam Tools"), org(12, "Bangkok Trading"), ...Array.from({ length: 49 }, (_, i) => org(100 + i, `Factory ${i + 1}`))];
+    signedIn({
+      "GET /api/v1/admin/organizations": () => json(200, rows),
+      "GET /api/v1/admin/organizations/148": () => json(200, rows[50]),
+    });
+    renderAt("/organizations");
+    await screen.findByText("Siam Tools");
+    const search = screen.getByPlaceholderText(zh("org.search"));
+    await userEvent.type(search, "siam");
+    expect(screen.queryByText("Bangkok Trading")).not.toBeInTheDocument();
+    expect(within(screen.getByText("Siam Tools").closest("tr")!).getAllByRole("cell")[0]).toHaveTextContent(/^9$/);
+    await userEvent.clear(search);
+    await userEvent.click(document.querySelector<HTMLButtonElement>(".ant-pagination-next button")!);
+    const link = await screen.findByRole("link", { name: "Factory 49" });
+    expect(link).toHaveAttribute("href", "/organizations/148");
+    expect(within(link.closest("tr")!).getAllByRole("cell")[0]).toHaveTextContent(/^148$/);
+    await userEvent.click(link);
+    expect(await screen.findByRole("heading", { name: "Factory 49" })).toBeInTheDocument();
+  });
+
   it("finds by name and opens the detail (064-01)", async () => {
     signedIn({
       "GET /api/v1/admin/organizations": () =>

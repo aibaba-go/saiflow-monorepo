@@ -14,6 +14,7 @@ import { integrationApi, integrationKeys, type AppUpdate, type IntegrationApp } 
 import { syncApi, syncKeys } from "../../services/sync";
 import { ownerLabel, type Owner } from "../../services/templates";
 import { OwnerSelect } from "../TemplatesPage";
+import { IntegrationCallExampleDialog } from "./IntegrationCallExampleDialog";
 
 type Draft = { name: string; description: string; rate_per_minute: string; max_concurrency: string; grants: { owner: Owner | null; rule_id?: number }[] };
 
@@ -25,6 +26,7 @@ export function IntegrationAppsPage() {
   const apps = useQuery({ queryKey: integrationKeys.apps, queryFn: integrationApi.listApps });
   const [editing, setEditing] = useState<{ app?: IntegrationApp } | null>(null);
   const [rotating, setRotating] = useState<IntegrationApp | null>(null);
+  const [exampleAppId, setExampleAppId] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: integrationKeys.apps });
   const conflict = async (e: unknown) => { setError(e); await refresh(); };
@@ -46,6 +48,7 @@ export function IntegrationAppsPage() {
         : !apps.data.items.length ? <Empty description={t("integration.emptyApps")} />
         : <Table<IntegrationApp> rowKey="id" dataSource={apps.data.items} scroll={{ x: 1400 }}
           rowClassName={row => search.get("appId") === String(row.id) ? "ant-table-row-selected" : ""} columns={[
+            { title: t("integration.internalId"), dataIndex: "id" },
             { title: t("integration.appName"), render: (_, row) => <Space direction="vertical" size={0}><strong>{row.name}</strong><span>{row.description}</span></Space> },
             { title: "appid / appSecret", render: (_, row) => <Space direction="vertical" style={{ maxWidth: 340 }}>
               <Typography.Text code style={{ overflowWrap: "anywhere", whiteSpace: "normal" }}>{row.appid}</Typography.Text>
@@ -61,6 +64,7 @@ export function IntegrationAppsPage() {
             { title: t("integration.concurrency"), dataIndex: "max_concurrency" },
             { title: t("integration.lastCalled"), render: (_, row) => formatTime(row.last_called_at) },
             { title: t("sync.actions"), render: (_, row) => <Space direction="vertical">
+              <Button onClick={() => setExampleAppId(row.id)}>{t("integration.callExample")}</Button>
               <Button disabled={action.pending} onClick={() => void action.run(async () => { setEditing({ app: await integrationApi.getApp(row.id) }); })}>{t("sync.edit")}</Button>
               <Button disabled={action.pending} onClick={() => { setError(null); setRotating(row); }}>{t("integration.rotate")}</Button>
               <ConfirmButton label={t(row.enabled ? "sync.disable" : "sync.enable")} title={t("integration.appStatusConfirm")} disabled={action.pending}
@@ -71,6 +75,7 @@ export function IntegrationAppsPage() {
     </Space>
     {editing && <AppEditor app={editing.app} onClose={() => setEditing(null)} onSaved={refresh} onConflict={conflict} />}
     {rotating && <RotateDialog app={rotating} onClose={() => setRotating(null)} onSaved={refresh} onConflict={conflict} />}
+    {exampleAppId !== null && <IntegrationCallExampleDialog key={exampleAppId} appId={exampleAppId} onClose={() => setExampleAppId(null)} />}
   </Page>;
 }
 

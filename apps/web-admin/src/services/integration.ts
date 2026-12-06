@@ -17,6 +17,7 @@ export type MonitorQuery = NonNullable<paths["/api/v1/admin/integration/monitor"
 
 export const integrationKeys = {
   apps: ["integration", "apps"] as const,
+  app: (id: number) => ["integration", "app", id] as const,
   logs: ["integration", "logs"] as const,
   monitor: ["integration", "monitor"] as const,
   runtime: ["integration", "runtime"] as const,
