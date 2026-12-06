@@ -3,7 +3,7 @@
 - 日期：2026-12-05；2026-12-06 账号复用修订见 §8。
 - 范围：FR-ENTRY-016–027，42 条 AC；依据 [spec](specs/result-sync/spec.md)、[proposal](proposal.md)、[plan](plan.md)。
 - 执行方式：Native，主会话实现。分支 `develop`，基线 `f6de4dc3277d378bf09fdbdeb95a25bf6c517056`；实现提交 `67e6f44`、`4935065`，TEST 部署提交 `fdda9a0`（见 §7）。
-- 状态：原实现已部署 TEST；2026-12-06 账号复用修订的后端全量 2283 项、前端 1211 项通过，新 TEST 发布待完成（§8）。**此前 TEST 查询服务不可用，缺少查询账号口令是尚未直接确认的推断；独立审查、可见浏览器截图/视觉验收、TEST Caddy 故障切换、用户功能验收仍未完成，不宣称交付验收全部通过。**
+- 状态：2026-12-06 账号复用修订的后端全量 2283 项、前端 1211 项通过，提交 `722e1bf` 已部署 TEST，三个站点版本核对一致（§8）。**此前 TEST 查询服务不可用，缺少查询账号口令是尚未直接确认的推断；独立审查、可见浏览器截图/视觉验收、TEST Caddy 故障切换、用户功能验收仍未完成，不宣称交付验收全部通过。**
 - 未执行归档或生产操作；未修改无关产品手册草稿。
 
 ## 1. 环境与实际命令
@@ -161,7 +161,7 @@
 1. **独立全量代码审查未执行。** 按 Native 约定调用一次 general-purpose reviewer 时，工具返回 `Agent type 'general-purpose' is disabled via disallowedTools configuration`。没有换入口、身份或协作通道绕过，没有把作者检查标作独立审查。需允许该审查工具或安排人工独立审查后才能关门。
 2. **可见浏览器截图与视觉验收未执行。** 当前 browser-use 的可见 surface 不可用，见 §3；需在可见浏览器中确认布局、指针交互与复制。
 3. **AC-FR-ENTRY-025-03 的 TEST Caddy 健康剔除未执行。** 本地仅证明双实例真实 HTTP 与停止一个实例后的另一个可用。TEST 已部署，但两个副本均不健康（§7），须先在 TEST 配置 `QUERY_DB_PASSWORD` 再验证单副本剔除、全失效与滚动更新。
-4. **TEST 查询服务不可用。** 环境维护者须在 TEST `/opt/saiflow/.env` 配置 `QUERY_DB_PASSWORD` 并重新部署；2026-12-06 负责人修订后，`SYNC_READER_PASSWORD` 与界面独立只读账号不再是查询或发布的前置条件，见[部署说明 §3.3](../../../docs/deployment/README.md)。
+4. **TEST 查询服务不可用。** `722e1bf` 部署后 `/api/integration/healthz` 仍为空体 503。环境维护者须核查 TEST `/opt/saiflow/.env` 的 `QUERY_DB_PASSWORD`、对应业务库查询角色登录及两副本日志；若缺失，配置后重新部署。无服务器登录权限，尚未直接确认原因。2026-12-06 负责人修订后，`SYNC_READER_PASSWORD` 与界面独立只读账号不再是查询或发布的前置条件，见[部署说明 §3.3](../../../docs/deployment/README.md)。
 5. 用户功能验收未完成；未授权归档与生产。若未来归档，顺序保持 `result-sync-db` → `sync-rule-delete-tenant-select` → `sync-query-api`。
 
 因此此记录不是“可直接发布/合并”的批准，也不是全部验收完成声明。
@@ -221,5 +221,7 @@
 ### 8.4 TEST 状态
 
 - 前次错误提示修订提交 `3a331a9499d8ccab759e3333ca67f6dae97ec370` 的 CI 47602833698 全部成功，`deploy-test / deploy` 于 2026-12-06T03:38:05Z 成功；该提交不含本节账号复用代码。实际复查 TEST app `/api/v1/health` 返回 200，版本为该完整 SHA；`/api/integration/healthz` 仍返回空体 503。
-- 本次账号复用代码全量验证通过，按既有授权选择性提交到 develop，并走 Actions TEST 门禁；本记录提交时新 TEST 发布仍待执行/确认。无关产品手册及 temp 凭据不纳入提交。
+- 本次账号复用提交 `722e1bff53a5c78775189ef27f8f26ad9627246d` 已推送 develop。CI 47605978831 的 backend、frontend、contract、scripts、stack、test-deploy-gate 全部成功；`deploy-test / deploy` 于 2026-12-06T04:14:06Z 成功。监看曾因 GitHub API HTTP 502 中断，查询实际状态后确认并非 CI 失败，未重跑或绕过门禁。
+- TEST app、admin、line 的 `/api/v1/health` 均 200，`status=ok`、`database=ok`，版本均为上述完整 SHA；查询 `/api/integration/healthz` 仍空体 503。部署日志只确认两个查询容器重建并启动，不证明查询健康；独立业务库账号配置/副本故障原因仍需环境维护者核查，未直接读取服务器凭据。
+- 本次后续提交只补充本验证记录，应用代码与已验证 `722e1bf` 相同；推送后仍走既有 Actions 门禁，不因只改证据而绕过 CI/TEST 发布。无关产品手册及 temp 凭据不纳入提交。
 - 独立审查、可见视觉验收、TEST 故障切换和负责人功能验收继续开放；不归档、不部署生产。
