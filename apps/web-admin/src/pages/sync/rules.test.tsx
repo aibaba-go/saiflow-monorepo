@@ -220,6 +220,22 @@ it("refreshes stale rules on publication conflict without silently retrying", as
   expect(api.count(`POST ${prefix}/rules/7/publish`)).toBe(1);
 });
 
+it.each([
+  ["integration_reader_missing", 422, /read-only account.*sync target/i],
+  ["integration_reader_invalid", 503, /read-only account.*sync write account/i],
+  ["sync_target_unavailable", 422, /cannot connect to the sync target/i],
+])("explains a %s publication failure instead of a generic error", async (code, status, message) => {
+  setup({
+    [`GET ${prefix}/rules`]: () => json(200, { items: [rule] }),
+    [`POST ${prefix}/rules/7/publish`]: () => json(status, { code }),
+  });
+  renderAt("/sync/rules");
+  await userEvent.click(await screen.findByRole("button", { name: "Publish" }));
+  await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Publish" }));
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+});
+
 it("shows immutable version history without edit controls", async () => {
   setup({ [`GET ${prefix}/rules/7/versions`]: () => json(200, { items: [{ version: 1, config: { steps: [{ key: "original" }] }, created_by_admin_id: 1, created_at: "2026-11-01T00:00:00Z" }] }) });
   renderAt("/sync/rules");
