@@ -2,9 +2,9 @@
 
 - 日期：2026-12-05。
 - 范围：FR-ENTRY-016–027，42 条 AC；依据 [spec](specs/result-sync/spec.md)、[proposal](proposal.md)、[plan](plan.md)。
-- 执行方式：Native，主会话实现。分支 `develop`，基线 `f6de4dc3277d378bf09fdbdeb95a25bf6c517056`；改动尚未提交。
-- 状态：实现及本地自动化验证已完成；**独立审查、可见浏览器截图/视觉验收、TEST Caddy 故障切换仍未完成，不宣称交付验收全部通过。**
-- 未执行 commit、push、部署、归档或生产操作；未修改无关产品手册草稿。
+- 执行方式：Native，主会话实现。分支 `develop`，基线 `f6de4dc3277d378bf09fdbdeb95a25bf6c517056`；实现提交 `67e6f44`、`4935065`，TEST 部署提交 `fdda9a0`（见 §7）。
+- 状态：实现及本地自动化验证已完成，已部署 TEST；**TEST 查询服务因服务器缺少查询账号口令尚不可用；独立审查、可见浏览器截图/视觉验收、TEST Caddy 故障切换、用户功能验收仍未完成，不宣称交付验收全部通过。**
+- 未执行归档或生产操作；未修改无关产品手册草稿。
 
 ## 1. 环境与实际命令
 
@@ -81,7 +81,7 @@
 | 024-03 | S `test_invalid_save_keeps_values`、`test_save_bumps_revision_and_audits`；L 协调失败测试；E `test_pool_runtime_change_and_cancel_discard_connection`；UI-S 验证/409/独立保存测试 | 通过 |
 | 025-01 | DP `test_sync_reader_has_only_select_on_existing_and_future_tables`；D `test_query_role_cannot_write_business_tables`；[test_sync_db_roles.py](../../../services/api/tests/integration/test_sync_db_roles.py) `test_reader_cannot_write_or_ddl`、`test_reader_cannot_connect_business_db`、`test_reader_cannot_connect_other_sync_db` | 通过 |
 | 025-02 | [test_sync_registration.py](../../../services/api/tests/integration/test_sync_registration.py) `test_confirm_unaffected_when_query_tables_locked`、`test_level2_registers_only_after_final_approval` | 确认故障隔离通过；最终复核登记常规回归通过，未单独对最终复核故障注入 |
-| 025-03 | DP 编译路由/健康配置；Q `test_healthz_reports_db_down`；本地实际停止 query-1，query-2 继续 200，监控标记 query-1 不存活 | **部分通过；TEST Caddy 健康剔除、全失效与滚动更新待授权验证** |
+| 025-03 | DP 编译路由/健康配置；Q `test_healthz_reports_db_down`；本地实际停止 query-1，query-2 继续 200，监控标记 query-1 不存活 | **部分通过；TEST 已部署但查询副本均不健康（§7），Caddy 健康剔除、全失效与滚动更新待配置口令后验证** |
 | 026-01 | Q `test_every_outcome_logged_safely`；M `test_find_by_request_id_and_outcome`、`test_auth_log_has_no_app_name`；实际 requestId 检索 | 通过 |
 | 026-02 | M `test_merged_stats_100_requests`；UI-M API 合并概览/趋势/维度测试 | 通过 |
 | 026-03 | M `test_health_shows_backlog_and_unreachable_target_while_queries_succeed`、`test_stale_node_marked_not_alive`；UI-M 独立健康/积压及真实浏览器刷新 | 通过 |
@@ -160,7 +160,19 @@
 
 1. **独立全量代码审查未执行。** 按 Native 约定调用一次 general-purpose reviewer 时，工具返回 `Agent type 'general-purpose' is disabled via disallowedTools configuration`。没有换入口、身份或协作通道绕过，没有把作者检查标作独立审查。需允许该审查工具或安排人工独立审查后才能关门。
 2. **可见浏览器截图与视觉验收未执行。** 当前 browser-use 的可见 surface 不可用，见 §3；需在可见浏览器中确认布局、指针交互与复制。
-3. **AC-FR-ENTRY-025-03 的 TEST Caddy 健康剔除未执行。** 本地仅证明双实例真实 HTTP 与停止一个实例后的另一个可用；无法据此宣称 Caddy 在部署网络中已完成摘除。需负责人另行授权 TEST 发布并补充全失效/滚动更新证据。
-4. 未授权提交、推送、部署与归档。若未来归档，顺序保持 `result-sync-db` → `sync-rule-delete-tenant-select` → `sync-query-api`。
+3. **AC-FR-ENTRY-025-03 的 TEST Caddy 健康剔除未执行。** 本地仅证明双实例真实 HTTP 与停止一个实例后的另一个可用。TEST 已部署，但两个副本均不健康（§7），须先在 TEST 配置 `QUERY_DB_PASSWORD` 再验证单副本剔除、全失效与滚动更新。
+4. **TEST 查询服务不可用。** 环境维护者须在 TEST `/opt/saiflow/.env` 配置 `QUERY_DB_PASSWORD`、`SYNC_READER_PASSWORD` 并重新部署，再按[部署说明 §3.3](../../../docs/deployment/README.md) 在界面配置同步库只读账号。
+5. 用户功能验收未完成；未授权归档与生产。若未来归档，顺序保持 `result-sync-db` → `sync-rule-delete-tenant-select` → `sync-query-api`。
 
 因此此记录不是“可直接发布/合并”的批准，也不是全部验收完成声明。
+
+## 7. TEST 发布记录（2026-12-05）
+
+| 项 | 结果 |
+|----|------|
+| 提交 | `67e6f44`、`4935065` 推送到 `develop`；CI 47453318746 的 stack 作业恢复演练失败：`pg_restore: role "saiflow_v3_query" does not exist`，自动部署被门禁跳过 |
+| 修复 | 已合并的 PR #3（`caed51e`、`e6f6c9e`）使恢复演练预建 `db-roles.sql` 中的全部业务账号；PR #2（`8463551`）稳定了登录事件循环计时测试 |
+| CI 与部署 | CI 47537697076（`fdda9a0`）backend、frontend、contract、scripts、stack 全部成功；`test-deploy-gate` 与 `deploy-test / deploy` 成功，完成于 2026-12-05T15:58:54Z |
+| 站点健康 | `dev-saiflow-app`、`dev-saiflow-admin`、`dev-saiflow-line` 的 `/api/v1/health` 均为 `status=ok`、`database=ok`、`version=fdda9a02850737b3221aafeff6e8c54aa13b7e9a` |
+| 查询服务 | `https://dev-saiflow-app.aibaba.asia/api/integration/healthz` 连续 4 次 503 且无响应体；未认证 `POST /api/integration/v1/query` 也是 503，即 Caddy 无健康上游。推断为 TEST `.env` 未配置 `QUERY_DB_PASSWORD`，`saiflow_v3_query` 仍为 NOLOGIN；无服务器登录权限，未直接确认 |
+| 未执行 | 单副本剔除、全失效、滚动更新（AC-025-03）；TEST 登录后功能验收；生产部署 |
