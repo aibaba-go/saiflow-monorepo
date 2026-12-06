@@ -85,6 +85,10 @@ END $$;
 \set query_password ''
 \getenv query_password QUERY_DB_PASSWORD
 SELECT coalesce(:'query_password', '') = '' AS missing_query_password \gset
+\if :missing_query_password
+  \getenv query_password SYNC_DB_PASSWORD
+  SELECT coalesce(:'query_password', '') = '' AS missing_query_password \gset
+\endif
 DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'saiflow_v3_query') THEN
     CREATE ROLE saiflow_v3_query NOLOGIN;

@@ -93,7 +93,7 @@ for var in DATA_SOURCE_KEY DATA_SOURCE_ALLOWED_HOSTS; do
   check "sync worker receives $var" grep -q "$var: \${$var:-" <<<"$sync"
 done
 check "sync worker never receives SYNC_DB_PASSWORD" bash -c "! grep -q SYNC_DB_PASSWORD <<<\"\$1\"" _ "$sync"
-check "no service receives SYNC_DB_PASSWORD" bash -c "! grep -q SYNC_DB_PASSWORD '$deploy/compose.yaml'"
+check "no service receives SYNC_DB_PASSWORD as a separate variable" bash -c "! grep -qE '^ *SYNC_DB_PASSWORD:' '$deploy/compose.yaml'"
 check "env.example lists SYNC_DB_PASSWORD" grep -q '^SYNC_DB_PASSWORD=' "$deploy/env.example"
 # db-intranet-access: PostgreSQL is published only through the override, on DB_BIND_IP only
 intranet="$deploy/compose.db-intranet.yaml"

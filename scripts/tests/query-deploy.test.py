@@ -24,7 +24,10 @@ class ComposeTests(unittest.TestCase):
                 ["uvicorn", "app.query_main:app", "--host", "0.0.0.0", "--port", "8000"],
             )
             self.assertEqual(service["environment"]["DB_USER"], "saiflow_v3_query")
-            self.assertEqual(service["environment"]["DB_PASSWORD"], "${QUERY_DB_PASSWORD:-}")
+            self.assertEqual(
+                service["environment"]["DB_PASSWORD"],
+                "${QUERY_DB_PASSWORD:-${SYNC_DB_PASSWORD:-}}",
+            )
             self.assertEqual(service["environment"]["QUERY_REPLICA"], f"query-{number}")
             self.assertNotIn("SYNC_DB_PASSWORD", service["environment"])
             self.assertNotIn("SYNC_READER_PASSWORD", service["environment"])
@@ -71,6 +74,7 @@ class RoleTests(unittest.TestCase):
 
     def apply(self, script, extra=(), overrides=None):
         env = {**self.env, **(overrides or {})}
+        env = {key: value for key, value in env.items() if value is not None}
         sql = (DEPLOY / script).read_text(encoding="utf-8")
         sql = sql.replace("ON DATABASE saiflow ", f'ON DATABASE "{self.database}" ')
         result = subprocess.run(
@@ -83,7 +87,7 @@ class RoleTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_query_role_is_disabled_without_password_and_bounded_when_enabled(self):
-        self.apply("db-roles.sql", overrides={"QUERY_DB_PASSWORD": ""})
+        self.apply("db-roles.sql", overrides={"QUERY_DB_PASSWORD": "", "SYNC_DB_PASSWORD": ""})
         row = self.admin.execute(
             "SELECT rolcanlogin FROM pg_roles WHERE rolname='saiflow_v3_query'"
         ).fetchone()
@@ -120,6 +124,45 @@ class RoleTests(unittest.TestCase):
             ):
                 with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                     query.execute(sql)
+
+    def test_query_role_reuses_sync_password_without_expanding_writer_access(self):
+        args = ["-v", f"sync_db={self.sync_database}", "-v", f"sync_user={self.writer}"]
+        self.apply("sync-db.sql", args)
+        for password in (None, ""):
+            with self.subTest(query_password=password):
+                self.apply("db-roles.sql", overrides={"QUERY_DB_PASSWORD": password})
+                self.assertEqual(
+                    self.admin.execute(
+                        "SELECT rolcanlogin FROM pg_roles WHERE rolname='saiflow_v3_query'"
+                    ).fetchone(),
+                    (True,),
+                )
+                with psycopg.connect(
+                    host=self.env["PGHOST"],
+                    port=self.env["PGPORT"],
+                    dbname=self.database,
+                    user="saiflow_v3_query",
+                    password="local-deploy-writer",
+                    autocommit=True,
+                ) as query:
+                    query.execute("SELECT appid FROM saiflow_v3.integration_apps")
+                    with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                        query.execute("DELETE FROM saiflow_v3.integration_apps")
+                self.assertEqual(
+                    self.admin.execute(
+                        "SELECT has_database_privilege(%s, %s, 'CONNECT')",
+                        (self.writer, self.database),
+                    ).fetchone(),
+                    (False,),
+                )
+                with self.assertRaises(psycopg.OperationalError):
+                    psycopg.connect(
+                        host=self.env["PGHOST"],
+                        port=self.env["PGPORT"],
+                        dbname=self.database,
+                        user=self.writer,
+                        password="local-deploy-writer",
+                    )
 
     def test_sync_reader_has_only_select_on_existing_and_future_tables(self):
         args = ["-v", f"sync_db={self.sync_database}", "-v", f"sync_user={self.writer}"]

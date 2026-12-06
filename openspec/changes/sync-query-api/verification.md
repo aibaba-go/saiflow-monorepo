@@ -163,6 +163,7 @@
 3. **AC-FR-ENTRY-025-03 的 TEST Caddy 健康剔除未执行。** 本地仅证明双实例真实 HTTP 与停止一个实例后的另一个可用。TEST 已部署，但两个副本均不健康（§7），须先在 TEST 配置 `QUERY_DB_PASSWORD` 再验证单副本剔除、全失效与滚动更新。
 4. **TEST 查询服务不可用。** `722e1bf` 部署后 `/api/integration/healthz` 仍为空体 503。环境维护者须核查 TEST `/opt/saiflow/.env` 的 `QUERY_DB_PASSWORD`、对应业务库查询角色登录及两副本日志；若缺失，配置后重新部署。无服务器登录权限，尚未直接确认原因。2026-12-06 负责人修订后，`SYNC_READER_PASSWORD` 与界面独立只读账号不再是查询或发布的前置条件，见[部署说明 §3.3](../../../docs/deployment/README.md)。
 5. 用户功能验收未完成；未授权归档与生产。若未来归档，顺序保持 `result-sync-db` → `sync-rule-delete-tenant-select` → `sync-query-api`。
+6. **证据提交的 TEST 再发布受磁盘空间阻塞。** `2d87dd8` 的 CI 47607351547 五项验证及 TEST 门禁均通过，部署于 2026-12-06T04:31:04Z 失败；镜像拉取写入 containerd 时返回 `no space left on device`。三个站点仍健康且运行 `722e1bf`。需维护者释放或扩容 TEST 存储后再正常部署，未自行清理镜像、卷或数据，未绕过门禁或反复重试。
 
 因此此记录不是“可直接发布/合并”的批准，也不是全部验收完成声明。
 
@@ -223,5 +224,28 @@
 - 前次错误提示修订提交 `3a331a9499d8ccab759e3333ca67f6dae97ec370` 的 CI 47602833698 全部成功，`deploy-test / deploy` 于 2026-12-06T03:38:05Z 成功；该提交不含本节账号复用代码。实际复查 TEST app `/api/v1/health` 返回 200，版本为该完整 SHA；`/api/integration/healthz` 仍返回空体 503。
 - 本次账号复用提交 `722e1bff53a5c78775189ef27f8f26ad9627246d` 已推送 develop。CI 47605978831 的 backend、frontend、contract、scripts、stack、test-deploy-gate 全部成功；`deploy-test / deploy` 于 2026-12-06T04:14:06Z 成功。监看曾因 GitHub API HTTP 502 中断，查询实际状态后确认并非 CI 失败，未重跑或绕过门禁。
 - TEST app、admin、line 的 `/api/v1/health` 均 200，`status=ok`、`database=ok`，版本均为上述完整 SHA；查询 `/api/integration/healthz` 仍空体 503。部署日志只确认两个查询容器重建并启动，不证明查询健康；独立业务库账号配置/副本故障原因仍需环境维护者核查，未直接读取服务器凭据。
-- 本次后续提交只补充本验证记录，应用代码与已验证 `722e1bf` 相同；推送后仍走既有 Actions 门禁，不因只改证据而绕过 CI/TEST 发布。无关产品手册及 temp 凭据不纳入提交。
+- 后续证据提交 `2d87dd85c564979fb3c906e98bbb36b12a72c535` 只补充本验证记录，应用代码与已验证 `722e1bf` 相同；已推送并正常走 Actions。CI 47607351547 五项验证及 test-deploy-gate 均成功；部署在镜像拉取阶段因 TEST containerd 存储 `no space left on device` 失败，结束于 2026-12-06T04:31:04Z。证据：[部署失败日志](../../../temp/sync-query-api/reader-evidence-deploy-failure.log)。
+- 失败后实际复查三个站点仍 200、database=ok、版本 `722e1bff53a5c78775189ef27f8f26ad9627246d`；查询健康仍空体 503。未擅自清理服务器镜像/卷/数据、未回滚、未重跑或绕过流水线。需维护者先解决存储空间，并核查独立业务库查询账号与副本日志。
+- 本次失败补记暂保留为本地未提交改动，不再推送以免在空间阻塞时触发新发布；无关产品手册及 temp 凭据仍未纳入提交。
 - 独立审查、可见视觉验收、TEST 故障切换和负责人功能验收继续开放；不归档、不部署生产。
+
+## 9. 2026-12-06 无独立 QUERY_DB_PASSWORD 部署修订
+
+### 9.1 授权、修正与边界
+
+负责人说明服务器磁盘空间已释放，要求重部署 TEST 并核查查询健康；`QUERY_DB_PASSWORD` 无需配置，使用同步库账号。目标查询已默认使用同步 writer；本次补齐业务配置库口令自动复用：`QUERY_DB_PASSWORD` 未设置/为空时，Compose 的 `DB_PASSWORD` 与角色初始化均使用 `SYNC_DB_PASSWORD`，显式独立口令优先，两者均为空才禁用登录。
+
+业务配置、鉴权、配额、记录和心跳仍使用受限 `saiflow_v3_query` 身份，不给同步 writer 授予业务库 CONNECT，query 仍不能修改业务表。复用的是服务端口令而不是业务角色；共用口令泄露可用于登录查询角色，凭据隔离须显式配置独立口令。映射 FR-ENTRY-025 / AC-FR-ENTRY-025-04；规格、方案、ADR-013 与部署说明同步修订。§8.1 的独立口令必需描述为前版历史，本节取代该配置要求。
+
+### 9.2 验证
+
+- 修正前实际 TEST `/api/integration/healthz` 返回空体 503，仍未直接查看服务器秘密；不能仅据此证明服务器口令缺失。
+- RED：实际 psql 回归在未设置和空查询口令时均观察到 NOLOGIN，Compose 也未选用同步口令；5 项测试共 3 failures（含两个 subTest）。证据：[query-password-red.log](../../../temp/sync-query-api/query-password-red.log)。
+- GREEN：实际角色、ACL、Compose 和 Caddy 测试 **5 tests，OK，1.099s**；包含两者均空禁用、独立口令优先、默认口令可登录，writer 实际连接业务库被拒绝，query 修改业务表被拒绝。证据：[query-password-final.log](../../../temp/sync-query-api/query-password-final.log)。
+- `ruff check` 与 `ruff format --check` 对部署测试通过；全部 17 组 `scripts/tests/*.test.sh` 退出码 0。脚本顺序断言已适配按名字传递同步口令；不再把变量名出现误判为创建同步库。现有镜像清理代码及其额外测试保留在工作区，不属于本次提交。
+- `openspec validate sync-query-api --strict`、`git diff --check` 与 tracked secrets 检查通过。应用代码和前端本次未变；后端、前端与容器栈全量仍由本次 Actions 门禁验证，不引用上次结果替代本次门禁。
+- 本机无 Docker CLI，未声称本地实际 Compose 渲染或容器验收；TEST 实际双副本健康及请求验证待部署完成。
+
+### 9.3 TEST 发布
+
+待本次提交经正常 CI 与 TEST 部署完成后补记实际 SHA、运行及健康结果；不绕过门禁、不清理服务器数据、不部署生产。

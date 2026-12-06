@@ -27,7 +27,7 @@
 | C3 | 数据模型 | 迁移 `0029_sync_query_api`：`sync_rules` 加 3 列、`sync_targets` 加 2 列，新增 7 张表（见 Task 2） | 编号登记表单独存在，保证删除规则后编号不复用 |
 | C4 | 跨副本限流 | PostgreSQL 计数表（自然分钟固定窗口）+ 并发租约表；协调失败返回 503 | 固定窗口在分钟边界最多允许 2 倍突发；Redis 需新增基础设施和运维 |
 | C5 | 同步库查询账号 | 负责人 2026-12-06 修订：默认复用写入凭据，查询会话与事务只读；独立只读账号可选，与写入用户名相同时无需第二套口令，独立账号检查跳过；发布不要求 reader | 复用时失去账号权限级只读隔离；查询只生成 SELECT，连接与事务保持只读 |
-| C6 | 业务库查询角色 | 新角色 `saiflow_v3_query`（环境变量 `QUERY_DB_PASSWORD`）：可读配置相关表，可写查询记录、配额和心跳表，不能写其他业务表 | 不复用 `saiflow_v3_app`，满足 FR-ENTRY-025 的最小权限 |
+| C6 | 业务库查询角色 | 新角色 `saiflow_v3_query`（可选 `QUERY_DB_PASSWORD`，未配置/留空自动使用 `SYNC_DB_PASSWORD`）：可读配置相关表，可写查询记录、配额和心跳表，不能写其他业务表 | 不复用 `saiflow_v3_app`，满足 FR-ENTRY-025 的最小权限 |
 | C7 | 路由与副本 | Caddy 只在 `APP_HOST` 上加 `handle /api/integration/*`（放在 `/api/*` 之前）：`lb_policy round_robin`、`health_uri /api/integration/healthz`、`health_interval 5s`、`fail_duration 30s`、`lb_try_duration 3s`；访问日志删除 `Appid`/`Appsecret` 请求头 | 若也要开放给 ADMIN/LINE 域名，需另行确认 |
 | C8 | 运行设置默认值 | 查询超时 10s（1–60）；默认页大小 100；最大页大小 500（≤500）；每单明细上限 1000 行（1–10000）；响应上限 5,000,000 字节（100,000–20,000,000）；每个同步库连接池每副本 5（1–20）；等待连接 2s（1–10） | spec 只固定了 100/500；其余为初值，未承诺吞吐量 |
 | C9 | 查询记录保留 | 运行设置项 `log_retention_days`，默认 30 天（负责人 2026-12-05 确认）（1–3650），由查询副本心跳循环分批删除过期记录 | PDPA 保留策略（PRD OQ-4、NFR-DATA-003）尚未定；可改为"不自动删除"或其他天数 |
@@ -624,12 +624,12 @@ class QueryConfig(_Strict):
 **Files:** 修改 `scripts/deploy/compose.yaml`、`Caddyfile`、`db-roles.sql`、`db-roles.sh`、`sync-db.sql`、`env.example`、`docs/deployment/README.md`；测试 `scripts/tests/compose-config.test.sh`、`db-roles.test.sh`、`sync-db.test.sh`
 
 - [ ] **Step 1:** 先写测试：
-  - compose：存在 `saiflow-be-query-1/-2` 两个服务，镜像与 api 相同；命令为 `uvicorn app.query_main:app --host 0.0.0.0 --port 8000`；`DB_USER=saiflow_v3_query`；不含 `SYNC_DB_PASSWORD`；`QUERY_REPLICA` 分别为 `query-1`/`query-2`；带 `healthcheck`。
+  - compose：存在 `saiflow-be-query-1/-2` 两个服务，镜像与 api 相同；命令为 `uvicorn app.query_main:app --host 0.0.0.0 --port 8000`；`DB_USER=saiflow_v3_query`；`DB_PASSWORD=${QUERY_DB_PASSWORD:-${SYNC_DB_PASSWORD:-}}`，不另注入 `SYNC_DB_PASSWORD` 变量；`QUERY_REPLICA` 分别为 `query-1`/`query-2`；带 `healthcheck`。
   - Caddyfile：`APP_HOST` 块中 `handle /api/integration/*` 出现在 `handle /api/*` 之前，并含 `lb_policy round_robin`、`health_uri /api/integration/healthz`、`fail_duration`；日志过滤删除 `request>headers>Appsecret` 与 `Appid`。
-  - db-roles：创建 `saiflow_v3_query`（`QUERY_DB_PASSWORD` 为空时设为 NOLOGIN），带 `CONNECTION LIMIT 20`、`statement_timeout '15s'`，`GRANT CONNECT`。
+  - db-roles：创建 `saiflow_v3_query`（`QUERY_DB_PASSWORD` 缺失/为空时使用 `SYNC_DB_PASSWORD`，两者均为空才设为 NOLOGIN），带 `CONNECTION LIMIT 20`、`statement_timeout '15s'`，`GRANT CONNECT`。`db-roles.sh` 通过环境变量名传递两套口令，不写命令行。实际 psql 测试覆盖未设置、空值、独立口令优先、两者均空禁用，以及 writer 仍无业务库 CONNECT、query 仍无业务表写权限（AC-FR-ENTRY-025-04）。
   - sync-db：创建只读角色 `${sync_db}_reader`（`SYNC_READER_PASSWORD`），带 `CONNECTION LIMIT 12`、仅 SELECT 和默认权限，且 `sync_fixtures` 中的语句与之一致。
 - [ ] **Step 2:** 运行 `bash scripts/tests/compose-config.test.sh && bash scripts/tests/db-roles.test.sh && bash scripts/tests/sync-db.test.sh`，预期失败。实现。再运行，预期通过。
-- [ ] **Step 3:** 部署 README 补充：必需 `QUERY_DB_PASSWORD`、可选独立 reader 的配置步骤、副本故障时的表现（单副本失效时由另一副本承接；不是主机级高可用）。提交（需授权）。
+- [ ] **Step 3:** 部署 README 补充：`QUERY_DB_PASSWORD` 可省略并复用同步库口令、可选独立 reader 的配置步骤、副本故障时的表现（单副本失效时由另一副本承接；不是主机级高可用）。提交（需授权）。
 
 ### Task 16: 前端——服务层、同步规则页发布与接口详情（FR-ENTRY-016、017、027）
 

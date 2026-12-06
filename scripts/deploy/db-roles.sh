@@ -47,7 +47,7 @@ esac
 export SYNC_DB_PASSWORD="$sync_value"
 
 docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yaml" \
-  exec -T -e QUERY_DB_PASSWORD -e DB_MIGRATE_PASSWORD -e REPORT_DB_PASSWORD postgres \
+  exec -T -e QUERY_DB_PASSWORD -e SYNC_DB_PASSWORD -e DB_MIGRATE_PASSWORD -e REPORT_DB_PASSWORD postgres \
   sh -c 'psql -q -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d saiflow' <"$here/db-roles.sql"
 # The default sync database and its writer (result-sync-db D1); the app never reads this password.
 if [ -n "$sync_value" ]; then

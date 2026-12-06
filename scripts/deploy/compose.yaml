@@ -140,7 +140,7 @@ services:
       DB_PORT: "5432"
       DB_NAME: saiflow
       DB_USER: saiflow_v3_query
-      DB_PASSWORD: ${QUERY_DB_PASSWORD:-}
+      DB_PASSWORD: ${QUERY_DB_PASSWORD:-${SYNC_DB_PASSWORD:-}}
       DATA_SOURCE_KEY: ${DATA_SOURCE_KEY:-}
       DATA_SOURCE_ALLOWED_HOSTS: ${DATA_SOURCE_ALLOWED_HOSTS:-}
       QUERY_REPLICA: query-1
@@ -162,7 +162,7 @@ services:
       DB_PORT: "5432"
       DB_NAME: saiflow
       DB_USER: saiflow_v3_query
-      DB_PASSWORD: ${QUERY_DB_PASSWORD:-}
+      DB_PASSWORD: ${QUERY_DB_PASSWORD:-${SYNC_DB_PASSWORD:-}}
       DATA_SOURCE_KEY: ${DATA_SOURCE_KEY:-}
       DATA_SOURCE_ALLOWED_HOSTS: ${DATA_SOURCE_ALLOWED_HOSTS:-}
       QUERY_REPLICA: query-2

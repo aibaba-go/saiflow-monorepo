@@ -34,13 +34,13 @@ export FAKE_LOG="$work/calls.log"
 : >"$FAKE_LOG"
 DEPLOY_DIR="$work" PATH="$here/fakes:$PATH" bash "$here/../deploy/db-roles.sh" >/dev/null 2>&1
 check "no sync password: deploy still succeeds" test "$?" -eq 0
-check "no sync password: sync-db.sql not applied" bash -c "! grep -q 'SYNC_DB_PASSWORD' '$FAKE_LOG'"
+check "no sync password: sync-db.sql not applied" bash -c "! grep -q -- '-v sync_db=' '$FAKE_LOG'"
 printf 'SYNC_DB_PASSWORD="s3"\n' >>"$work/.env"
 : >"$FAKE_LOG"
 DEPLOY_DIR="$work" PATH="$here/fakes:$PATH" bash "$here/../deploy/db-roles.sh" >/dev/null 2>&1
 check "sync password: sync-db.sql applied after db-roles.sql" bash -c \
   "grep -n 'REPORT_DB_PASSWORD postgres' '$FAKE_LOG' | head -1 | grep -q '^1:' && grep -q 'exec -T -e SYNC_DB_PASSWORD -e SYNC_READER_PASSWORD postgres' '$FAKE_LOG'"
-check "query password is passed by name" grep -qF -- '-e QUERY_DB_PASSWORD' "$FAKE_LOG"
+check "query and fallback passwords are passed by name" grep -qF -- '-e QUERY_DB_PASSWORD -e SYNC_DB_PASSWORD' "$FAKE_LOG"
 check "sync password not in call log" bash -c "! grep -q s3 '$FAKE_LOG'"
 rm -rf "$work"
 finish

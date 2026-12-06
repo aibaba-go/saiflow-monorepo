@@ -3,7 +3,7 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.17.0
+version: 1.19.0
 updated: 2026-12-06
 owner: Product Engineering
 related: [ADR-008, ADR-012, ADR-013, FR-PLAT-005, FR-PLAT-006, FR-ENTRY-025]
@@ -248,7 +248,7 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 | `POSTGRES_USER`（`saiflow_admin`） | 数据库超级账号：建账号、备份 | `POSTGRES_PASSWORD` |
 | `saiflow_v3_migrator` | 拥有 schema `saiflow_v3` 中的全部表，只用于执行数据库迁移 | `DB_MIGRATE_PASSWORD` |
 | `saiflow_v3_app` | 后端运行时使用；只能读写数据，不能改表结构，操作日志只能读取与追加 | `DB_PASSWORD` |
-| `saiflow_v3_query` | 两个独立查询服务；读取接入配置，只能写配额、调用记录及心跳，不能修改业务表；连接上限 20 | `QUERY_DB_PASSWORD` |
+| `saiflow_v3_query` | 两个独立查询服务；读取接入配置，只能写配额、调用记录及心跳，不能修改业务表；连接上限 20 | 可选 `QUERY_DB_PASSWORD`；未配置/留空使用 `SYNC_DB_PASSWORD` |
 
 每次部署在迁移前运行 `db-roles.sh`：建立或更新迁移账号，并把表的所有者转给它（可重复执行）。`.env` 缺少 `DB_MIGRATE_PASSWORD` 时部署在任何改动之前失败，正在运行的版本不受影响。
 
@@ -309,7 +309,7 @@ ALTER ROLE invoice_export_reader SET statement_timeout = '10s';
 
 ### 3.3 同步数据查询 API（FR-ENTRY-016～027，ADR-013）
 
-1. 环境维护者在对应服务器的 `/opt/saiflow/.env`（权限 600）配置 `QUERY_DB_PASSWORD`，它只注入两个查询服务；留空时 `saiflow_v3_query` 为 NOLOGIN，查询服务健康检查返回 503。`SYNC_READER_PASSWORD` 可选，只在需要独立只读账号时用于建账号，不注入任何应用容器。应用管理密钥与同步库口令均使用既有 `DATA_SOURCE_KEY` 加密；不可随意更换该主密钥。
+1. `QUERY_DB_PASSWORD` 无需另行配置：对应服务器的 `/opt/saiflow/.env`（权限 600）已有 `SYNC_DB_PASSWORD` 时，部署自动将其作为受限业务库查询角色 `saiflow_v3_query` 的口令，并通过 `DB_PASSWORD` 注入两个查询服务。同步库目标查询仍默认使用界面保存的同步写入账号；writer 本身仍不能连接业务库。需凭据隔离时可显式配置 `QUERY_DB_PASSWORD`，其优先于同步库口令；两者均为空才设为 NOLOGIN 并返回不健康。共用口令泄露也可用于登录查询角色；轮换同步库口令后须重新部署查询副本。`SYNC_READER_PASSWORD` 可选，只在需要独立只读账号时用于建账号，不注入任何应用容器。应用管理密钥与同步库口令均使用既有 `DATA_SOURCE_KEY` 加密；不可随意更换该主密钥。
 2. 部署时 `db-roles.sh` 建立业务查询角色 `saiflow_v3_query`。查询默认使用同步库的同步写入账号：连接设为默认事务只读，每次查询在只读事务内执行，SQL 只由已校验的查询配置生成 SELECT。写入账号连接上限为 17（同步 5，两个查询副本 12）。同时为默认同步库建立可选的 `saiflow_sync_reader`（连接上限 12，默认事务只读，语句超时 15 秒，只授予 CONNECT、schema USAGE 与表 SELECT）；未设 `SYNC_READER_PASSWORD` 时为 NOLOGIN。
 3. 同步库无需另配只读账号即可发布与查询。如需由数据库权限而非只读会话保证查询不写数据，平台管理员可在“数据同步 › 同步库”填写独立只读账号（如 `saiflow_sync_reader` 与同一 `SYNC_READER_PASSWORD`），执行检查后保存；口令留空表示保留原值，不回显明文。填写为写入账号本身时视同未配置。使用 `sync-db.sql` 时账号名为 `<同步库名>_reader`。非 `public` schema 由 DBA 另外授予 USAGE、现有及未来表 SELECT。
 4. 在同步规则页完成查询配置并发布，再到“接入应用”按“租户 + 规则”成对授权。下游请求 `APP_HOST` 下的 `POST /api/integration/v1/query`，Header 为 `appid`、`appSecret`；调用的是目标表当前存量，不触发重新抽取或同步。
@@ -376,6 +376,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.19.0 | 2026-12-06 | Product Engineering | QUERY_DB_PASSWORD 改为可选，未配置时复用同步库口令；保留业务查询角色最小权限并说明共享口令风险 |
 | 1.17.0 | 2026-12-06 | Product Engineering | 查询默认使用写入账号的只读会话，独立 reader 可选；写入账号连接预算覆盖两个查询副本 |
 | 1.16.0 | 2026-12-05 | Product Engineering | `sync-query-api`：独立查询角色与同步库 reader、双副本路由、界面配置与日志保留说明；非主机级高可用 |
 | 1.15.0 | 2026-12-04 | Product Engineering | `branch-deploy-flow`：§3 写明 develop 自动部署 test、手动部署按目标限制分支（test←develop，production←release）与测试回滚方式 |
