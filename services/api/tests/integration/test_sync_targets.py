@@ -40,15 +40,70 @@ async def target_context(db, sync_db):
     return settings, draft, admin
 
 
-async def test_check_rejects_writer_as_reader(db, target_context):
+async def test_check_accepts_writer_as_reader(db, target_context):
     from app.services import sync_target_service as service
 
     settings, draft, admin = target_context
     report = await service.test_target(
         db, settings, replace(draft, reader_username=SYNC_USER, reader_password=SYNC_PASSWORD)
     )
-    assert not report.ok
-    assert not next(i for i in report.items if i.code == "reader_read_only").ok
+    assert report.ok
+    reader_items = [i for i in report.items if i.code.startswith("reader_")]
+    assert reader_items and all(i.ok and i.skipped for i in reader_items)
+
+
+async def test_without_reader_queries_use_read_only_write_account(db, target_context, sync_conn):
+    from app.integration.runtime import IntegrationRuntime
+    from app.services import sync_target_service as service
+    from app.sync.connection import connect_reader
+
+    settings, draft, admin = target_context
+    target = await service.save_target(db, settings, draft, None, admin)
+    await sync_conn.execute("CREATE TABLE writer_query_probe (id int PRIMARY KEY)")
+    await sync_conn.execute("INSERT INTO writer_query_probe VALUES (1)")
+    options = await connect_reader(settings, target, IntegrationRuntime())
+    assert options["user"] == SYNC_USER
+    assert options["application_name"] == "saiflow-query"
+    async with await psycopg.AsyncConnection.connect(**options, autocommit=True) as conn:
+        assert (await (await conn.execute("SHOW default_transaction_read_only")).fetchone()) == (
+            "on",
+        )
+        assert (await (await conn.execute("SELECT id FROM writer_query_probe")).fetchone()) == (1,)
+        for statement in (
+            "UPDATE writer_query_probe SET id=2",
+            "DELETE FROM writer_query_probe",
+            "CREATE TABLE writer_ddl_probe (id int)",
+        ):
+            with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
+                await conn.execute(statement)
+    assert (await (await sync_conn.execute("SELECT id FROM writer_query_probe")).fetchone()) == (1,)
+
+
+async def test_same_reader_reuses_writer_password(db, target_context):
+    from app.integration.runtime import IntegrationRuntime
+    from app.services import sync_target_service as service
+    from app.sync.connection import connect_reader
+
+    settings, draft, admin = target_context
+    target = await service.save_target(
+        db, settings, replace(draft, reader_username=SYNC_USER, reader_password=None), None, admin
+    )
+    options = await connect_reader(settings, target, IntegrationRuntime())
+    assert options["user"] == SYNC_USER and options["password"] == SYNC_PASSWORD
+    assert target.reader_password_cipher is None
+
+
+async def test_missing_separate_reader_cipher_does_not_use_writer(db, target_context):
+    from app.integration.runtime import IntegrationRuntime
+    from app.services import sync_target_service as service
+    from app.sync.connection import connect_reader
+
+    settings, draft, admin = target_context
+    target = await service.save_target(db, settings, draft, None, admin)
+    target.reader_username = "saiflow_sync_test_reader"
+    with pytest.raises(AppError) as caught:
+        await connect_reader(settings, target, IntegrationRuntime())
+    assert caught.value.status == 503
 
 
 async def test_blank_reader_password_keeps_cipher(db, target_context):

@@ -140,22 +140,33 @@ async def connect_reader(settings: Settings, target: SyncTarget, rt: Integration
     address = await _target_address(settings, target)
     if target.database == settings.db_name:
         raise AppError(422, "sync_business_db_denied", "error.sync_business_db_denied")
-    if not target.reader_username or not target.reader_password_cipher:
-        raise AppError(503, "integration_reader_missing", "error.integration_reader_missing")
-    if target.reader_username == target.username:
-        raise AppError(503, "integration_reader_invalid", "error.integration_reader_invalid")
-    password = decrypt_secret(
-        settings, target.reader_password_cipher, sync_target_reader_context(target.id)
-    )
-    return _reader_options(target, address, password, rt)
+    if _separate_reader(target):
+        if not target.reader_password_cipher:
+            raise AppError(503, "integration_unavailable", "error.integration_unavailable")
+        user = target.reader_username
+        password = decrypt_secret(
+            settings, target.reader_password_cipher, sync_target_reader_context(target.id)
+        )
+    else:
+        user = target.username
+        password = decrypt_secret(settings, target.password_cipher, sync_target_context(target.id))
+    return _reader_options(target, address, user, password, rt)
+
+
+def _separate_reader(target: TargetDraft | SyncTarget) -> bool:
+    return bool(target.reader_username) and target.reader_username != target.username
 
 
 def _reader_options(
-    target: TargetDraft | SyncTarget, address: str, password: str, rt: IntegrationRuntime
+    target: TargetDraft | SyncTarget,
+    address: str,
+    user: str,
+    password: str,
+    rt: IntegrationRuntime,
 ) -> dict:
     return {
         **_options(target, address, password, DEFAULTS),
-        "user": target.reader_username,
+        "user": user,
         "application_name": "saiflow-query",
         "options": (
             f"-c statement_timeout={rt.query_timeout_seconds * 1000} -c lock_timeout=1000 "
@@ -176,7 +187,9 @@ async def _check_reader(
 
     try:
         async with asyncio.timeout(20):
-            options = _reader_options(draft, address, password, IntegrationRuntime())
+            options = _reader_options(
+                draft, address, draft.reader_username, password, IntegrationRuntime()
+            )
             async with await psycopg.AsyncConnection.connect(**options, autocommit=True) as conn:
                 result(7, True, "Reader connected.")
                 stage = 8
@@ -207,8 +220,7 @@ async def _check_reader(
                 ).fetchone()
                 if not result(
                     8,
-                    draft.reader_username != draft.username
-                    and rights is not None
+                    rights is not None
                     and not any(rights)
                     and privileges[0]
                     and not any(privileges[1:])
@@ -274,8 +286,9 @@ async def check_target(
         ],
     )
 
+    separate = _separate_reader(draft)
     report.items.extend(
-        CheckItem(code, not draft.reader_username, "skipped", skipped=not draft.reader_username)
+        CheckItem(code, not separate, "skipped", skipped=not separate)
         for code in ("reader_connect", "reader_read_only", "reader_no_business_access")
     )
 
@@ -398,7 +411,7 @@ async def check_target(
             "Check the account, password, network and required grants.",
         )
         return report
-    if draft.reader_username:
+    if separate:
         await _check_reader(settings, draft, address, reader_password or "", report)
     report.ok = all(item.ok for item in report.items)
     return report

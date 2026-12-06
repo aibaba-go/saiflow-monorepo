@@ -134,17 +134,25 @@ async def test_paused_rule_still_resolves(db, auth_case, status):
     assert rule.status == status
 
 
-@pytest.mark.parametrize(
-    "change", ["status='DISABLED'", "reader_username=NULL", "reader_password_cipher=NULL"]
-)
-async def test_target_unavailable_returns_503(db, auth_case, change):
+async def test_disabled_target_returns_503(db, auth_case):
     from app.integration.auth import resolve_entry
 
-    await db.execute(text("UPDATE sync_targets SET " + change))
+    await db.execute(text("UPDATE sync_targets SET status='DISABLED'"))
     await db.commit()
     with pytest.raises(AppError) as caught:
         await resolve_entry(db, await auth(db, auth_case), auth_case[2])
     assert caught.value.status == 503 and caught.value.code == "integration_unavailable"
+
+
+async def test_target_without_reader_resolves_with_write_account(db, auth_case):
+    from app.integration.auth import resolve_entry
+
+    await db.execute(
+        text("UPDATE sync_targets SET reader_username=NULL, reader_password_cipher=NULL")
+    )
+    await db.commit()
+    _, target, _ = await resolve_entry(db, await auth(db, auth_case), auth_case[2])
+    assert target.reader_username is None
 
 
 async def rotate(client, saved, expires):

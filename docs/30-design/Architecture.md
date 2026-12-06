@@ -3,8 +3,8 @@ doc_id: DES-001
 title: "SaiFlow — 系统架构"
 type: design
 status: active
-version: 3.15.0
-updated: 2026-12-05
+version: 3.16.0
+updated: 2026-12-06
 owner: Product Engineering
 source: "PRD-001 v3.3 §3.1, §3.2, §4, §4.9, §5; ADR-008"
 related: [DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, OCR-Pipeline, API-Spec, NFR-SEC, ADR-006, ADR-008, ADR-012]
@@ -121,7 +121,7 @@ graph TB
 
 按 [ADR-013](adr/ADR-013-integration-query-service.md)，独立查询应用以两个无状态副本运行，经 Caddy 健康路由；下游通过 Header 应用凭据直接 POST 查询已发布规则的当前存量。每次重新检查应用、配对租户授权与发布状态，目标数据仍须验证实际租户归属；共表允许同租户其他规则的行，不放宽租户隔离。
 
-目标查询使用逐同步库配置的专用只读账号、一致只读事务与有界连接池。系统配置读取、配额与心跳使用独立低权限业务库角色；跨副本配额由 PostgreSQL 分钟计数与有期限租约协调。查询失败不影响确认与同步事件登记，也不承担任何同步写入。两个副本不消除 VPS、Caddy 与 PostgreSQL 单点。
+目标查询默认使用同步写入账号的只读会话、一致只读事务与有界连接池；独立只读账号可选，配置后以其数据库权限进一步隔离。查询只生成 SELECT，不能承担写入；复用写入账号时，目标数据只读由会话与事务保证，而非账号本身的权限。系统配置读取、配额与心跳使用独立低权限业务库角色；跨副本配额由 PostgreSQL 分钟计数与有期限租约协调。查询失败不影响确认与同步事件登记，也不承担任何同步写入。两个副本不消除 VPS、Caddy 与 PostgreSQL 单点。
 
 仅平台管理员可持续查看应用密钥，绑定应用身份与版本的 AES-GCM 密文存库，主密钥复用服务端 `DATA_SOURCE_KEY`；响应禁止缓存、查看写审计，不扩展数据库、OCR 或大模型口令回显。查询调用记录只保留白名单元数据，默认 30 天后自动清理；不删除业务数据、同步记录或操作审计。
 
@@ -196,6 +196,7 @@ v2 中列为 proposed 的 ADR-002（可插拔 OCR 引擎）已由 PRD §4.6 的�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 3.16.0 | 2026-12-06 | Product Engineering | ADR-013 §4 修订：同步库查询默认复用写入账号的只读会话，独立只读账号可选 |
 | 3.15.0 | 2026-12-05 | Product Engineering | ADR-013：独立双副本只读查询、配对租户授权、PostgreSQL 配额与应用密钥查看边界 |
 | 3.14.0 | 2026-12-04 | Product Engineering | §镜像与部署：develop 自动部署 test、生产从 release 手动部署（`branch-deploy-flow`） |
 | 3.13.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：数据库只接受本机 Docker 内部网络与本环境专用内网的连接；部署模型的服务器描述改为两个环境（ADR-012） |

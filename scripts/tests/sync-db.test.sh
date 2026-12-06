@@ -11,7 +11,7 @@ has() { grep -qF -- "$1" "$sql"; }
 check "password read from the environment" has '\getenv sync_password SYNC_DB_PASSWORD'
 check "database and role created with \\gexec" has '\gexec'
 check "writer has no administrative privileges" has 'NOSUPERUSER NOCREATEDB NOCREATEROLE'
-check "writer connection limit" has 'CONNECTION LIMIT 5'
+check "writer connection limit covers sync and two query pools" has 'CONNECTION LIMIT 17'
 check "PUBLIC cannot connect to the sync database" \
   has 'REVOKE CONNECT, TEMPORARY ON DATABASE :"sync_db" FROM PUBLIC;'
 check "writer can connect and create temp tables" \

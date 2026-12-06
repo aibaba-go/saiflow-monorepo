@@ -73,12 +73,12 @@ async def test_publish_stores_derived_config(sync_admin, reader_case, db):
     assert cfg["children"][0]["name"] == "lines"
 
 
-async def test_publish_without_reader_returns_422(sync_admin, rule_case, db):
+async def test_publish_without_reader_uses_write_account(sync_admin, rule_case, db):
     saved = await create_rule(sync_admin, *rule_case)
     response = await publish(sync_admin, saved)
-    assert response.status_code == 422
-    assert response.json()["code"] == "integration_reader_missing"
-    assert await db.scalar(text("SELECT count(*) FROM sync_rule_codes")) == 0
+    assert response.status_code == 200, response.text
+    assert response.json()["api_published"] is True and response.json()["rule_code"]
+    assert await db.scalar(text("SELECT count(*) FROM sync_rule_codes")) == 1
 
 
 async def test_stale_revision_publish_returns_409_and_keeps_state(sync_admin, reader_case):

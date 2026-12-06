@@ -1,9 +1,9 @@
 # sync-query-api 验证记录
 
-- 日期：2026-12-05。
+- 日期：2026-12-05；2026-12-06 账号复用修订见 §8。
 - 范围：FR-ENTRY-016–027，42 条 AC；依据 [spec](specs/result-sync/spec.md)、[proposal](proposal.md)、[plan](plan.md)。
 - 执行方式：Native，主会话实现。分支 `develop`，基线 `f6de4dc3277d378bf09fdbdeb95a25bf6c517056`；实现提交 `67e6f44`、`4935065`，TEST 部署提交 `fdda9a0`（见 §7）。
-- 状态：实现及本地自动化验证已完成，已部署 TEST；**TEST 查询服务因服务器缺少查询账号口令尚不可用；独立审查、可见浏览器截图/视觉验收、TEST Caddy 故障切换、用户功能验收仍未完成，不宣称交付验收全部通过。**
+- 状态：原实现已部署 TEST；2026-12-06 账号复用修订的后端全量 2283 项、前端 1211 项通过，新 TEST 发布待完成（§8）。**此前 TEST 查询服务不可用，缺少查询账号口令是尚未直接确认的推断；独立审查、可见浏览器截图/视觉验收、TEST Caddy 故障切换、用户功能验收仍未完成，不宣称交付验收全部通过。**
 - 未执行归档或生产操作；未修改无关产品手册草稿。
 
 ## 1. 环境与实际命令
@@ -79,7 +79,7 @@
 | 024-01 | L `test_rate_is_shared_across_two_replicas`、`test_simultaneous_rate_checks_cannot_exceed_limit`、`test_concurrency_limit_and_release`、`test_other_app_unaffected`；Q 双实例限流 | 通过 |
 | 024-02 | E `test_child_rows_over_limit_returns_413`、`test_response_byte_limit_is_not_silent_truncation`、`test_statement_timeout_returns_504_and_connection_recovers`、`test_pool_exhausted_returns_503` | 通过 |
 | 024-03 | S `test_invalid_save_keeps_values`、`test_save_bumps_revision_and_audits`；L 协调失败测试；E `test_pool_runtime_change_and_cancel_discard_connection`；UI-S 验证/409/独立保存测试 | 通过 |
-| 025-01 | DP `test_sync_reader_has_only_select_on_existing_and_future_tables`；D `test_query_role_cannot_write_business_tables`；[test_sync_db_roles.py](../../../services/api/tests/integration/test_sync_db_roles.py) `test_reader_cannot_write_or_ddl`、`test_reader_cannot_connect_business_db`、`test_reader_cannot_connect_other_sync_db` | 通过 |
+| 025-01 | [test_sync_targets.py](../../../services/api/tests/integration/test_sync_targets.py) `test_without_reader_queries_use_read_only_write_account`、`test_same_reader_reuses_writer_password`、`test_missing_separate_reader_cipher_does_not_use_writer`；Q `test_writer_queries_and_heartbeat_without_separate_reader`；DP `test_sync_reader_has_only_select_on_existing_and_future_tables`；D `test_query_role_cannot_write_business_tables`；[test_sync_db_roles.py](../../../services/api/tests/integration/test_sync_db_roles.py) `test_reader_cannot_write_or_ddl`、`test_reader_cannot_connect_business_db`、`test_reader_cannot_connect_other_sync_db` | 新账号复用定向回归通过（§8）；独立 reader ACL 及业务库角色证据保留 |
 | 025-02 | [test_sync_registration.py](../../../services/api/tests/integration/test_sync_registration.py) `test_confirm_unaffected_when_query_tables_locked`、`test_level2_registers_only_after_final_approval` | 确认故障隔离通过；最终复核登记常规回归通过，未单独对最终复核故障注入 |
 | 025-03 | DP 编译路由/健康配置；Q `test_healthz_reports_db_down`；本地实际停止 query-1，query-2 继续 200，监控标记 query-1 不存活 | **部分通过；TEST 已部署但查询副本均不健康（§7），Caddy 健康剔除、全失效与滚动更新待配置口令后验证** |
 | 026-01 | Q `test_every_outcome_logged_safely`；M `test_find_by_request_id_and_outcome`、`test_auth_log_has_no_app_name`；实际 requestId 检索 | 通过 |
@@ -161,7 +161,7 @@
 1. **独立全量代码审查未执行。** 按 Native 约定调用一次 general-purpose reviewer 时，工具返回 `Agent type 'general-purpose' is disabled via disallowedTools configuration`。没有换入口、身份或协作通道绕过，没有把作者检查标作独立审查。需允许该审查工具或安排人工独立审查后才能关门。
 2. **可见浏览器截图与视觉验收未执行。** 当前 browser-use 的可见 surface 不可用，见 §3；需在可见浏览器中确认布局、指针交互与复制。
 3. **AC-FR-ENTRY-025-03 的 TEST Caddy 健康剔除未执行。** 本地仅证明双实例真实 HTTP 与停止一个实例后的另一个可用。TEST 已部署，但两个副本均不健康（§7），须先在 TEST 配置 `QUERY_DB_PASSWORD` 再验证单副本剔除、全失效与滚动更新。
-4. **TEST 查询服务不可用。** 环境维护者须在 TEST `/opt/saiflow/.env` 配置 `QUERY_DB_PASSWORD`、`SYNC_READER_PASSWORD` 并重新部署，再按[部署说明 §3.3](../../../docs/deployment/README.md) 在界面配置同步库只读账号。
+4. **TEST 查询服务不可用。** 环境维护者须在 TEST `/opt/saiflow/.env` 配置 `QUERY_DB_PASSWORD` 并重新部署；2026-12-06 负责人修订后，`SYNC_READER_PASSWORD` 与界面独立只读账号不再是查询或发布的前置条件，见[部署说明 §3.3](../../../docs/deployment/README.md)。
 5. 用户功能验收未完成；未授权归档与生产。若未来归档，顺序保持 `result-sync-db` → `sync-rule-delete-tenant-select` → `sync-query-api`。
 
 因此此记录不是“可直接发布/合并”的批准，也不是全部验收完成声明。
@@ -176,3 +176,50 @@
 | 站点健康 | `dev-saiflow-app`、`dev-saiflow-admin`、`dev-saiflow-line` 的 `/api/v1/health` 均为 `status=ok`、`database=ok`、`version=fdda9a02850737b3221aafeff6e8c54aa13b7e9a` |
 | 查询服务 | `https://dev-saiflow-app.aibaba.asia/api/integration/healthz` 连续 4 次 503 且无响应体；未认证 `POST /api/integration/v1/query` 也是 503，即 Caddy 无健康上游。推断为 TEST `.env` 未配置 `QUERY_DB_PASSWORD`，`saiflow_v3_query` 仍为 NOLOGIN；无服务器登录权限，未直接确认 |
 | 未执行 | 单副本剔除、全失效、滚动更新（AC-025-03）；TEST 登录后功能验收；生产部署 |
+
+## 8. 默认复用同步写入账号（2026-12-06）
+
+负责人要求：“同步库的只读账号与同步写入账号相同即可，无需再配置独立的只读账号”。对应 FR-ENTRY-016、025、027；delta spec、plan、ADR-013、架构与部署说明已同步修订。此前 §1–7 保留为原实现的历史证据，不代表本次全量回归结果。
+
+### 8.1 行为与安全边界
+
+- reader 未填或用户名等于 writer 时，直接使用 writer 的用户名及已有加密口令，无需第二套口令；同用户名保存时清除独立 reader 密文，独立 reader 检查明确标为 skipped。
+- 发布、请求解析后的目标加载及心跳不再把 reader 配置当作前置条件。
+- 独立 reader 仍可选；配置后使用其凭据，密文缺失或无法解密必须拒绝，不能静默回退到权限更大的 writer。
+- 查询连接保持 `default_transaction_read_only=on`，执行器保持 `REPEATABLE READ, READ ONLY`，SQL 仍只由验证过的配置生成 SELECT；原有租户边界、写入账号最低权限、业务库不可连接检查保持不变。
+- writer 自身仍有 DML 权限，其他非只读会话可写；这不等于账号权限级只读。可选独立 reader 才提供数据库 ACL 隔离。部署 writer 连接上限从 5 调整为 17，保留同步预算并容纳两个查询副本。
+- 业务配置/鉴权/日志使用的 `saiflow_v3_query` 仍独立，`QUERY_DB_PASSWORD` 仍是 TEST 查询服务的必要配置，不因复用目标 writer 而免除。
+
+### 8.2 TDD 与自动化结果
+
+| 验证 | 实际结果 | 证据 |
+|---|---|---|
+| 初始需求 RED | 无 reader 的发布/鉴权、同账号检查及查询连接共 4 failed、38 passed，失败符合旧策略 | [reader-red.log](../../../temp/sync-query-api/reader-red.log) |
+| 两个凭据边界 RED | 同用户名仍索要第二套口令；独立用户名缺密文未拒绝；2 failed，随后针对性修正 | [reader-boundary-red.log](../../../temp/sync-query-api/reader-boundary-red.log) |
+| 串行定向回归 | targets、auth、publish、query_api 共 **58 passed in 64.45s**；包含两副本查询/心跳及 UPDATE、DELETE、DDL 被只读会话拒绝 | [reader-final-targeted.log](../../../temp/sync-query-api/reader-final-targeted.log) |
+| 后端规范 | `ruff check .` 通过；`ruff format --check .`：448 files already formatted | 会话命令结果 |
+| 后端全量 | 单独执行 `bash ../../temp/sync-query-api/pytest.sh -q`，**2283 passed in 1057.33s**，退出码 0，无失败/跳过 | [reader-suite-final.log](../../../temp/sync-query-api/reader-suite-final.log) |
+| 全前端仓库 | `pnpm -r lint && pnpm -r test && pnpm -r build` 退出码 0；**1211 测试通过**：api-client 5、ui 210、line-mini 447、web-admin 203、web-pc 346 | [reader-workspace-final.log](../../../temp/sync-query-api/reader-workspace-final.log) |
+| 部署脚本全套 | 所有 `scripts/tests/*.test.sh` 退出码 0；17 组、437 断言通过；sync-db 单组 18 passed、0 failed | 会话任务 b7umqkmdk 输出 |
+| 实际部署权限与路由 | 本地实际 psql 角色/权限、Compose 与 Caddy adapt；`query-deploy.test.py` **4 tests，OK**，退出码 0 | [reader-deploy-final.log](../../../temp/sync-query-api/reader-deploy-final.log) |
+| 规格与空白 | `openspec validate sync-query-api --strict` 有效；`git diff --check` 通过 | 会话命令结果 |
+
+前端保留 §1 所述既有警告。曾将两个 pytest 运行并发指向同一可丢弃测试库，产生 fixture 主键冲突；该污染运行已停止并排除，只采用重新串行执行的结果。未修改真实用户记录。
+
+### 8.3 实际页面与 HTTP 复验
+
+重新启动 §3 的本地实际业务 API、web-admin 与两个查询副本，使用独立浏览器沙箱，不与 pytest 共享业务表。
+
+1. 目标编辑页面实际展示“reader 可选、留空使用 writer 的只读会话”帮助；口令不回显。清空 reader 后检查成功、reader 检查为 Skipped，保存成功。
+2. 沙箱原先缺 writer 的 TEMP 权限且业务库 PUBLIC 可连接，检查如实失败且 Save 禁用；只修正本次可丢弃沙箱的授权后再测成功，未放宽业务库隔离检查。
+3. UI 对 Browser PO 执行取消发布，再通过真实发布对话框重新发布；目标无独立 reader，状态回到 Published，编号保持 `R_R55ZGF2X`。证据：[重新发布 DOM](../../../temp/sync-query-api/reader-browser-republished.txt)。
+4. 两查询副本分别执行存量、from、timestemp，6 次均 200；PO-1024、一份表头、两行明细、金额字符串 `1234.50`；bool timestemp 返回 400，未授权租户返回 403。证据：[reader-browser-http.log](../../../temp/sync-query-api/reader-browser-http.log)。
+5. 再将 reader 用户名填写为 writer，两个口令输入均留空，检查通过且 reader 检查为 Skipped；实际保存成功，两副本再执行 6 次合法查询均 200，400/403 边界保持。证据：[同账号保存 DOM](../../../temp/sync-query-api/reader-browser-same-account-saved.txt)、[同账号 HTTP](../../../temp/sync-query-api/reader-browser-same-account-http.log)。
+6. 当前页面控制台 error/warn 列表为空。浏览器仍仅完成 DOM 与实际请求验证，§3 的可见截图/视觉验收限制未关闭。
+7. 复验后通过 UI 退出管理员，停止本次启动的业务 API、两个查询副本和绑定 127.0.0.1 的 Vite；保留原有 Vite 与本地 PostgreSQL，不停止其他用户进程。
+
+### 8.4 TEST 状态
+
+- 前次错误提示修订提交 `3a331a9499d8ccab759e3333ca67f6dae97ec370` 的 CI 47602833698 全部成功，`deploy-test / deploy` 于 2026-12-06T03:38:05Z 成功；该提交不含本节账号复用代码。实际复查 TEST app `/api/v1/health` 返回 200，版本为该完整 SHA；`/api/integration/healthz` 仍返回空体 503。
+- 本次账号复用代码全量验证通过，按既有授权选择性提交到 develop，并走 Actions TEST 门禁；本记录提交时新 TEST 发布仍待执行/确认。无关产品手册及 temp 凭据不纳入提交。
+- 独立审查、可见视觉验收、TEST 故障切换和负责人功能验收继续开放；不归档、不部署生产。

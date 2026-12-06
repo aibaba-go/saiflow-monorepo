@@ -13,10 +13,11 @@ SELECT coalesce(:'sync_password', '') = '' AS missing_sync_password \gset
   SELECT 1 / 0;
 \endif
 
+-- Connection budget: synchronization 5 + two query replicas 12 (ADR-013 §4).
 SELECT format('CREATE ROLE %I LOGIN', :'sync_user')
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'sync_user') \gexec
 ALTER ROLE :"sync_user" LOGIN PASSWORD :'sync_password'
-  NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 5;
+  NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 17;
 
 SELECT format('CREATE DATABASE %I', :'sync_db')
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'sync_db') \gexec

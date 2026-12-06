@@ -221,9 +221,8 @@ it("refreshes stale rules on publication conflict without silently retrying", as
 });
 
 it.each([
-  ["integration_reader_missing", 422, /read-only account.*sync target/i],
-  ["integration_reader_invalid", 503, /read-only account.*sync write account/i],
   ["sync_target_unavailable", 422, /cannot connect to the sync target/i],
+  ["integration_unavailable", 503, /sync target connection is temporarily unavailable/i],
 ])("explains a %s publication failure instead of a generic error", async (code, status, message) => {
   setup({
     [`GET ${prefix}/rules`]: () => json(200, { items: [rule] }),

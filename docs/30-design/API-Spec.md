@@ -3,8 +3,8 @@ doc_id: DES-003
 title: "SaiFlow — API 规范"
 type: api
 status: active
-version: 2.7.0
-updated: 2026-12-05
+version: 2.8.0
+updated: 2026-12-06
 owner: Product Engineering
 source: "services/api（FastAPI 导出的 OpenAPI）"
 related: [STD-004, FR-PLAT-004]
@@ -58,12 +58,13 @@ doc_source: generated
 - 规则发布与配置：`POST /api/v1/admin/sync/rules/{id}/publish`、`GET/PUT /api/v1/admin/sync/rules/{id}/query-config`；规则列表支持 `api_published` 筛选，返回稳定 `rule_code`。
 - 接入应用：`GET/POST /api/v1/admin/integration/apps`、`GET/PUT /apps/{id}`、`POST /apps/{id}/status`、`POST /apps/{id}/rotate`（后三者同样以前述 integration 为前缀）。管理员响应包含完整密钥并禁止缓存，普通客户会话不获授权。
 - 监控与设置：`GET /api/v1/admin/integration/logs`、`GET /api/v1/admin/integration/monitor`、`GET/PUT /api/v1/admin/integration/settings/runtime`。
-- 同步库输入支持独立 `reader_username`/`reader_password`，输出只报告只读账号与配置状态，不返回数据库口令。完整管理 DTO、错误和修订字段见 `openapi.json`。
+- 同步库输入支持可选的独立 `reader_username`/`reader_password`；未配置或用户名与写入账号相同时，查询复用写入凭据的只读会话，发布不要求第二套账号。输出只报告只读账号与配置状态，不返回数据库口令。完整管理 DTO、错误和修订字段见 `openapi.json`。
 
 ## 版本历史
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.8.0 | 2026-12-06 | Product Engineering | 同步库只读账号为可选，未另配时复用写入账号的只读会话 |
 | 2.7.0 | 2026-12-05 | Product Engineering | `sync-query-api`：新增独立查询契约与发布、查询配置、接入应用、监控、运行设置导航 |
 | 2.6.0 | 2026-12-04 | Product Engineering | `sync-rule-delete-tenant-select`：新增删除规则与 `DELETING` 状态、`sync_rule_deleting`；规则返回租户信息，复制可改租户 |
 | 2.5.0 | 2026-12-03 | Product Engineering | `result-sync-db`：新增平台管理员同步库、运行设置、规则、样例、回滚试运行、记录删除/重试、补数与概览契约；本页仅提供接口导航 |

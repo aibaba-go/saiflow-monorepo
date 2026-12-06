@@ -81,12 +81,7 @@ async def resolve_entry(
         .where(SyncTarget.id == rule.target_id)
         .execution_options(populate_existing=True)
     )
-    if (
-        target is None
-        or target.status != "ENABLED"
-        or not target.reader_username
-        or not target.reader_password_cipher
-    ):
+    if target is None or target.status != "ENABLED":
         raise _unavailable()
     try:
         cfg = QueryConfig.model_validate(rule.query_config)

@@ -61,7 +61,7 @@ async def ensure_sync_db(settings, db: str, user: str, password: str) -> None:
         await conn.execute(
             sql.SQL(
                 "ALTER ROLE {} LOGIN PASSWORD {} NOSUPERUSER NOCREATEDB NOCREATEROLE "
-                "NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 5"
+                "NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 17"
             ).format(role, sql.Literal(password))
         )
         if not await (

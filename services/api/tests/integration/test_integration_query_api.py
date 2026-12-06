@@ -279,6 +279,33 @@ async def test_healthz_reports_db_down(query_api_case):
         app.state.engine = engine
 
 
+@pytest.mark.parametrize("reader", [None, "saiflow_sync_test_writer"])
+async def test_writer_queries_and_heartbeat_without_separate_reader(query_api_case, db, reader):
+    from app.integration.heartbeat import heartbeat_once
+
+    await db.execute(
+        text(
+            "UPDATE sync_targets SET reader_username=:reader, reader_password_cipher=NULL, "
+            "revision=revision+1"
+        ),
+        {"reader": reader},
+    )
+    await db.commit()
+    for index in (0, 1):
+        response = await call(query_api_case, index)
+        assert response.status_code == 200, response.text
+        assert response.json()["items"]
+        app = query_api_case["apps"][index]
+        await heartbeat_once(
+            app.state.settings, app.state.sessionmaker, app.state.pools, datetime.now(UTC)
+        )
+        targets = await db.scalar(
+            text("SELECT targets FROM integration_nodes WHERE replica=:replica"),
+            {"replica": f"query-{index + 1}"},
+        )
+        assert targets[str(query_api_case["rule"]["target_id"])]["reachable"]
+
+
 async def test_heartbeat_upserts_node_and_purges_old_logs(query_api_case, db):
     from app.integration.heartbeat import heartbeat_once
 

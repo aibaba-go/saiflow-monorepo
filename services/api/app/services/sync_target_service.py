@@ -86,7 +86,7 @@ async def _password(db: AsyncSession, settings: Settings, draft: TargetDraft) ->
 
 
 async def _reader_password(db: AsyncSession, settings: Settings, draft: TargetDraft) -> str | None:
-    if not draft.reader_username:
+    if not draft.reader_username or draft.reader_username == draft.username:
         return None
     if draft.reader_password:
         return draft.reader_password
@@ -196,7 +196,7 @@ async def save_target(
             target.password_cipher = encrypt_secret(
                 settings, password, sync_target_context(target.id)
             )
-        if not draft.reader_username:
+        if not draft.reader_username or draft.reader_username == draft.username:
             target.reader_password_cipher = None
         elif draft.reader_password or not target.reader_password_cipher:
             target.reader_password_cipher = encrypt_secret(

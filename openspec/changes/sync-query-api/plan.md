@@ -4,7 +4,7 @@
 
 **Goal:** 让平台管理员在同步规则上发布只读查询入口（`ruleCode`），下游应用以 Header 中的 `appid`/`appSecret` 直接 POST 查询同步库当前存量，按单据分页返回表头 + 明细的嵌套 JSON；配套接入应用、密钥常显、跨副本限流、双副本部署与查询监控。
 
-**Architecture:** 同一镜像新增独立 FastAPI 应用 `app.query_main:app`（只含 `POST /api/integration/v1/query` 与 `GET /api/integration/healthz`），以 `saiflow-be-query-1/-2` 两个无状态副本运行，Caddy 按健康检查轮询转发。每个请求都从业务库实时读取应用、授权、发布状态与运行设置（不缓存，权限变更对两副本即时生效）；配额与并发占用用业务库中的计数表 / 租约表跨副本协调（不引入 Redis），协调失败即 503。目标数据经每个同步库单独配置的只读账号、有界连接池、`REPEATABLE READ READ ONLY` 单事务读取，SQL 全部由已校验的 `query_config` 以 `psycopg.sql.Identifier` 生成。管理端接口仍在业务 API（`/api/v1/admin/...`），查询服务不承担任何同步写入。
+**Architecture:** 同一镜像新增独立 FastAPI 应用 `app.query_main:app`（只含 `POST /api/integration/v1/query` 与 `GET /api/integration/healthz`），以 `saiflow-be-query-1/-2` 两个无状态副本运行，Caddy 按健康检查轮询转发。每个请求都从业务库实时读取应用、授权、发布状态与运行设置（不缓存，权限变更对两副本即时生效）；配额与并发占用用业务库中的计数表 / 租约表跨副本协调（不引入 Redis），协调失败即 503。目标数据默认经同步写入账号的只读会话（独立只读账号可选）、有界连接池、`REPEATABLE READ READ ONLY` 单事务读取，SQL 全部由已校验的 `query_config` 以 `psycopg.sql.Identifier` 生成。管理端接口仍在业务 API（`/api/v1/admin/...`），查询服务不承担任何同步写入。
 
 **Tech Stack:** FastAPI、SQLAlchemy 2 async + asyncpg（业务库）、psycopg 3 async + `psycopg-pool`（同步库只读）、cryptography AESGCM、Alembic、pytest；React 18 + Ant Design 5 + TanStack Query + vitest（web-admin）；Caddy 2、Docker Compose、bash。
 
@@ -14,6 +14,7 @@
 
 - 2026-12-05：负责人选择 **Native**，由主会话逐项实现，最后执行一次独立全量审查；未授权提交、推送、部署或数据删除策略。
 - 2026-12-05：负责人明确批准 C1/C2/C5/C6 推荐安全方案，[ADR-013](../../../docs/30-design/adr/ADR-013-integration-query-service.md) 状态 `accepted`；C9 改为查询调用记录默认 **30 天**后自动清理，可配置，不涉及业务数据、同步记录与操作审计。
+- 2026-12-06：负责人要求同步库查询复用同步写入账号，无需另配独立只读账号；C5 与 Task 3/5/11/15 按此修订。新增回归覆盖无 reader 发布/查询、同账号免第二套口令、只读事务拒写、独立 reader 密文缺失拒绝及心跳探测；写入连接上限 17（原同步 5 + 两查询副本预算 12）。完整验证及 TEST 记录仍写 `verification.md`。
 - 原生执行临时账本、测试日志和任务摘录统一置于 `temp/sync-query-api/`，不使用 skill 默认的 `.superpowers/sdd/`；完整结果写入本 change 的 `verification.md`。
 - 依赖预检：Task 3 消费 Task 4 的 `IntegrationRuntime`，Task 5 消费 Task 6 的有效查询配置；实际顺序为 **1 → 2 → 4 → 3 → 6 → 5 → 7–19**，保留任务编号用于 AC 追溯。
 
@@ -25,7 +26,7 @@
 | C2 | 加密主密钥 | 复用 `DATA_SOURCE_KEY`，附加数据 `integration:app:{appid}:secret:{version}` 做域隔离 | 备选：新增 `INTEGRATION_SECRET_KEY`，多一个需要轮换和备份的密钥 |
 | C3 | 数据模型 | 迁移 `0029_sync_query_api`：`sync_rules` 加 3 列、`sync_targets` 加 2 列，新增 7 张表（见 Task 2） | 编号登记表单独存在，保证删除规则后编号不复用 |
 | C4 | 跨副本限流 | PostgreSQL 计数表（自然分钟固定窗口）+ 并发租约表；协调失败返回 503 | 固定窗口在分钟边界最多允许 2 倍突发；Redis 需新增基础设施和运维 |
-| C5 | 同步库只读账号 | 每个同步库在同步库配置页另填一组**只读账号**（用户名 + 口令，AES-GCM 加密，同 ADR-011）；连接检查增加只读校验；未配置则该库上的规则不能发布（422） | 备选：部署级统一只读账号放在环境变量中，但这不适用于界面配置的外部同步库 |
+| C5 | 同步库查询账号 | 负责人 2026-12-06 修订：默认复用写入凭据，查询会话与事务只读；独立只读账号可选，与写入用户名相同时无需第二套口令，独立账号检查跳过；发布不要求 reader | 复用时失去账号权限级只读隔离；查询只生成 SELECT，连接与事务保持只读 |
 | C6 | 业务库查询角色 | 新角色 `saiflow_v3_query`（环境变量 `QUERY_DB_PASSWORD`）：可读配置相关表，可写查询记录、配额和心跳表，不能写其他业务表 | 不复用 `saiflow_v3_app`，满足 FR-ENTRY-025 的最小权限 |
 | C7 | 路由与副本 | Caddy 只在 `APP_HOST` 上加 `handle /api/integration/*`（放在 `/api/*` 之前）：`lb_policy round_robin`、`health_uri /api/integration/healthz`、`health_interval 5s`、`fail_duration 30s`、`lb_try_duration 3s`；访问日志删除 `Appid`/`Appsecret` 请求头 | 若也要开放给 ADMIN/LINE 域名，需另行确认 |
 | C8 | 运行设置默认值 | 查询超时 10s（1–60）；默认页大小 100；最大页大小 500（≤500）；每单明细上限 1000 行（1–10000）；响应上限 5,000,000 字节（100,000–20,000,000）；每个同步库连接池每副本 5（1–20）；等待连接 2s（1–10） | spec 只固定了 100/500；其余为初值，未承诺吞吐量 |
@@ -54,7 +55,7 @@
   - 429 `integration_rate_limited`、`integration_concurrency_limited`（带 `Retry-After` 秒数，≥1）
   - 503 `integration_unavailable`、`integration_quota_unavailable`、`integration_config_stale`、`integration_ambiguous_child`
   - 504 `integration_timeout`
-  - 管理端：422 `integration_config_invalid`、`integration_app_invalid`、`integration_runtime_invalid`、`integration_reader_missing`；409 `sync_revision_conflict`、`sync_rule_deleting`
+  - 管理端：422 `integration_config_invalid`、`integration_app_invalid`、`integration_runtime_invalid`；409 `sync_revision_conflict`、`sync_rule_deleting`
 - 编号与凭据：
   - `ruleCode` = `R_` + 8 位 Crockford base32（`0123456789ABCDEFGHJKMNPQRSTVWXYZ`，`secrets.choice`），与登记表主键冲突时重试，最多 5 次。
   - `appid` = `app_` + `secrets.token_hex(8)`。
@@ -147,7 +148,7 @@
   - (a) 应用密钥常显例外：仅平台管理员可见，AES-GCM 密文存库，主密钥按 C2，no-store，查看留痕；明确不扩展到 OCR、大模型、数据库口令；记录共享屏幕和截图风险。
   - (b) 独立查询服务两副本及其不覆盖的单点（VPS、Caddy、PostgreSQL）。
   - (c) PostgreSQL 配额协调优于 Redis 的理由。
-  - (d) 每个同步库配置只读账号（C5）。
+  - (d) 同步库查询默认复用写入账号的只读会话，独立只读账号可选（C5，2026-12-06 修订）。
   - (e) `saiflow_v3_query` 角色（C6）。
 - [x] **Step 2:** 负责人 2026-12-05 批准推荐安全方案，ADR 已设为 `accepted`。
 - [x] **Step 3:** AGENTS.md 规则 7、Architecture、Data-Model 与 ADR-011 已同步接受的 ADR-013。API-Spec 导航待 Task 13 实际导出 OpenAPI 后更新，不链接尚不存在的生成物。
@@ -215,17 +216,17 @@
 **Interfaces — Produces：**
 
 - `SyncTargetIn` 增加 `reader_username: str | None`（≤63）、`reader_password: str | None`。
-  - 留空表示保留原口令；`reader_username` 为空时同时清除口令。
+  - 独立 reader 口令留空表示保留原口令；`reader_username` 为空或等于写入用户名时清除独立 reader 密文，不要求第二套口令。
 - `SyncTargetOut` 增加 `reader_username: str | None`、`reader_configured: bool`。
 - `sync_target_reader_context(target_id: int) -> bytes` 返回 `b"sync:target:{id}:reader"`。
-- `check_target` 增加检查项 `reader_connect`、`reader_read_only`、`reader_no_business_access`，不填只读账号时为 `skipped` 且不影响 `ok`。
+- `check_target` 增加检查项 `reader_connect`、`reader_read_only`、`reader_no_business_access`，不填只读账号或与写入用户名相同时为 `skipped` 且不影响 `ok`。
   - `reader_read_only` 的通过条件（全部满足）：
     - 不是超级用户，也没有 `CREATEROLE`、`CREATEDB`；
     - schema 有 `USAGE`，没有 `CREATE`；
     - 数据库没有 `CREATE`；
     - schema 内所有表上 `has_table_privilege` 的 `INSERT/UPDATE/DELETE/TRUNCATE` 全为假；
     - 账号不是写入账号本身。
-- `async def connect_reader(settings, target, rt: IntegrationRuntime) -> dict`：返回 psycopg 连接参数。
+- `async def connect_reader(settings, target, rt: IntegrationRuntime) -> dict`：返回 psycopg 连接参数。无独立 reader 时解密写入口令并使用 writer；独立 reader 密文缺失或损坏时安全拒绝，不回退 writer。
   - 地址规则复用 `_target_address`。
   - 会话参数 `options` 为 `-c statement_timeout={query_timeout_ms} -c lock_timeout=1000 -c search_path={schema} -c default_transaction_read_only=on -c idle_in_transaction_session_timeout={(query_timeout+5)*1000}`。
   - `application_name = "saiflow-query"`。
@@ -237,7 +238,8 @@
 - [ ] **Step 1:** 写测试：
   - `test_reader_cannot_write_or_ddl`：只读账号 `INSERT/DELETE` 目标行与 `CREATE TABLE` 都抛 `InsufficientPrivilege`，`SELECT` 成功（AC-FR-ENTRY-025-01）。
   - `test_reader_cannot_connect_business_db`。
-  - `test_check_rejects_writer_as_reader`：用写入账号填只读账号时，`reader_read_only.ok is False`。
+  - `test_check_accepts_writer_as_reader`：写入用户名填入 reader 时，独立 reader 检查 `ok=true, skipped=true`。
+  - `test_same_reader_reuses_writer_password`：同账号无需第二套口令；`test_missing_separate_reader_cipher_does_not_use_writer`：独立 reader 密文缺失拒绝，不回退。
   - `test_reader_password_never_returned`：响应、`last_check`、日志中都不出现口令。
   - `test_blank_reader_password_keeps_cipher`。
 - [ ] **Step 2:** 运行测试，预期失败。实现。再运行 `uv run pytest tests/integration/test_sync_targets.py tests/integration/test_sync_db_roles.py -v`，预期通过。
@@ -288,7 +290,7 @@
 
 - `async def set_publish(db, settings, rule_id: int, published: bool, revision: int, admin_id: int) -> SyncRule`：
   - 锁规则；状态为 `DELETING` 时返回 409 `sync_rule_deleting`；版本不符返回 409 `sync_revision_conflict`。
-  - 发布前要求所属同步库已配置只读账号，否则返回 422 `integration_reader_missing`。
+  - 发布只要求有效查询配置，不要求同步库另配 reader。
   - `query_config` 为空时按 Task 6 推导并保存；校验不过返回 422 `integration_config_invalid`。
   - 首次发布生成编号，插入 `sync_rule_codes` 并写入 `rule.rule_code`；之后的发布 / 取消发布不改编号。
   - `revision += 1`，写操作日志 `sync.rule.publish|unpublish`。
@@ -306,7 +308,7 @@
   - `test_deleting_rule_publish_returns_409`（AC-016-05）。
   - `test_pause_or_disable_keeps_published`（AC-016-04 的管理端部分）。
   - `test_filter_by_api_status`。
-  - `test_publish_stores_derived_config`、`test_publish_without_reader_returns_422`。
+  - `test_publish_stores_derived_config`、`test_publish_without_reader_uses_write_account`。
   - 单元测试 `test_rule_code_format`：匹配 `^R_[0-9A-HJKMNP-TV-Z]{8}$`。
 - [ ] **Step 2:** 运行测试，预期失败。实现。再运行 `uv run pytest tests/integration/test_integration_publish.py tests/integration/test_sync_api_rules.py tests/integration/test_sync_api_rule_delete.py -v`，预期通过。提交（需授权）。
 
@@ -516,7 +518,7 @@ class QueryConfig(_Strict):
 - `async def resolve_entry(db, app, q: ParsedQuery) -> tuple[SyncRule, SyncTarget, QueryConfig]`：
   - `rule_code` 不存在、未发布、规则状态 `DELETING`、规则已删除 → 404。
   - `(app, tenant_id, rule_id)` 授权对不存在 → 403 `integration_forbidden`。
-  - 同步库已停用或未配置只读账号 → 503 `integration_unavailable`。
+  - 同步库已停用 → 503 `integration_unavailable`；未配 reader 时解析正常，查询复用 writer。
   - 规则 `PAUSED`/`DISABLED` 照常返回。
 
 - [ ] **Step 1:** 写测试：
@@ -627,7 +629,7 @@ class QueryConfig(_Strict):
   - db-roles：创建 `saiflow_v3_query`（`QUERY_DB_PASSWORD` 为空时设为 NOLOGIN），带 `CONNECTION LIMIT 20`、`statement_timeout '15s'`，`GRANT CONNECT`。
   - sync-db：创建只读角色 `${sync_db}_reader`（`SYNC_READER_PASSWORD`），带 `CONNECTION LIMIT 12`、仅 SELECT 和默认权限，且 `sync_fixtures` 中的语句与之一致。
 - [ ] **Step 2:** 运行 `bash scripts/tests/compose-config.test.sh && bash scripts/tests/db-roles.test.sh && bash scripts/tests/sync-db.test.sh`，预期失败。实现。再运行，预期通过。
-- [ ] **Step 3:** 部署 README 补充：新增环境变量、在同步库页填写只读账号的步骤、副本故障时的表现（单副本失效时由另一副本承接；不是主机级高可用）。提交（需授权）。
+- [ ] **Step 3:** 部署 README 补充：必需 `QUERY_DB_PASSWORD`、可选独立 reader 的配置步骤、副本故障时的表现（单副本失效时由另一副本承接；不是主机级高可用）。提交（需授权）。
 
 ### Task 16: 前端——服务层、同步规则页发布与接口详情（FR-ENTRY-016、017、027）
 

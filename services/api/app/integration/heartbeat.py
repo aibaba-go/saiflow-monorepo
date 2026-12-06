@@ -31,7 +31,7 @@ async def heartbeat_once(settings, session_factory, pools, started_at: datetime)
     results = {}
     for target in targets:
         reachable = False
-        if target.status == "ENABLED" and target.reader_username and target.reader_password_cipher:
+        if target.status == "ENABLED":
             try:
                 async with asyncio.timeout(3):
                     async with pools.connection(settings, target, rt) as conn:

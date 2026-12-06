@@ -595,9 +595,6 @@ async def set_publish(
     if rule.revision != revision:
         raise AppError(409, "sync_revision_conflict", "error.sync_revision_conflict")
     if published:
-        target = await sync_target_service.get_target(db, rule.target_id)
-        if not target.reader_username or not target.reader_password_cipher:
-            raise AppError(422, "integration_reader_missing", "error.integration_reader_missing")
         cfg, issues, derived = await effective_config(db, settings, rule)
         if cfg is None or any(i.severity == "error" for i in issues):
             raise query_config_error(issues)
