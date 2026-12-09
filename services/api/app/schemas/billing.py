@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, field_validator
 
 from app.schemas.loose import LooseRequest
+from app.schemas.payment import PaymentOption
 
 PlanCode = Literal["kinder", "starter", "intermediate", "advance"]
 Period = Literal["month", "year"]
@@ -20,6 +21,7 @@ class PlanOut(BaseModel):
     tenant_kind: Literal["personal", "organization"]
     monthly_price: str | None  # THB as a decimal string ("599.00"); None = contact sales
     yearly_price: str | None
+    payments: list[PaymentOption] = []
 
     @field_validator("monthly_price", "yearly_price", mode="before")
     @classmethod
@@ -40,7 +42,7 @@ class SubscriptionOut(BaseModel):
     period: Period
     starts_at: datetime
     ends_at: datetime
-    source: Literal["auto", "admin", "application"]
+    source: Literal["auto", "admin", "application", "online_payment"]
     application_id: int | None
 
 
@@ -76,6 +78,7 @@ class UsageOut(BaseModel):
     active: bool
     month: UsageMonth
     free: UsageFree
+    payments: list[PaymentOption] = []
 
 
 class ReservationOut(BaseModel):

@@ -23,6 +23,7 @@ import { OcrSettingsPage } from "./pages/OcrSettingsPage";
 import { OrganizationDetailPage } from "./pages/OrganizationDetailPage";
 import { OrganizationsPage } from "./pages/OrganizationsPage";
 import { PlansPage } from "./pages/PlansPage";
+import { PaymentOrdersPage } from "./pages/PaymentOrdersPage";
 import { ReportDesignPage } from "./pages/ReportDesignPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -84,6 +85,7 @@ export function AppRoutes() {
             <Route path="/plan-applications" element={<PlanApplicationsPage />} />
             <Route path="/tenants/:id/billing" element={<TenantBillingPage />} />
             <Route path="/plans" element={<PlansPage />} />
+            <Route path="/payment-orders" element={<PaymentOrdersPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/users" element={<UsersPage />} />
             <Route path="/audit-log" element={<AuditLogPage />} />

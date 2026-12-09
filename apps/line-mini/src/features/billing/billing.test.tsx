@@ -18,13 +18,14 @@ const userEvent = userEventLib.setup({ pointerEventsCheck: 0 });
 const t = (k: Parameters<typeof translate>[1]) => translate("en", k);
 
 const CATALOG: CatalogPlan[] = [
-  { code: "kinder", monthly_quota: 1000, member_limit: 1, tenant_kind: "personal", monthly_price: null, yearly_price: "888.00" },
-  { code: "starter", monthly_quota: 5000, member_limit: 2, tenant_kind: "organization", monthly_price: "599.00", yearly_price: "5990.00" },
-  { code: "intermediate", monthly_quota: 10000, member_limit: 5, tenant_kind: "organization", monthly_price: null, yearly_price: null },
-  { code: "advance", monthly_quota: 100000, member_limit: null, tenant_kind: "organization", monthly_price: null, yearly_price: null },
+  { code: "kinder", monthly_quota: 1000, member_limit: 1, tenant_kind: "personal", monthly_price: null, yearly_price: "888.00", payments: [] },
+  { code: "starter", monthly_quota: 5000, member_limit: 2, tenant_kind: "organization", monthly_price: "599.00", yearly_price: "5990.00", payments: [] },
+  { code: "intermediate", monthly_quota: 10000, member_limit: 5, tenant_kind: "organization", monthly_price: null, yearly_price: null, payments: [] },
+  { code: "advance", monthly_quota: 100000, member_limit: null, tenant_kind: "organization", monthly_price: null, yearly_price: null, payments: [] },
 ];
 const usage = (code: string | null, active: boolean): Usage => ({
   active,
+  payments: [],
   plan: code ? { code: code as NonNullable<Usage["plan"]>["code"], period: "month", starts_at: "2026-11-01T00:00:00Z", ends_at: "2026-12-01T00:00:00Z" } : null,
   month: { month: "2026-11-01", quota: 5000, used: 0, remaining: 5000 },
   free: { remaining: 0, expires_at: null, paused: false },

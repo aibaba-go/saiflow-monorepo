@@ -22,6 +22,7 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.1.6",
     "sqlglot>=28,<30",
     "uvicorn[standard]>=0.54.0",
+    "stripe>=13,<16",
 ]
 
 [tool.uv]

@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Form, Input, Modal, Space, Table, Typography } from "antd";
+import { Alert, App, Button, Form, Input, Modal, Space, Table, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
 
+import { PaymentLinkDialog } from "../components/PaymentLinkDialog";
+import { paymentAmount, paymentKeys, payments } from "../services/payments";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorText } from "../components/ErrorText";
 import { fieldErrorText, formLevel } from "../components/FieldError";
@@ -16,6 +18,8 @@ export function PlansPage() {
   const t = useT();
   const list = useQuery({ queryKey: catalogKeys.plans, queryFn: catalog.plans });
   const [editing, setEditing] = useState<Plan | null>(null);
+  const config = useQuery({ queryKey: paymentKeys.links, queryFn: payments.config });
+  const [paymentEditing, setPaymentEditing] = useState<{ code: string; period: "month" | "year" } | null>(null);
 
   const columns: ColumnsType<Plan> = [
     { title: t("plans.name"), key: "name", render: (_, p) => PLAN_NAMES[p.code] ?? p.code },
@@ -28,6 +32,14 @@ export function PlansPage() {
     },
     { title: t("plans.monthlyPrice"), key: "monthly", render: (_, p) => formatPrice(p.monthly_price) ?? t("plans.contactUs") },
     { title: t("plans.yearlyPrice"), key: "yearly", render: (_, p) => formatPrice(p.yearly_price) ?? t("plans.contactUs") },
+    ...(["month", "year"] as const).map((period) => ({
+      title: t(period === "month" ? "payments.configureMonth" : "payments.configureYear"),
+      key: `payment-${period}`,
+      render: (_: unknown, plan: Plan) => {
+        const link = config.data?.links.find((value) => value.plan_code === plan.code && value.period === period);
+        return <Space direction="vertical">{link ? <><Typography.Text style={{ maxWidth: 260, overflowWrap: "anywhere" }}>{link.url}</Typography.Text><Typography.Text>{paymentAmount(link.amount, link.currency)}</Typography.Text><Tag>{t(link.livemode ? "payments.live" : "payments.test")}</Tag>{!link.return_url_ok && <Typography.Text type="warning">{t("payments.returnWarning")}</Typography.Text>}</> : <Typography.Text>{t("payments.unset")}</Typography.Text>}<Button disabled={!config.data?.configured} onClick={() => setPaymentEditing({ code: plan.code, period })}>{t(period === "month" ? "payments.configureMonth" : "payments.configureYear")}</Button></Space>;
+      },
+    })),
     {
       title: t("col.actions"),
       key: "actions",
@@ -37,7 +49,8 @@ export function PlansPage() {
 
   return (
     <Page name="plans" title={t("nav.plans")}>
-      <ErrorText error={list.error} />
+      <ErrorText error={list.error ?? config.error} />
+      {config.data && <Alert type={config.data.configured ? "success" : "warning"} message={t(config.data.configured ? "payments.configured" : "payments.notConfigured")} style={{ marginBottom: 16 }} />}
       <Table<Plan>
         rowKey="code"
         loading={list.isPending}
@@ -46,6 +59,7 @@ export function PlansPage() {
         pagination={false}
         scroll={{ x: true }}
       />
+      {paymentEditing && <PaymentLinkDialog {...paymentEditing} link={config.data?.links.find((link) => link.plan_code === paymentEditing.code && link.period === paymentEditing.period)} onClose={() => setPaymentEditing(null)} />}
       {editing && <PlanDialog key={editing.code} plan={editing} onClose={() => setEditing(null)} />}
     </Page>
   );

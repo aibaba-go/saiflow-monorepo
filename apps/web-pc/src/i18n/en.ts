@@ -1,4 +1,5 @@
 // Ported from apps/line-mini/src/i18n/en.ts (web-pc-account plan: copied, not shared).
+import { paymentsEn } from "./payments.en";
 import { reportsEn } from "./reports.en";
 import { templatesEn } from "./templates.en";
 
@@ -241,7 +242,7 @@ export const en = {
   "plans.pending": "{plan} ({period}) · in review · submitted {date}",
   "plans.guestNote": "Log in to apply. Plans are paid offline; our team will contact you.",
   "plans.choose": "Choose a plan",
-  "plans.subtitle": "Plans are paid offline. Apply here and our team will contact you to confirm.",
+  "plans.subtitle": "Make a one-time online payment when available, with no automatic renewal, or apply here for offline payment.",
   "plans.kindPersonal": "Personal workspace",
   "plans.kindOrganization": "Organization workspace",
   "plans.unavailable": "Not available for this workspace",
@@ -636,6 +637,7 @@ export const en = {
   "upload.choose": "Choose files",
   "upload.processing": "{n} in progress",
   ...templatesEn,
+  ...paymentsEn,
   ...reportsEn,
 } as const;
 

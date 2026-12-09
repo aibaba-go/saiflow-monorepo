@@ -69,7 +69,9 @@ async def test_customer_catalog(api, db, line, mail):  # AC-FR-SYS-030-08
             "tenant_kind",
             "monthly_price",
             "yearly_price",
+            "payments",
         }
+        assert rows[0]["payments"] == []
         assert _prices(rows)["starter"] == ("599.00", "5990.00")
     assert (await client_like(api).get(CATALOG)).status_code == 401
 

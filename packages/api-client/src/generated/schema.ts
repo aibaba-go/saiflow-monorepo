@@ -460,6 +460,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payment-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Links */
+        get: operations["adminPaymentLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["adminPaymentOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-orders/{order_id}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recheck Order */
+        post: operations["adminRecheckPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-orders/{order_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Order */
+        post: operations["adminResolvePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/plan-applications": {
         parameters: {
             query?: never;
@@ -543,6 +611,23 @@ export interface paths {
         head?: never;
         /** Update Plan */
         patch: operations["adminUpdatePlan"];
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{code}/payment-links/{period}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Configure Link */
+        put: operations["adminConfigurePaymentLink"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/reports": {
@@ -1951,6 +2036,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["listPayments"];
+        put?: never;
+        /** Create Payment */
+        post: operations["createPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/payments/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment Result */
+        get: operations["paymentResult"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/plans": {
         parameters: {
             query?: never;
@@ -3003,6 +3123,23 @@ export interface paths {
         put?: never;
         /** Submit Verification */
         post: operations["submitVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/stripe/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stripe Webhook */
+        post: operations["stripeWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5321,6 +5458,136 @@ export interface components {
             /** Password */
             password?: string | null;
         };
+        /** PaymentConfigOut */
+        PaymentConfigOut: {
+            /** Configured */
+            configured: boolean;
+            /** Links */
+            links: components["schemas"]["PaymentLinkOut"][];
+            /** Secret Key Configured */
+            secret_key_configured: boolean;
+            /** Webhook Secret Configured */
+            webhook_secret_configured: boolean;
+        };
+        /** PaymentCreatedOut */
+        PaymentCreatedOut: {
+            order: components["schemas"]["PaymentOrderOut"];
+            /** Payment Url */
+            payment_url: string;
+        };
+        /** PaymentLinkIn */
+        PaymentLinkIn: {
+            /** Url */
+            url?: string | null;
+        };
+        /** PaymentLinkOut */
+        PaymentLinkOut: {
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /** Livemode */
+            livemode: boolean;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "year";
+            /** Plan Code */
+            plan_code: string;
+            /** Return Url Ok */
+            return_url_ok: boolean;
+            /** Stripe Link Id */
+            stripe_link_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Url */
+            url: string;
+        };
+        /** PaymentLinkResult */
+        PaymentLinkResult: {
+            link: components["schemas"]["PaymentLinkOut"] | null;
+        };
+        /** PaymentOption */
+        PaymentOption: {
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /** Livemode */
+            livemode: boolean;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "year";
+            /** Plan Code */
+            plan_code: string;
+        };
+        /** PaymentOrderIn */
+        PaymentOrderIn: {
+            /** Period */
+            period?: string | null;
+            /** Plan Code */
+            plan_code?: string | null;
+        };
+        /** PaymentOrderOut */
+        PaymentOrderOut: {
+            /** Activated At */
+            activated_at: string | null;
+            /** Amount */
+            amount: number;
+            /** Applicant User Id */
+            applicant_user_id: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Livemode */
+            livemode: boolean;
+            /** Paid At */
+            paid_at: string | null;
+            /** Payment Intent Id */
+            payment_intent_id: string | null;
+            /** Period */
+            period: string | null;
+            /** Plan Code */
+            plan_code: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "confirming" | "activated" | "failed" | "expired" | "needs_attention" | "resolved";
+            /** Stripe Session Id */
+            stripe_session_id: string | null;
+            /** Subscription Ends At */
+            subscription_ends_at: string | null;
+            /** Subscription Id */
+            subscription_id: number | null;
+            /** Subscription Starts At */
+            subscription_starts_at: string | null;
+            /** Tenant Id */
+            tenant_id: number | null;
+        };
+        /** PaymentResolveIn */
+        PaymentResolveIn: {
+            /** Note */
+            note?: string | null;
+        };
         /**
          * PendingConfirmation
          * @description A required/primary/role suggestion from a sample that a person must confirm
@@ -5403,6 +5670,11 @@ export interface components {
             monthly_price: string | null;
             /** Monthly Quota */
             monthly_quota: number;
+            /**
+             * Payments
+             * @default []
+             */
+            payments: components["schemas"]["PaymentOption"][];
             /**
              * Tenant Kind
              * @enum {string}
@@ -6184,7 +6456,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "auto" | "admin" | "application";
+            source: "auto" | "admin" | "application" | "online_payment";
             /**
              * Starts At
              * Format: date-time
@@ -7265,6 +7537,11 @@ export interface components {
             active: boolean;
             free: components["schemas"]["UsageFree"];
             month: components["schemas"]["UsageMonth"];
+            /**
+             * Payments
+             * @default []
+             */
+            payments: components["schemas"]["PaymentOption"][];
             plan: components["schemas"]["UsagePlan"] | null;
         };
         /** UsagePlan */
@@ -8487,6 +8764,123 @@ export interface operations {
             };
         };
     };
+    adminPaymentLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentConfigOut"];
+                };
+            };
+        };
+    };
+    adminPaymentOrders: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "confirming" | "activated" | "failed" | "expired" | "needs_attention" | "resolved") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminRecheckPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminResolvePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     adminListPlanApplications: {
         parameters: {
             query?: {
@@ -8630,6 +9024,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminConfigurePaymentLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkResult"];
                 };
             };
             /** @description Validation Error */
@@ -11795,10 +12225,115 @@ export interface operations {
             };
         };
     };
+    listPayments: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paymentResult: {
+        parameters: {
+            query: {
+                session_id: string;
+            };
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listPlans: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -11811,6 +12346,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -14334,6 +14878,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stripeWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Stripe-Signature"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

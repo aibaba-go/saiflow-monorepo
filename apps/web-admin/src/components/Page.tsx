@@ -13,6 +13,7 @@ export type PageName =
   | "planApplications"
   | "billing"
   | "plans"
+  | "paymentOrders"
   | "settings"
   | "users"
   | "auditLog"

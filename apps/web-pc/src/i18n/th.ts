@@ -1,4 +1,5 @@
 // Ported from apps/line-mini/src/i18n/th.ts (web-pc-account plan: copied, not shared).
+import { paymentsTh } from "./payments.th";
 import { reportsTh } from "./reports.th";
 import { templatesTh } from "./templates.th";
 import type { MessageKey } from "./en";
@@ -242,7 +243,7 @@ export const th: Record<MessageKey, string> = {
   "plans.pending": "{plan} ({period}) · กำลังพิจารณา · ส่งเมื่อ {date}",
   "plans.guestNote": "เข้าสู่ระบบเพื่อสมัคร ชำระเงินแบบออฟไลน์ ทีมงานจะติดต่อคุณ",
   "plans.choose": "เลือกแพ็กเกจ",
-  "plans.subtitle": "ชำระเงินแบบออฟไลน์ ส่งคำขอที่นี่ แล้วทีมงานจะติดต่อกลับเพื่อยืนยัน",
+  "plans.subtitle": "ชำระเงินออนไลน์ครั้งเดียวเมื่อพร้อมใช้งาน โดยไม่ต่ออายุอัตโนมัติ หรือส่งคำขอชำระเงินแบบออฟไลน์ แล้วทีมงานจะติดต่อกลับเพื่อยืนยัน",
   "plans.kindPersonal": "พื้นที่ทำงานส่วนตัว",
   "plans.kindOrganization": "พื้นที่ทำงานองค์กร",
   "plans.unavailable": "ไม่สามารถใช้กับพื้นที่ทำงานนี้",
@@ -637,5 +638,6 @@ export const th: Record<MessageKey, string> = {
   "upload.choose": "เลือกไฟล์",
   "upload.processing": "กำลังดำเนินการ {n} งาน",
   ...templatesTh,
+  ...paymentsTh,
   ...reportsTh,
 };

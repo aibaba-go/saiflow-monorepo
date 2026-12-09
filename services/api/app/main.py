@@ -27,6 +27,7 @@ from app.routers import (
     admin_integration,
     admin_ocr,
     admin_organizations,
+    admin_payments,
     admin_query,
     admin_reports,
     admin_sync,
@@ -42,6 +43,7 @@ from app.routers import (
     notifications,
     ocr_jobs,
     organizations,
+    payments,
     reports,
     results,
     review_settings,
@@ -94,6 +96,9 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        gateway = getattr(app.state, "stripe_gateway", None)
+        if gateway is not None:
+            await gateway.close()
         await app.state.http.aclose()
         await app.state.engine.dispose()
 
@@ -121,9 +126,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(organizations.router)
     app.include_router(admin_organizations.router)
     app.include_router(admin_billing.router)
+    app.include_router(admin_payments.router)
     app.include_router(admin_ocr.router)
     app.include_router(admin_query.router)
     app.include_router(billing.router)
+    app.include_router(payments.router)
+    app.include_router(payments.webhook_router)
     app.include_router(notifications.router)
     app.include_router(uploads.router)
     app.include_router(ocr_jobs.router)

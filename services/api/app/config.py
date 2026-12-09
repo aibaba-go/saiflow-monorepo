@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     # web-pc's public origin, e.g. https://saiflow-app.aibaba.asia: where an admin's
     # "log in as this user" link points (FR-SYS-145); unset = that link answers 503
     web_pc_origin: str | None = None
+    stripe_secret_key: SecretStr | None = None
+    stripe_webhook_secret: SecretStr | None = None
     report_embed_origins: str = ""
     data_source_key: SecretStr | None = None
     data_source_allowed_hosts: str = ""

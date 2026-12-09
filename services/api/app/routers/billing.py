@@ -5,16 +5,22 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import Settings
 from app.dependencies import (
     get_db,
-    get_principal,
+    get_settings,
     get_tenant_context,
     require_csrf_header,
     require_user,
 )
 from app.schemas.billing import PlanApplicationIn, PlanApplicationOut, PlanOut, UsageOut
 from app.schemas.loose import ensure_text
-from app.services import metering_service, plan_application_service, plan_service
+from app.services import (
+    metering_service,
+    payment_link_service,
+    plan_application_service,
+    plan_service,
+)
 from app.services.session_service import Principal
 from app.services.tenant_access import TenantContext
 
@@ -28,18 +34,31 @@ Tenant = Annotated[TenantContext, Depends(get_tenant_context)]
 
 @router.get("/plans", operation_id="listPlans", response_model=list[PlanOut])
 async def list_plans(
-    db: Db, principal: Annotated[Principal, Depends(get_principal)]
+    db: Db, ctx: Tenant, settings: Annotated[Settings, Depends(get_settings)]
 ) -> list[PlanOut]:
     """The plan catalog with prices, for any customer session, guests included (FR-SYS-030)."""
+    options = await payment_link_service.availability(
+        db, ctx, payment_link_service.configured(settings)
+    )
     return [
-        PlanOut.model_validate(p, from_attributes=True) for p in await plan_service.list_plans(db)
+        PlanOut.model_validate(p, from_attributes=True).model_copy(
+            update={"payments": [option for option in options if option["plan_code"] == p.code]}
+        )
+        for p in await plan_service.list_plans(db)
     ]
 
 
 @router.get("/usage", operation_id="getUsage", response_model=UsageOut)
-async def get_usage(ctx: Tenant, db: Db) -> UsageOut:
+async def get_usage(
+    ctx: Tenant, db: Db, settings: Annotated[Settings, Depends(get_settings)]
+) -> UsageOut:
     """Plan, validity, this month's scans and the free quota (FR-SYS-033)."""
-    return UsageOut(**await metering_service.usage(db, ctx))
+    return UsageOut(
+        **await metering_service.usage(db, ctx),
+        payments=await payment_link_service.availability(
+            db, ctx, payment_link_service.configured(settings)
+        ),
+    )
 
 
 @router.get(

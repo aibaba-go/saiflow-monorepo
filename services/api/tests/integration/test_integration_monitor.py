@@ -1,7 +1,8 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.models import IntegrationNode, IntegrationQueryLog
 from tests.integration.test_integration_apps import create
@@ -134,6 +135,9 @@ async def test_health_shows_backlog_and_unreachable_target_while_queries_succeed
     query_api_case, reader_case, sync_admin, db
 ):
     assert (await call(query_api_case)).status_code == 200
+    async with asyncio.timeout(5):
+        while set(await db.scalars(select(IntegrationNode.replica))) != {"query-1", "query-2"}:
+            await asyncio.sleep(0.01)
     await reader_case[0].job()
     now = datetime.now(UTC)
     db.add(

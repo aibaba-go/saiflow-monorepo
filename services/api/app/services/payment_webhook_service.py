@@ -1,0 +1,264 @@
+import hashlib
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.clock import utcnow
+from app.errors import AppError
+from app.locks import xact_lock
+from app.models import PaymentOrder, StripeEvent
+from app.repositories import payment_repo
+from app.services import subscription_service
+from app.services.audit_service import AuditEvent, record
+from app.services.organization_service import Actor, fields_error
+from app.services.tenant_access import not_found
+
+SESSION_LOCK = 4207010
+SESSION_EVENTS = {
+    "checkout.session.completed",
+    "checkout.session.async_payment_succeeded",
+    "checkout.session.async_payment_failed",
+    "checkout.session.expired",
+}
+REFUND_EVENTS = {"charge.refunded": "refunded", "charge.dispute.created": "disputed"}
+
+
+def stripe_id(value) -> str | None:
+    return value.get("id") if isinstance(value, dict) else value
+
+
+async def attention(db: AsyncSession, order: PaymentOrder, reason: str) -> None:
+    if order.status == "resolved":
+        return
+    order.status, order.reason = "needs_attention", reason
+    await record(
+        db,
+        AuditEvent(
+            "system", None, "payment_order.attention", "payment_order", str(order.id), "success"
+        ),
+    )
+
+
+async def reconcile(
+    db: AsyncSession, session: dict, event_type: str = "checkout.session.completed"
+) -> PaymentOrder | None:
+    session_id = session["id"]
+    ident = int.from_bytes(hashlib.sha256(session_id.encode()).digest()[:6], "big")
+    await xact_lock(db, SESSION_LOCK, ident)
+    order = await payment_repo.order_by_reference(db, session.get("client_reference_id"), lock=True)
+    bound = await payment_repo.order_by_session(db, session_id, lock=True)
+    if bound is not None and order is not None and bound.id != order.id:
+        if bound.reason != "duplicate_payment":
+            await attention(db, order, "reference_mismatch")
+        return order
+    order = order or bound
+    paid = session.get("payment_status") == "paid"
+    if order is None:
+        if not paid:
+            return None
+        order = PaymentOrder(
+            amount=session["amount_total"],
+            currency=session["currency"],
+            livemode=session["livemode"],
+            stripe_session_id=session_id,
+            payment_intent_id=stripe_id(session.get("payment_intent")),
+            link_id=stripe_id(session.get("payment_link")),
+            status="needs_attention",
+            reason="unknown_reference",
+            paid_at=utcnow(),
+        )
+        db.add(order)
+        await db.flush()
+        await attention(db, order, "unknown_reference")
+        return order
+    if order.status == "resolved":
+        return order
+    intent = session.get("payment_intent")
+    charge = intent.get("latest_charge") if isinstance(intent, dict) else None
+    charge_reason = None
+    if isinstance(charge, dict):
+        if charge.get("disputed"):
+            charge_reason = "disputed"
+        elif charge.get("refunded") or charge.get("amount_refunded", 0) > 0:
+            charge_reason = "refunded"
+    if order.subscription_id is not None:
+        if paid and order.stripe_session_id != session_id:
+            duplicate = PaymentOrder(
+                tenant_id=order.tenant_id,
+                applicant_user_id=order.applicant_user_id,
+                plan_code=order.plan_code,
+                period=order.period,
+                amount=session["amount_total"],
+                currency=session["currency"],
+                livemode=session["livemode"],
+                stripe_session_id=session_id,
+                payment_intent_id=stripe_id(session.get("payment_intent")),
+                link_id=stripe_id(session.get("payment_link")),
+                status="needs_attention",
+                reason="duplicate_payment",
+                paid_at=utcnow(),
+            )
+            db.add(duplicate)
+            await db.flush()
+            await attention(db, duplicate, "duplicate_payment")
+            await attention(db, order, "duplicate_payment")
+        elif charge_reason and order.reason not in {"refunded", "disputed", "duplicate_payment"}:
+            await attention(db, order, charge_reason)
+        return order
+    if order.reason in {"refunded", "disputed", "duplicate_payment"}:
+        return order
+    if not paid and order.status == "needs_attention":
+        return order
+    checks = [
+        (session.get("client_reference_id") == order.reference, "reference_mismatch"),
+        (stripe_id(session.get("payment_link")) == order.link_id, "link_mismatch"),
+        (session.get("amount_total") == order.amount, "amount_mismatch"),
+        (session.get("currency") == order.currency, "currency_mismatch"),
+        (
+            session.get("livemode") == order.livemode and session.get("mode") == "payment",
+            "mode_mismatch",
+        ),
+    ]
+    if paid:
+        order.paid_at = order.paid_at or utcnow()
+    for matches, reason in checks:
+        if not matches:
+            if paid:
+                order.stripe_session_id = order.stripe_session_id or session_id
+                order.payment_intent_id = stripe_id(session.get("payment_intent"))
+                await attention(db, order, reason)
+            return order
+    order.stripe_session_id = session_id
+    order.payment_intent_id = stripe_id(session.get("payment_intent"))
+    if not paid:
+        if event_type == "checkout.session.async_payment_failed":
+            order.status = "failed"
+        elif event_type == "checkout.session.expired":
+            order.status = "expired"
+        elif order.status not in {"failed", "expired"}:
+            order.status = "confirming"
+        return order
+    if charge_reason:
+        await attention(db, order, charge_reason)
+        return order
+    refunded = (
+        await db.scalar(
+            select(StripeEvent.type)
+            .where(
+                StripeEvent.type.in_(REFUND_EVENTS),
+                StripeEvent.payload["payment_intent"].astext == order.payment_intent_id,
+            )
+            .limit(1)
+        )
+        if order.payment_intent_id
+        else None
+    )
+    if refunded:
+        await attention(db, order, REFUND_EVENTS[refunded])
+        return order
+    if order.tenant_id is None:
+        await attention(db, order, "unknown_reference")
+        return order
+    await xact_lock(db, subscription_service.TENANT_LOCK, order.tenant_id)
+    now = utcnow()
+    try:
+        _, plan, sub = await subscription_service.check_plan_rules(
+            db, order.tenant_id, order.plan_code, now
+        )
+    except AppError:
+        await attention(db, order, "plan_rules")
+        return order
+    if subscription_service.is_active(sub, now) and sub.plan_code != plan.code:
+        await attention(db, order, "plan_rules")
+        return order
+    new = await subscription_service.set_subscription(
+        db,
+        tenant_id=order.tenant_id,
+        plan_code=order.plan_code,
+        period=order.period,
+        starts_at=None,
+        ends_at=None,
+        source="online_payment",
+        admin_id=None,
+    )
+    order.subscription_id = new.id
+    order.status, order.reason, order.activated_at = "activated", None, now
+    await record(
+        db,
+        AuditEvent(
+            "system", None, "payment_order.activate", "payment_order", str(order.id), "success"
+        ),
+    )
+    return order
+
+
+async def receive(db: AsyncSession, gateway, event: dict) -> None:
+    obj = event.get("data", {}).get("object", {})
+    payload = {}
+    if event["type"] in SESSION_EVENTS:
+        payload["session_id"] = obj["id"]
+    elif event["type"] in REFUND_EVENTS:
+        payload["payment_intent"] = stripe_id(obj.get("payment_intent"))
+    await payment_repo.receive_event(
+        db, {"id": event["id"], "type": event["type"], "payload": payload}
+    )
+    await db.commit()
+    try:
+        receipt = await payment_repo.event(db, event["id"])
+        if receipt.processed_at is not None:
+            await db.commit()
+            return
+        if receipt.type in SESSION_EVENTS:
+            session = await gateway.retrieve_session(receipt.payload["session_id"])
+            await reconcile(db, session, receipt.type)
+        elif receipt.type in REFUND_EVENTS and receipt.payload.get("payment_intent"):
+            for order in await payment_repo.by_intent(db, receipt.payload["payment_intent"]):
+                await attention(db, order, REFUND_EVENTS[receipt.type])
+        receipt.processed_at, receipt.error_code = utcnow(), None
+        await db.commit()
+    except AppError:
+        await db.rollback()
+        receipt = await payment_repo.event(db, event["id"])
+        receipt.error_code = "processing_failed"
+        await db.commit()
+        raise
+
+
+async def recheck(db: AsyncSession, gateway, admin_id: int, order_id: int) -> PaymentOrder:
+    order = await payment_repo.order(db, order_id)
+    if order is None:
+        raise not_found()
+    if order.status == "resolved":
+        return order
+    sessions = (
+        await gateway.find_sessions(order.reference, order.link_id)
+        if order.reference and order.link_id
+        else [await gateway.retrieve_session(order.stripe_session_id)]
+    )
+    for session in sorted(sessions, key=lambda value: value["id"]):
+        await reconcile(db, session)
+        await db.commit()
+    order = await payment_repo.order(db, order_id, lock=True)
+    await record(
+        db, Actor("admin", admin_id).event("payment_order.recheck", "payment_order", order_id)
+    )
+    await db.commit()
+    return order
+
+
+async def resolve(db: AsyncSession, admin_id: int, order_id: int, note: str | None) -> PaymentOrder:
+    clean = (note or "").strip()
+    if not clean or len(clean) > 2000:
+        raise fields_error(["note"])
+    order = await payment_repo.order(db, order_id, lock=True)
+    if order is None:
+        raise not_found()
+    if order.status != "needs_attention":
+        raise AppError(409, "payment_not_actionable", "payments.not_actionable")
+    order.status, order.resolution_note = "resolved", clean
+    order.resolved_at, order.resolved_by_admin_id = utcnow(), admin_id
+    await record(
+        db, Actor("admin", admin_id).event("payment_order.resolve", "payment_order", order_id)
+    )
+    await db.commit()
+    return order

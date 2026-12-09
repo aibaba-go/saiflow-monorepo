@@ -1,4 +1,5 @@
 // Ported from apps/line-mini/src/i18n/zh.ts (web-pc-account plan: copied, not shared).
+import { paymentsZh } from "./payments.zh";
 import { reportsZh } from "./reports.zh";
 import { templatesZh } from "./templates.zh";
 import type { MessageKey } from "./en";
@@ -242,7 +243,7 @@ export const zh: Record<MessageKey, string> = {
   "plans.pending": "{plan}（{period}）· 审核中 · 提交于 {date}",
   "plans.guestNote": "登录后可申请。套餐线下付款，我们会与您联系。",
   "plans.choose": "选择套餐",
-  "plans.subtitle": "套餐线下付款。在此提交申请后，我们的团队会联系您确认。",
+  "plans.subtitle": "可用时选择一次性在线支付，不自动续费；也可提交线下付款申请，由我们的团队联系确认。",
   "plans.kindPersonal": "个人空间",
   "plans.kindOrganization": "组织空间",
   "plans.unavailable": "当前空间不可用",
@@ -637,5 +638,6 @@ export const zh: Record<MessageKey, string> = {
   "upload.choose": "选择文件",
   "upload.processing": "{n} 个任务处理中",
   ...templatesZh,
+  ...paymentsZh,
   ...reportsZh,
 };

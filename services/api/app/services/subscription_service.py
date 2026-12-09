@@ -130,7 +130,7 @@ async def set_subscription(
     starts_at: datetime | None,
     ends_at: datetime | None,
     source: str,
-    admin_id: int,
+    admin_id: int | None,
     application_id: int | None = None,
 ) -> Subscription:
     """Add a subscription period (FR-SYS-012, A5 defaults). Does not commit."""
@@ -173,5 +173,10 @@ async def set_subscription(
     )
     db.add(new)
     await db.flush()
-    await record(db, Actor("admin", admin_id).event("subscription.set", "tenant", tenant_id))
+    event = (
+        AuditEvent("system", None, "subscription.set", "tenant", str(tenant_id), "success")
+        if source == "online_payment"
+        else Actor("admin", admin_id).event("subscription.set", "tenant", tenant_id)
+    )
+    await record(db, event)
     return new

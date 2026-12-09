@@ -3,8 +3,8 @@ doc_id: GLO-001
 title: "SaiFlow — 术语表（唯一事实来源）"
 type: glossary
 status: active
-version: 1.12.0
-updated: 2026-12-03
+version: 1.13.0
+updated: 2026-12-10
 owner: Product
 ---
 
@@ -31,7 +31,11 @@ owner: Product
 | **企业认证（Enterprise verification）** | 组织可随时申请的可选认证：提交法定名称、税号与注册地址，平台管理员审核后开通，或由平台管理员在后台直接开通。不影响组织的成立、成员与现有业务功能；通过后将来可解锁额外功能，具体功能以后设计。 |
 | **游客（Guest）** | 未注册即试用的访客。进入时建立临时租户并开通一个月 Kinder；注册成功后其数据归入本人的个人租户。 |
 | **关联身份（Linked identity）** | 指向内部唯一用户 ID 的外部或联系身份：LINE 身份 ID、邮箱、手机号，以及将来的 Google / Facebook OAuth。 |
-| **套餐（Plan）** | 按月扫描配额与成员人数上限划分的四个档位：Kinder / Starter / Intermediate / Advance；可按月或按年开通，续费与升级线下办理。 |
+| **套餐（Plan）** | 按月扫描配额与成员人数上限划分的四个档位：Kinder / Starter / Intermediate / Advance；可按月或按年开通，支持线下申请，以及已配置链接的 Stripe 一次性在线支付；有效期内在线只支持同档续费，不自动续费或扣款。 |
+| **支付链接（Payment Link）** | Stripe 托管的一次性支付页面；平台管理员按套餐与周期配置、替换或清除。正式链接金额须与 THB 套餐价相等；测试链接允许跨档共用、金额与币种不同。 |
+| **支付订单（Payment order）** | SaiFlow 为一次在线付款建立的记录，保存随机订单引用及档位、周期、链接、金额、币种和测试属性快照；服务器核对一致后至多关联一段订阅。无法关联订单的已付款会话记为无租户的待人工处理记录。 |
+| **付款会话（Checkout Session）** | Stripe 为一次付款过程分配的会话；同一支付链接可产生多个会话，不能用支付链接本身识别订单或确认付款。 |
+| **支付通知（Webhook）** | Stripe 发送到服务器的事件通知，先验签、持久化并去重，再重新读取付款会话核对；客户返回页不是支付通知。 |
 | **OCR 扫描次数（OCR scans）** | 套餐的唯一计量单位：每识别一页计一次；失败或取消的识别不计入。 |
 | **月扫描配额（Monthly scan quota）** | 套餐每月可用的 OCR 扫描次数（Kinder 1,000 / Starter 5,000 / Intermediate 10,000 / Advance 100,000）；按泰国时区自然月统计，月底清零、不结转，套餐有效期内次月按档位重新发放。 |
 | **免费额度（Free quota）** | 用户注册时其个人租户获赠的一次性 OCR 扫描次数，默认 100 次，由平台管理员在后台配置。归属租户，每个租户只送一次；组织成立时另获赠一次性免费额度，1 个月内有效，过期作废；与自动开通的一个月 Kinder 叠加，在本租户识别时先扣；到期即停时一并暂停。 |
@@ -164,6 +168,7 @@ owner: Product
 ## 版本历史
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.13.0 | 2026-12-10 | Product Engineering | 增加支付链接、支付订单、付款会话与通知，更新套餐支付边界（ADR-014） |
 | 1.12.0 | 2026-12-03 | Product Engineering | 新增同步库、同步规则、写入步骤、内置视图与同步记录术语（`result-sync-db`） |
 | 1.11.0 | 2026-11-15 | Product Engineering | `docai-backup-engine`：Google Cloud Vision API 改为 Google Document AI OCR；原始识别载荷引擎同步 |
 | 1.10.0 | 2026-11-11 | Product Engineering | 新增运营报表、卡片、草稿、发布快照、粒度、合成预览及独立管理/查看权限术语 |

@@ -22,6 +22,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { PlansPage } from "./pages/PlansPage";
+import { PaymentReturnPage } from "./pages/PaymentReturnPage";
 import { RegisterGuidePage } from "./pages/RegisterGuidePage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { ReportBrowserPage } from "./pages/ReportBrowserPage";
@@ -106,6 +107,7 @@ export function AppRoutes() {
                 <Route path="/report-view" element={<ReportBrowserPage />} />
                 <Route path="/report-view/:id" element={<ReportViewPage />} />
                 <Route path="/plans" element={<PlansPage />} />
+                <Route path="/billing/return" element={<PaymentReturnPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/library" element={<LibraryPage />} />

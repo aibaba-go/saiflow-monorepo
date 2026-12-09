@@ -46,7 +46,6 @@ class Plan(Base):
     member_limit: Mapped[int | None] = mapped_column(Integer)
     tenant_kind: Mapped[str] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer)
-    # THB, None = contact sales; display only, payment is offline (FR-SYS-030)
     monthly_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     yearly_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     updated_at: Mapped[datetime] = mapped_column(_TS, server_default=func.now())
@@ -57,7 +56,10 @@ class Subscription(Base):
     __table_args__ = (
         CheckConstraint("period in ('month', 'year')", name="subscriptions_period"),
         CheckConstraint("ends_at > starts_at", name="subscriptions_end_after_start"),
-        CheckConstraint("source in ('auto', 'admin', 'application')", name="subscriptions_source"),
+        CheckConstraint(
+            "source in ('auto', 'admin', 'application', 'online_payment')",
+            name="subscriptions_source",
+        ),
         Index("ix_subscriptions_tenant_start", "tenant_id", "starts_at"),
         Index("ix_subscriptions_plan", "plan_code"),
         Index("ix_subscriptions_application", "application_id"),

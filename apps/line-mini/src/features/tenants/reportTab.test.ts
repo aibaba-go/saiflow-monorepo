@@ -13,6 +13,7 @@ const org = (over = {}) => ({
 });
 const usage = (code: string | null, active = true): Usage => ({
   active,
+  payments: [],
   plan: code ? { code: code as NonNullable<Usage["plan"]>["code"], period: "month", starts_at: "2026-01-01T00:00:00Z", ends_at: "2026-02-01T00:00:00Z" } : null,
   month: { month: "2026-01-01", quota: 5000, used: 0, remaining: 5000 },
   free: { remaining: 0, expires_at: null, paused: false },

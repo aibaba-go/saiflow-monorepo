@@ -3,8 +3,8 @@ doc_id: DES-002
 title: "SaiFlow — 数据模型"
 type: data-model
 status: active
-version: 2.23.0
-updated: 2026-12-05
+version: 2.24.0
+updated: 2026-12-10
 owner: Product Engineering
 source: "PRD-001 v3.3 §3, §4, §4.9; ADR-008"
 related: [ADR-008, DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, DM-DocumentTemplate, DM-Tenant, DM-Subscription]
@@ -30,6 +30,11 @@ erDiagram
     DM-Tenant ||--o{ DM-Invitation : "邀请"
     DM-Plan ||--o{ DM-Subscription : "档位"
     DM-Tenant ||--o| DM-Subscription : "订阅"
+    DM-Plan ||--o{ DM-PaymentLink : "周期支付链接"
+    DM-Tenant |o--o{ DM-PaymentOrder : "支付记录或未知付款"
+    DM-User |o--o{ DM-PaymentOrder : "发起"
+    DM-Plan |o--o{ DM-PaymentOrder : "档位快照"
+    DM-Subscription |o--o| DM-PaymentOrder : "开通一次"
     DM-Tenant ||--o{ DM-Application : "申请"
     DM-Tenant ||--o{ DM-PlanReminder : "提醒"
     DM-Tenant ||--o| DM-FreeQuota : "免费额度"
@@ -57,7 +62,7 @@ erDiagram
     DM-AdminAccount ||--o{ DM-OperationLog : "admin 操作"
 ```
 
-`DM-SystemSetting` 为全系统配置，不与租户关联，图中省略。
+`DM-SystemSetting` 为全系统配置，不与租户关联，图中省略。`DM-StripeEvent` 按 Stripe 标识核对付款，没有实体外键，图中省略。
 
 ## 2. 实体清单
 
@@ -71,7 +76,10 @@ erDiagram
 | `DM-Role` | 角色：owner、默认角色与 owner 自定义角色，由权限点组合 | PostgreSQL | 租户 | N:M 成员关系 | 创建 → 修改权限点 → 删除（owner 与默认角色不可删除） |
 | `DM-Invitation` | 组织的一次性成员邀请（7 天有效，凭据只存摘要；受成员人数上限约束） | PostgreSQL | 租户 | N:1 组织 | 待接受 → 已接受 / 已过期 / 已撤销 |
 | `DM-Plan` | 套餐目录：四档、每月扫描配额与成员人数上限（Kinder 固定 1）、按月价与按年价（泰铢，未设定 = 联系我们）、适用的租户类型 | PostgreSQL | 全局 | 1:N 订阅 | 四档固定；数值由平台 admin 修改，立即对已有订阅生效 |
-| `DM-Subscription` | 订阅：档位、开通周期（按月 / 按年）、开始与结束时间、来源（自动开通 / admin 设定 / 批准申请）；每次变化留一段记录，当前订阅为正在生效或最近的一段 | PostgreSQL | 租户 | N:1 套餐；0..1 申请 | 个人与游客：建立时自动开通一个月 Kinder；组织：admin 开通；到期即停 |
+| `DM-Subscription` | 订阅：档位、开通周期（按月 / 按年）、开始与结束时间、来源（自动开通 / admin 设定 / 批准申请 / 在线支付）；每次变化留一段记录，当前订阅为正在生效或最近的一段 | PostgreSQL | 租户 | N:1 套餐；0..1 申请 | 个人与游客：建立时自动开通一个月 Kinder；组织：admin 开通或在线支付核对后系统开通；到期即停 |
+| `DM-PaymentLink` | 套餐 × 周期的 Stripe 一次性支付链接与验证元数据 | PostgreSQL | 平台 | N:1 套餐；复合键为档位与周期 | 配置 → 替换 / 清除；不改变旧订单快照 |
+| `DM-PaymentOrder` | 支付订单与不可变金额、币种、链接、测试属性快照；唯一随机引用与 Stripe 会话标识 | PostgreSQL | 租户或平台（未知付款） | N:0..1 租户 / 发起人；1:0..1 订阅，唯一关联 | 待支付 → 确认中 / 已开通 / 支付失败 / 已过期；异常、退款与争议 → 待人工处理 → 已处理，订阅不自动撤销 |
+| `DM-StripeEvent` | 已验签的 Stripe 通知收据，仅保存事件类型与 Session / PaymentIntent 标识，不保存客户资料或完整载荷 | PostgreSQL（jsonb） | 平台 | Stripe 事件 ID 唯一；按标识核对付款 | 先持久化 → 处理成功；失败保留并可重试，不丢失通知 |
 | `DM-Application` | 续费与开通申请、建组织申请、企业认证申请（各有自己的记录） | PostgreSQL | 租户或用户 | N:1 目标租户 | 待审批 → 已批准 / 已驳回（同一对象同时最多一条待审批） |
 | `DM-PlanReminder` | 提醒的发送记录：到期提醒、用量提醒、组织免费额度到期提醒；记录租户、类型与节点、对应的到期时间或自然月、收件人、时间与邮件结果（同一租户、类型、周期、节点只一次） | PostgreSQL | 租户 | N:1 租户、收件用户；1:1 站内通知 | 发送时写入；只回写邮件结果 |
 | `DM-FreeQuota` | 一次性免费额度及其余量（OCR 扫描次数） | PostgreSQL | 租户（每个租户至多一份，个人租户在用户注册时发放；数量取系统参数；识别时先于月扫描配额扣减，PRD OQ-28） | 1:1 租户 | 个人：注册时发放，不过期，订阅到期期间暂停；组织：成立时发放，1 个月后作废 |
@@ -176,6 +184,7 @@ erDiagram
 ## 链接
 
 - 存储边界：[`adr/ADR-008-vps-docker-hosting.md`](./adr/ADR-008-vps-docker-hosting.md)（取代 [`ADR-007`](./adr/ADR-007-v3-storage-boundary.md)）
+- 在线支付：[`ADR-014`](adr/ADR-014-stripe-one-time-payments.md)，迁移 0030；金额按货币最小单位用整数保存，付款与通知不保存卡信息、客户邮箱或完整通知载荷；存在在线支付订阅时拒绝降级。
 - 架构：[`Architecture.md`](./Architecture.md)
 - PRD：[`../10-product/PRD-SaiFlow.md`](../10-product/PRD-SaiFlow.md)
 - 术语：[`../10-product/Glossary.md`](../10-product/Glossary.md)
@@ -184,6 +193,7 @@ erDiagram
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.24.0 | 2026-12-10 | Product Engineering | 新增 PaymentLink、PaymentOrder、StripeEvent 与在线支付订阅来源（迁移 0030，ADR-014） |
 | 2.23.0 | 2026-12-05 | Product Engineering | 登记查询应用、配对授权、永久规则编号、查询记录、共享配额、租约与节点实体（ADR-013） |
 | 2.22.0 | 2026-12-04 | Product Engineering | FR-ENTRY-010：同步规则增加 `DELETING` 状态与删除流程（迁移 0028） |
 | 2.21.0 | 2026-12-03 | Product Engineering | FR-OCR-017：单据库逻辑移除与确认历史边界（迁移 0027），保留原件、结果、占用及用量，禁止降级复活已移除记录 |

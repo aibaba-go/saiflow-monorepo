@@ -3,8 +3,8 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.19.0
-updated: 2026-12-06
+version: 1.20.0
+updated: 2026-12-10
 owner: Product Engineering
 related: [ADR-008, ADR-012, ADR-013, FR-PLAT-005, FR-PLAT-006, FR-ENTRY-025]
 doc_source: manual
@@ -224,6 +224,15 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 4. Archery 放在 Caddy 后面，需要在 Archery 自己的配置里把 `https://dev-archery.aibaba.asia` 设为可信来源，否则登录时可能报 CSRF 错误（Archery 的配置不在本仓库内）。
 5. 验证：在 `dev-saiflow-02` 上执行 `nc -z -w 5 172.16.1.151 5432` 应成功；从公网执行 `nc -z -w 5 38.60.156.234 5432` 应失败；`https://dev-archery.aibaba.asia` 应显示 Archery 登录页。
 
+### 2.12 Stripe 一次性支付（ADR-014）
+
+- 本环境服务器 `/opt/saiflow/.env` 只配置 `STRIPE_SECRET_KEY` 与 `STRIPE_WEBHOOK_SECRET`（权限 600），仅 API 容器接收；不设置 `STRIPE_MODE`，不把密钥放到前端变量、日志或仓库。改后由授权维护者重新创建 API 容器。任一项缺失时在线入口隐藏，配置、下单与通知返回 503，线下申请照常可用。
+- Stripe 通知目标为本环境 API 域名下的 `/api/v1/payments/stripe/webhook`，订阅 `checkout.session.completed`、`checkout.session.async_payment_succeeded`、`checkout.session.async_payment_failed`、`checkout.session.expired`、`charge.refunded`、`charge.dispute.created`；使用该通知目标的签名密钥，不能把测试与正式目标的密钥混用。
+- 每个 Payment Link 只含一项一次性价格、固定数量 1，关闭可变数量。支付完成后选择跳转到本环境 PC 域名下的 `/billing/return?session_id={CHECKOUT_SESSION_ID}`，占位符保留原样；服务器检查此设置，不正确时后台显示警告，但通知仍可开通。
+- 后台“套餐目录”分别配置四档的月 / 年链接，可替换或清空。测试链接可以共用且金额、币种不限；正式链接须为 THB 且与对应周期价格一致，改价后应替换链接。订单保存旧快照，不能用换链接改变已有订单。
+- 后台“支付订单”核对通知遗漏、延迟到账或异常；处理说明必填。退款与争议不自动撤销套餐，需要管理员按实际收款结果处理。返回页查询不会开通订阅。
+- 本地模拟与验签测试不等于真实 Stripe TEST 已交付；真实测试付款、外部配置修改及 TEST / Production 发布须另行授权。迁移 0030 在存在在线支付订阅时拒绝降级，通常回滚镜像而不回退数据库。
+
 ## 3. 部署
 
 部署方式（branch-deploy-flow）：
@@ -376,6 +385,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.20.0 | 2026-12-10 | Product Engineering | 增加 Stripe 双密钥、通知事件、返回占位符、逐档配置及迁移降级边界（ADR-014） |
 | 1.19.0 | 2026-12-06 | Product Engineering | QUERY_DB_PASSWORD 改为可选，未配置时复用同步库口令；保留业务查询角色最小权限并说明共享口令风险 |
 | 1.17.0 | 2026-12-06 | Product Engineering | 查询默认使用写入账号的只读会话，独立 reader 可选；写入账号连接预算覆盖两个查询副本 |
 | 1.16.0 | 2026-12-05 | Product Engineering | `sync-query-api`：独立查询角色与同步库 reader、双副本路由、界面配置与日志保留说明；非主机级高可用 |

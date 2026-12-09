@@ -3,8 +3,8 @@ doc_id: DES-003
 title: "SaiFlow — API 规范"
 type: api
 status: active
-version: 2.8.0
-updated: 2026-12-06
+version: 2.9.0
+updated: 2026-12-10
 owner: Product Engineering
 source: "services/api（FastAPI 导出的 OpenAPI）"
 related: [STD-004, FR-PLAT-004]
@@ -20,6 +20,10 @@ doc_source: generated
 - **运行时：** 后端在 `GET /api/v1/openapi.json` 提供同一份描述；接口前缀为 `/api/v1`。
 - **修改接口：** 改 `services/api/app/routers/` 与 `app/schemas/` 中的代码，再重新生成；本页只维护导航说明，不定义接口契约，不手改 `openapi.json`。
 - **旧契约：** v1 的接口描述与本页旧内容见 git tag `legacy-v1`。
+
+## Stripe 一次性支付接口导航（FR-SYS-173～187）
+
+客户接口为 `/api/v1/billing/payments`（创建与列表）及 `/api/v1/billing/payments/result`（只读结果）；平台管理员接口为 `/api/v1/admin/payment-links`、`/api/v1/admin/plans/{code}/payment-links/{period}` 与 `/api/v1/admin/payment-orders`（含 recheck / resolve 操作）。写操作要求当前会话与 CSRF 请求头。通知独立接收于 `/api/v1/payments/stripe/webhook`，仅用 Stripe 原始请求签名授权，不要求登录或 CSRF。参数、状态与响应的唯一契约见生成的 `openapi.json`；安全与配置决策见 [ADR-014](adr/ADR-014-stripe-one-time-payments.md)。
 
 ## 数据同步管理接口导航（FR-ENTRY-010/011）
 
@@ -64,6 +68,7 @@ doc_source: generated
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.9.0 | 2026-12-10 | Product Engineering | 增加 Stripe 一次性支付客户、后台与独立通知接口导航，契约仍由 OpenAPI 生成 |
 | 2.8.0 | 2026-12-06 | Product Engineering | 同步库只读账号为可选，未另配时复用写入账号的只读会话 |
 | 2.7.0 | 2026-12-05 | Product Engineering | `sync-query-api`：新增独立查询契约与发布、查询配置、接入应用、监控、运行设置导航 |
 | 2.6.0 | 2026-12-04 | Product Engineering | `sync-rule-delete-tenant-select`：新增删除规则与 `DELETING` 状态、`sync_rule_deleting`；规则返回租户信息，复制可改租户 |
