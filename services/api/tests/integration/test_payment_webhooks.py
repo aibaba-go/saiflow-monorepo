@@ -442,6 +442,172 @@ async def test_recheck_detects_lost_refund_or_dispute_notification(
     ) == int(activated)
 
 
+async def mark_cancelled(db, order_id):
+    await db.execute(
+        text(
+            "UPDATE payment_orders SET status='cancelled',cancelled_at=now(),"
+            "cancelled_by_admin_id=(SELECT id FROM admin_accounts LIMIT 1) WHERE id=:id"
+        ),
+        {"id": order_id},
+    )
+    await db.commit()
+    return (
+        await db.execute(
+            text("SELECT cancelled_at,cancelled_by_admin_id FROM payment_orders WHERE id=:id"),
+            {"id": order_id},
+        )
+    ).one()
+
+
+@pytest.mark.parametrize(
+    "event_type",
+    [
+        "checkout.session.completed",
+        "checkout.session.async_payment_failed",
+        "checkout.session.expired",
+        "recheck",
+    ],
+)
+async def test_cancelled_unpaid_events_remain_terminal(api, db, line, mail, event_type):
+    fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
+    order, reference = await create_payment(owner, org)
+    metadata = await mark_cancelled(db, order["id"])
+    fake.sessions["cs_paid"] = session(reference, payment_status="unpaid")
+    response = (
+        await admin.post(f"/api/v1/admin/payment-orders/{order['id']}/recheck")
+        if event_type == "recheck"
+        else await notify(api, event_type=event_type)
+    )
+    assert response.status_code == 200
+    [record] = (await owner.get("/api/v1/billing/payments", headers=tenant(org))).json()
+    assert record["status"] == "cancelled"
+    assert (
+        await db.execute(
+            text("SELECT cancelled_at,cancelled_by_admin_id FROM payment_orders WHERE id=:id"),
+            {"id": order["id"]},
+        )
+    ).one() == metadata
+    assert (
+        await db.scalar(text("SELECT count(*) FROM subscriptions WHERE tenant_id=:t"), {"t": org})
+        == 0
+    )
+
+
+@pytest.mark.parametrize("source", ["webhook", "recheck"])
+async def test_cancelled_late_paid_is_manual(api, db, line, mail, source):
+    fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
+    order, reference = await create_payment(owner, org)
+    metadata = await mark_cancelled(db, order["id"])
+    before = (await db.execute(text("SELECT to_jsonb(subscriptions) FROM subscriptions"))).all()
+    fake.sessions["cs_paid"] = session(reference)
+    response = (
+        await notify(api)
+        if source == "webhook"
+        else await admin.post(f"/api/v1/admin/payment-orders/{order['id']}/recheck")
+    )
+    assert response.status_code == 200
+    [record] = (await owner.get("/api/v1/billing/payments", headers=tenant(org))).json()
+    assert record["status"] == "needs_attention" and record["reason"] == "cancelled_payment"
+    assert record["payment_intent_id"] == "pi_paid" and record["paid_at"] is not None
+    assert record["subscription_id"] is None and record["activated_at"] is None
+    assert (
+        await db.execute(text("SELECT to_jsonb(subscriptions) FROM subscriptions"))
+    ).all() == before
+    assert (
+        await db.execute(
+            text("SELECT cancelled_at,cancelled_by_admin_id FROM payment_orders WHERE id=:id"),
+            {"id": order["id"]},
+        )
+    ).one() == metadata
+
+
+async def test_cancelled_multiple_paid_sessions_preserve_evidence(api, db, line, mail):
+    fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
+    order, reference = await create_payment(owner, org)
+    metadata = await mark_cancelled(db, order["id"])
+    fake.sessions["cs_paid"] = session(reference)
+    fake.sessions["cs_second"] = session(reference, id="cs_second", payment_intent="pi_second")
+    for ident in ("cs_paid", "cs_second", "cs_paid", "cs_second"):
+        assert (
+            await notify(api, f"evt_{ident}_{time.time_ns()}", session_id=ident)
+        ).status_code == 200
+    rows = (
+        await db.execute(
+            text(
+                "SELECT stripe_session_id,payment_intent_id,status,reason,"
+                "cancelled_at,cancelled_by_admin_id "
+                "FROM payment_orders ORDER BY id"
+            )
+        )
+    ).all()
+    assert [(r[0], r[1]) for r in rows] == [("cs_paid", "pi_paid"), ("cs_second", "pi_second")]
+    assert all(
+        r[2:4] == ("needs_attention", "cancelled_payment") and r[4:] == metadata for r in rows
+    )
+    assert (
+        await db.scalar(text("SELECT count(*) FROM subscriptions WHERE tenant_id=:t"), {"t": org})
+        == 0
+    )
+    assert (
+        await db.scalar(
+            text("SELECT count(*) FROM audit_log WHERE action='payment_order.attention'")
+        )
+        == 2
+    )
+
+
+async def test_resolved_cancelled_payment_never_activates(api, db, line, mail):
+    fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
+    order, reference = await create_payment(owner, org)
+    await mark_cancelled(db, order["id"])
+    fake.sessions["cs_paid"] = session(reference)
+    assert (await notify(api)).status_code == 200
+    resolved = await admin.post(
+        f"/api/v1/admin/payment-orders/{order['id']}/resolve", json={"note": "Checked"}
+    )
+    assert resolved.status_code == 200
+    fake.sessions["cs_second"] = session(reference, id="cs_second", payment_intent="pi_second")
+    response = await admin.post(f"/api/v1/admin/payment-orders/{order['id']}/recheck")
+    assert response.status_code == 200 and response.json()["status"] == "resolved"
+    assert (await notify(api, "evt_repeat")).status_code == 200
+    rows = (
+        await db.execute(text("SELECT status,payment_intent_id FROM payment_orders ORDER BY id"))
+    ).all()
+    assert rows == [("resolved", "pi_paid"), ("needs_attention", "pi_second")]
+    assert (
+        await db.scalar(text("SELECT count(*) FROM subscriptions WHERE tenant_id=:t"), {"t": org})
+        == 0
+    )
+
+
+@pytest.mark.parametrize("event_type", ["charge.refunded", "charge.dispute.created"])
+async def test_cancelled_payment_refund_keeps_cancellation_reason(api, db, line, mail, event_type):
+    fake, owner, _, org, _ = await setup_payment(api, db, line, mail)
+    order, reference = await create_payment(owner, org)
+    metadata = await mark_cancelled(db, order["id"])
+    fake.sessions["cs_paid"] = session(reference)
+    assert (await notify(api)).status_code == 200
+    assert (
+        await notify(api, "evt_refund", event_type, "ch_paid", payment_intent="pi_paid")
+    ).status_code == 200
+    row = (
+        await db.execute(
+            text(
+                "SELECT status,reason,cancelled_at,cancelled_by_admin_id "
+                "FROM payment_orders WHERE id=:id"
+            ),
+            {"id": order["id"]},
+        )
+    ).one()
+    assert row[:2] == ("needs_attention", "cancelled_payment") and row[2:] == metadata
+    assert (
+        await db.scalar(
+            text("SELECT count(*) FROM audit_log WHERE action='payment_order.attention'")
+        )
+        == 1
+    )
+
+
 async def test_processing_failure_keeps_receipt(api, db, line, mail):
     from app.errors import AppError
 

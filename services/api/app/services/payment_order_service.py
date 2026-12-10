@@ -104,12 +104,21 @@ async def by_session(
     return order
 
 
-async def serialize(db: AsyncSession, order: PaymentOrder) -> dict:
+async def serialize(db: AsyncSession, order: PaymentOrder, *, admin: bool = False) -> dict:
+    excluded = {
+        "reference",
+        "link_url",
+        "resolved_by_admin_id",
+        "cancelled_by_admin_id",
+        "closed_session_ids",
+    }
     data = {
         column.name: getattr(order, column.name)
         for column in PaymentOrder.__table__.columns
-        if column.name not in {"reference", "link_url", "resolved_by_admin_id"}
+        if column.name not in excluded
     }
+    if admin:
+        data["cancelled_by_admin_id"] = order.cancelled_by_admin_id
     if order.status == "pending" and order.created_at + timedelta(hours=24) <= utcnow():
         data["status"] = "expired"
     sub = await db.get(Subscription, order.subscription_id) if order.subscription_id else None

@@ -109,6 +109,99 @@ async def test_upgrade_creates_version_table_in_schema(db_settings):
     assert {r["table_schema"] for r in rows} == {"saiflow_v3"}
 
 
+async def test_cancellation_migration_head_and_roundtrip(api, db, line, mail, db_engine):
+    from alembic.config import Config
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from alembic.script import ScriptDirectory
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError
+
+    from tests.integration.db_fixtures import _migration
+    from tests.integration.test_payment_orders import create_payment, setup_payment
+    from tests.integration.test_payment_webhooks import notify, session
+
+    config = Config(str(API_DIR / "alembic.ini"))
+    config.set_main_option("path_separator", "os")
+    assert ScriptDirectory.from_config(config).get_current_head() == "0031"
+    fake, owner, _, org, _ = await setup_payment(api, db, line, mail)
+    activated, reference = await create_payment(owner, org)
+    fake.sessions["cs_paid"] = session(reference)
+    assert (await notify(api)).status_code == 200
+    pending, _ = await create_payment(owner, org)
+    await db.rollback()
+    migration = _migration("0031_payment_cancellation.py")
+
+    def exercise(conn):
+        migration.op = Operations(MigrationContext.configure(conn))
+        subscriptions = conn.execute(
+            text("SELECT to_jsonb(subscriptions) FROM subscriptions")
+        ).all()
+        migration.downgrade()
+        assert conn.execute(text("SELECT id,status FROM payment_orders ORDER BY id")).all() == [
+            (activated["id"], "activated"),
+            (pending["id"], "pending"),
+        ]
+        migration.upgrade()
+        assert (
+            conn.execute(text("SELECT to_jsonb(subscriptions) FROM subscriptions")).all()
+            == subscriptions
+        )
+        assert conn.execute(
+            text("SELECT cancelled_at,closed_session_ids FROM payment_orders ORDER BY id")
+        ).all() == [(None, []), (None, [])]
+        conn.execute(
+            text("UPDATE payment_orders SET status='cancelled',cancelled_at=now() WHERE id=:id"),
+            {"id": pending["id"]},
+        )
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.execute(
+                text("UPDATE payment_orders SET status='invalid' WHERE id=:id"),
+                {"id": pending["id"]},
+            )
+
+    async with db_engine.begin() as conn:
+        await conn.run_sync(exercise)
+
+
+@pytest.mark.parametrize(
+    "status,closed",
+    [("cancelled", False), ("needs_attention", False), ("resolved", False), ("pending", True)],
+)
+async def test_cancellation_migration_refuses_evidence_loss(db_engine, status, closed):
+    from alembic.config import Config
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from alembic.script import ScriptDirectory
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    from tests.integration.db_fixtures import _migration
+
+    config = Config(str(API_DIR / "alembic.ini"))
+    config.set_main_option("path_separator", "os")
+    assert ScriptDirectory.from_config(config).get_current_head() == "0031"
+    migration = _migration("0031_payment_cancellation.py")
+
+    def exercise(conn):
+        migration.op = Operations(MigrationContext.configure(conn))
+        conn.execute(
+            text(
+                "INSERT INTO payment_orders "
+                "(amount,currency,livemode,status,cancelled_at,closed_session_ids) "
+                "VALUES (2000,'usd',false,:status,CASE WHEN :closed THEN NULL ELSE now() END,"
+                "CAST(:ids AS jsonb))"
+            ),
+            {"status": status, "closed": closed, "ids": '["cs_closed"]' if closed else "[]"},
+        )
+        with pytest.raises(DBAPIError, match="cancellation evidence"), conn.begin_nested():
+            migration.downgrade()
+        assert conn.scalar(text("SELECT count(*) FROM payment_orders")) == 1
+
+    async with db_engine.begin() as conn:
+        await conn.run_sync(exercise)
+
+
 async def test_stripe_migration_constraints_and_roundtrip(db_engine):
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
@@ -142,9 +235,13 @@ async def test_stripe_migration_constraints_and_roundtrip(db_engine):
                     "VALUES ('unique-order',1,'thb',false)"
                 )
             )
+        cancellation = _migration("0031_payment_cancellation.py")
+        cancellation.op = migration.op
+        cancellation.downgrade()
         migration.downgrade()
         assert conn.scalar(text("SELECT to_regclass('saiflow_v3.payment_orders')")) is None
         migration.upgrade()
+        cancellation.upgrade()
         for table in ("payment_links", "payment_orders", "stripe_events"):
             assert conn.scalar(text(f"SELECT to_regclass('saiflow_v3.{table}')")) is not None
 
@@ -194,7 +291,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_current_head() == "0030"
+    assert scripts.get_current_head() == "0031"
     env = {
         **os.environ,
         "DB_HOST": db_settings.db_host,
@@ -218,7 +315,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
         assert result.returncode == 0, result.stderr
         async with db_engine.connect() as conn:
             assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == (
-                "0025" if command[0] == "downgrade" else "0030"
+                "0025" if command[0] == "downgrade" else "0031"
             )
             assert await conn.scalar(text("SELECT to_regclass('saiflow_v3.sync_events')")) == (
                 None if command[0] == "downgrade" else "sync_events"

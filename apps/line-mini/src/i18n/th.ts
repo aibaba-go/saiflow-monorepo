@@ -258,6 +258,8 @@ export const th: Record<MessageKey, string> = {
   "payments.status.activated": "เปิดใช้งานแล้ว",
   "payments.status.failed": "ชำระเงินไม่สำเร็จ",
   "payments.status.expired": "หมดอายุ",
+  "payments.status.cancelled": "ยกเลิกแล้ว",
+  "payments.cancelledHint": "คำสั่งชำระเงินนี้ถูกยกเลิก แพ็กเกจและโควตาเดิมไม่เปลี่ยนแปลง กลับไปที่หน้าแพ็กเกจแล้วเลือกและยืนยันการชำระเงินใหม่เพื่อลองอีกครั้ง",
   "payments.status.needs_attention": "กำลังตรวจสอบ",
   "payments.status.resolved": "ดำเนินการแล้ว",
   "err.plan_period_priced": "รอบนี้กำหนดราคาแล้วและต้องชำระออนไลน์ โปรดรีเฟรชเพื่อดูตัวเลือกปัจจุบัน",

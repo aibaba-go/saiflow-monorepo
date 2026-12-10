@@ -109,6 +109,61 @@ it("polls a pending LINE payment and scopes the result to the selected workspace
   ]);
 });
 
+it.each([false, true])("stops waiting when payment becomes cancelled (direct=%s)", async (direct) => {
+  const path = "GET /api/v1/billing/payments/result";
+  const api = mockApi({ [path]: () => json(200, { id: 1, plan_code: "kinder", period: "month", amount: 1000, currency: "thb", livemode: true, status: !direct && api.count(path) === 1 ? "confirming" : "cancelled", subscription_ends_at: null }) });
+  signedIn(USER, [PERSONAL]);
+  renderWithProviders(<PaymentReturnPage />, { route: "/billing/return?session_id=cs_cancelled" });
+  if (!direct) await screen.findByText(t("payments.confirming"));
+  expect(await screen.findByText("Cancelled", {}, { timeout: 4000 })).toBeInTheDocument();
+  expect(screen.getByText(/subscription and quota are unchanged/)).toBeInTheDocument();
+  const count = api.count(path);
+  await act(async () => { await new Promise(r => window.setTimeout(r, 4200)); });
+  expect(api.count(path)).toBe(count);
+  expect(api.calls.filter(r => r.method === "POST")).toHaveLength(0);
+  expect(api.count("GET /api/v1/billing/usage")).toBe(0);
+}, 10000);
+
+it("returns to plans without creating a payment and creates a new order only after confirming again", async () => {
+  const option = { plan_code: "kinder", period: "month", amount: 1000, currency: "thb", livemode: true };
+  const api = plansApi({
+    "GET /api/v1/billing/plans": () => json(200, CATALOG.map(p => p.code === "kinder" ? { ...p, monthly_price: "10.00", payments: [option] } : p)),
+    "GET /api/v1/billing/usage": () => json(200, usage("kinder", false)),
+    "GET /api/v1/billing/payments/result": () => json(200, { ...option, id: 1, status: "cancelled" }),
+    "GET /api/v1/billing/payments": () => json(200, [{ ...option, id: 1, status: "cancelled", created_at: "2026-12-10T00:00:00Z" }]),
+    "POST /api/v1/billing/payments": () => json(201, { order: { id: 2 }, payment_url: "http://127.0.0.1:55180/checkout?client_reference_id=new-reference" }),
+  });
+  const liff = fakeLiff();
+  configureAuth({ liff, search: "", liffTimeoutMs: 0, logoutTimeoutMs: 0, navigate: () => {}, currentPath: () => "/plans", onIdentityChange: () => {} });
+  signedIn(USER, [PERSONAL]);
+  renderWithProviders(<Routes><Route path="/billing/return" element={<PaymentReturnPage />} /><Route path="/plans" element={<PlansPage />} /></Routes>, { route: "/billing/return?session_id=cs_cancelled" });
+  await screen.findByText("Cancelled");
+  await userEvent.click(screen.getByRole("link", { name: t("payments.plans") }));
+  await screen.findByText(t("payments.history"));
+  expect(screen.getByText("Cancelled")).toBeInTheDocument();
+  expect(screen.queryByText(/New expiry date/)).not.toBeInTheDocument();
+  expect(api.calls.filter(r => r.method === "POST")).toHaveLength(0);
+  await userEvent.click(within(card("Kinder")).getByRole("button", { name: "Open plan" }));
+  await userEvent.click(await screen.findByRole("option", { name: "Monthly" }));
+  expect(api.count("POST /api/v1/billing/payments")).toBe(0);
+  await userEvent.click(await screen.findByRole("button", { name: "Continue to Stripe" }));
+  await waitFor(() => expect(liff.openWindow).toHaveBeenCalledExactlyOnceWith({ url: "http://127.0.0.1:55180/checkout?client_reference_id=new-reference", external: true }));
+  expect(await api.bodies("POST /api/v1/billing/payments")).toEqual([{ plan_code: "kinder", period: "month" }]);
+  expect(api.count("POST /api/v1/billing/applications")).toBe(0);
+  expect(screen.queryByText(t("plans.received"))).not.toBeInTheDocument();
+});
+
+it("isolates cancelled results across tenants", async () => {
+  mockApi({ "GET /api/v1/billing/payments/result": r => r.headers.get("X-Tenant-Id") === "5" ? json(200, { id: 1, status: "cancelled", plan_code: "starter", period: "month", amount: 2000, currency: "usd" }) : json(404, { code: "not_found" }) });
+  signedIn(USER, [PERSONAL, OWNER_ORG]);
+  useTenantChoice.getState().choose(5);
+  renderWithProviders(<PaymentReturnPage />, { route: "/billing/return?session_id=cs_cancelled" });
+  await screen.findByText("Cancelled");
+  await act(async () => useTenantChoice.getState().choose(null));
+  expect(await screen.findByText(t("payments.notFound"))).toBeInTheDocument();
+  expect(screen.queryByText("Cancelled")).not.toBeInTheDocument();
+});
+
 describe("plans page (FR-SYS-053)", () => {
   it("blocks a priced period without Stripe instead of submitting an application", async () => {
     const api = plansApi();

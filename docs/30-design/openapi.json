@@ -278,6 +278,251 @@
         "title": "AdminMeResponse",
         "type": "object"
       },
+      "AdminPaymentOrderOut": {
+        "properties": {
+          "activated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "applicant_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant User Id"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "cancelled_by_admin_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By Admin Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "livemode": {
+            "title": "Livemode",
+            "type": "boolean"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "payment_intent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Intent Id"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "plan_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Code"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "confirming",
+              "activated",
+              "failed",
+              "expired",
+              "cancelled",
+              "needs_attention",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stripe_session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stripe Session Id"
+          },
+          "subscription_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Ends At"
+          },
+          "subscription_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Id"
+          },
+          "subscription_starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Starts At"
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "applicant_user_id",
+          "plan_code",
+          "period",
+          "amount",
+          "currency",
+          "livemode",
+          "status",
+          "stripe_session_id",
+          "payment_intent_id",
+          "subscription_id",
+          "reason",
+          "resolution_note",
+          "created_at",
+          "paid_at",
+          "activated_at",
+          "resolved_at",
+          "subscription_starts_at",
+          "subscription_ends_at"
+        ],
+        "title": "AdminPaymentOrderOut",
+        "type": "object"
+      },
       "AdminTemplateListOut": {
         "properties": {
           "items": {
@@ -5177,6 +5422,18 @@
             ],
             "title": "Applicant User Id"
           },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -5280,6 +5537,7 @@
               "activated",
               "failed",
               "expired",
+              "cancelled",
               "needs_attention",
               "resolved"
             ],
@@ -13415,6 +13673,7 @@
                     "activated",
                     "failed",
                     "expired",
+                    "cancelled",
                     "needs_attention",
                     "resolved"
                   ],
@@ -13434,7 +13693,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/PaymentOrderOut"
+                    "$ref": "#/components/schemas/AdminPaymentOrderOut"
                   },
                   "title": "Response Adminpaymentorders",
                   "type": "array"
@@ -13455,6 +13714,50 @@
           }
         },
         "summary": "List Orders",
+        "tags": [
+          "admin-payments"
+        ]
+      }
+    },
+    "/api/v1/admin/payment-orders/{order_id}/cancel": {
+      "post": {
+        "operationId": "adminCancelPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Order",
         "tags": [
           "admin-payments"
         ]
@@ -13481,7 +13784,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaymentOrderOut"
+                  "$ref": "#/components/schemas/AdminPaymentOrderOut"
                 }
               }
             },
@@ -13535,7 +13838,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaymentOrderOut"
+                  "$ref": "#/components/schemas/AdminPaymentOrderOut"
                 }
               }
             },

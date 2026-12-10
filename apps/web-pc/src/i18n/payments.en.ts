@@ -24,6 +24,8 @@ export const paymentsEn = {
   "payments.status.activated": "Activated",
   "payments.status.failed": "Payment failed",
   "payments.status.expired": "Expired",
+  "payments.status.cancelled": "Cancelled",
+  "payments.cancelledHint": "This order was cancelled. Your subscription and quota are unchanged. Return to Plans and confirm a new payment to try again.",
   "payments.status.needs_attention": "Under review",
   "payments.status.resolved": "Resolved",
   "plans.submitApplication": "Submit offline application",

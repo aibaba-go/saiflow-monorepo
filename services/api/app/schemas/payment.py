@@ -6,7 +6,14 @@ from pydantic import BaseModel
 from app.schemas.loose import LooseRequest
 
 PaymentStatus = Literal[
-    "pending", "confirming", "activated", "failed", "expired", "needs_attention", "resolved"
+    "pending",
+    "confirming",
+    "activated",
+    "failed",
+    "expired",
+    "cancelled",
+    "needs_attention",
+    "resolved",
 ]
 
 
@@ -64,8 +71,13 @@ class PaymentOrderOut(BaseModel):
     paid_at: datetime | None
     activated_at: datetime | None
     resolved_at: datetime | None
+    cancelled_at: datetime | None = None
     subscription_starts_at: datetime | None
     subscription_ends_at: datetime | None
+
+
+class AdminPaymentOrderOut(PaymentOrderOut):
+    cancelled_by_admin_id: int | None = None
 
 
 class PaymentCreatedOut(BaseModel):

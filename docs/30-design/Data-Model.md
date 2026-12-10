@@ -3,7 +3,7 @@ doc_id: DES-002
 title: "SaiFlow — 数据模型"
 type: data-model
 status: active
-version: 2.24.0
+version: 2.25.0
 updated: 2026-12-10
 owner: Product Engineering
 source: "PRD-001 v3.3 §3, §4, §4.9; ADR-008"
@@ -78,7 +78,7 @@ erDiagram
 | `DM-Plan` | 套餐目录：四档、每月扫描配额与成员人数上限（Kinder 固定 1）、按月价与按年价（泰铢，未设定 = 联系我们）、适用的租户类型 | PostgreSQL | 全局 | 1:N 订阅 | 四档固定；数值由平台 admin 修改，立即对已有订阅生效 |
 | `DM-Subscription` | 订阅：档位、开通周期（按月 / 按年）、开始与结束时间、来源（自动开通 / admin 设定 / 批准申请 / 在线支付）；每次变化留一段记录，当前订阅为正在生效或最近的一段 | PostgreSQL | 租户 | N:1 套餐；0..1 申请 | 个人与游客：建立时自动开通一个月 Kinder；组织：admin 开通或在线支付核对后系统开通；到期即停 |
 | `DM-PaymentLink` | 套餐 × 周期的 Stripe 一次性支付链接与验证元数据 | PostgreSQL | 平台 | N:1 套餐；复合键为档位与周期 | 配置 → 替换 / 清除；不改变旧订单快照 |
-| `DM-PaymentOrder` | 支付订单与不可变金额、币种、链接、测试属性快照；唯一随机引用与 Stripe 会话标识 | PostgreSQL | 租户或平台（未知付款） | N:0..1 租户 / 发起人；1:0..1 订阅，唯一关联 | 待支付 → 确认中 / 已开通 / 支付失败 / 已过期；异常、退款与争议 → 待人工处理 → 已处理，订阅不自动撤销 |
+| `DM-PaymentOrder` | 支付订单与不可变金额、币种、链接、测试属性快照；唯一随机引用与 Stripe 会话标识 | PostgreSQL | 租户或平台（未知付款） | N:0..1 租户 / 发起人；1:0..1 订阅，唯一关联 | 待支付 → 确认中 / 已开通 / 支付失败 / 已过期；核实未付款后可取消并保留取消时间、管理员与已关闭会话 ID；取消不改变订阅和额度；异常、退款、争议及取消后付款 → 待人工处理 → 已处理，订阅不自动撤销 |
 | `DM-StripeEvent` | 已验签的 Stripe 通知收据，仅保存事件类型与 Session / PaymentIntent 标识，不保存客户资料或完整载荷 | PostgreSQL（jsonb） | 平台 | Stripe 事件 ID 唯一；按标识核对付款 | 先持久化 → 处理成功；失败保留并可重试，不丢失通知 |
 | `DM-Application` | 续费与开通申请、建组织申请、企业认证申请（各有自己的记录） | PostgreSQL | 租户或用户 | N:1 目标租户 | 待审批 → 已批准 / 已驳回（同一对象同时最多一条待审批） |
 | `DM-PlanReminder` | 提醒的发送记录：到期提醒、用量提醒、组织免费额度到期提醒；记录租户、类型与节点、对应的到期时间或自然月、收件人、时间与邮件结果（同一租户、类型、周期、节点只一次） | PostgreSQL | 租户 | N:1 租户、收件用户；1:1 站内通知 | 发送时写入；只回写邮件结果 |
@@ -184,7 +184,7 @@ erDiagram
 ## 链接
 
 - 存储边界：[`adr/ADR-008-vps-docker-hosting.md`](./adr/ADR-008-vps-docker-hosting.md)（取代 [`ADR-007`](./adr/ADR-007-v3-storage-boundary.md)）
-- 在线支付：[`ADR-014`](adr/ADR-014-stripe-one-time-payments.md)，迁移 0030；金额按货币最小单位用整数保存，付款与通知不保存卡信息、客户邮箱或完整通知载荷；存在在线支付订阅时拒绝降级。
+- 在线支付：[`ADR-014`](adr/ADR-014-stripe-one-time-payments.md)，迁移 0030 / 0031；PaymentOrder 增加 nullable `cancelled_at`、nullable `cancelled_by_admin_id`（AdminAccount 外键）与 non-null JSONB `closed_session_ids`（默认空数组），保留部分关闭失败证据；客户 DTO 只增加取消时间，取消管理员仅后台可见，关闭会话列表不对外返回；有取消或关闭证据时拒绝降级 0031。金额按货币最小单位用整数保存，付款与通知不保存卡信息、客户邮箱或完整通知载荷；存在在线支付订阅时拒绝降级。
 - 架构：[`Architecture.md`](./Architecture.md)
 - PRD：[`../10-product/PRD-SaiFlow.md`](../10-product/PRD-SaiFlow.md)
 - 术语：[`../10-product/Glossary.md`](../10-product/Glossary.md)
@@ -193,6 +193,7 @@ erDiagram
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.25.0 | 2026-12-10 | Product Engineering | 支付订单取消来源与关闭会话证据、保留订单和订阅边界（迁移 0031） |
 | 2.24.0 | 2026-12-10 | Product Engineering | 新增 PaymentLink、PaymentOrder、StripeEvent 与在线支付订阅来源（迁移 0030，ADR-014） |
 | 2.23.0 | 2026-12-05 | Product Engineering | 登记查询应用、配对授权、永久规则编号、查询记录、共享配额、租约与节点实体（ADR-013） |
 | 2.22.0 | 2026-12-04 | Product Engineering | FR-ENTRY-010：同步规则增加 `DELETING` 状态与删除流程（迁移 0028） |

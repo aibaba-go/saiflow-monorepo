@@ -39,7 +39,7 @@ class PaymentOrder(Base):
     __table_args__ = (
         CheckConstraint(
             "status in ('pending','confirming','activated','failed','expired',"
-            "'needs_attention','resolved')",
+            "'cancelled','needs_attention','resolved')",
             name="payment_orders_status",
         ),
         CheckConstraint("amount >= 0", name="payment_orders_amount"),
@@ -73,6 +73,11 @@ class PaymentOrder(Base):
     paid_at: Mapped[datetime | None] = mapped_column(_TS)
     activated_at: Mapped[datetime | None] = mapped_column(_TS)
     resolved_at: Mapped[datetime | None] = mapped_column(_TS)
+    cancelled_at: Mapped[datetime | None] = mapped_column(_TS)
+    cancelled_by_admin_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("admin_accounts.id")
+    )
+    closed_session_ids: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
 
 
 class StripeEvent(Base):

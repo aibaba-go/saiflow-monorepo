@@ -15,6 +15,7 @@ export function PaymentDetails({ order }: { order: PaymentOrder }) {
       <p>{paymentAmount(order.amount, order.currency)} · {t(order.livemode ? "payments.live" : "payments.test")}</p>
       {order.subscription_ends_at && <p>{t("payments.expires", { date: formatBangkokDate(order.subscription_ends_at) })}</p>}
       {order.status === "needs_attention" && <p>{t("payments.manual")}</p>}
+      {order.status === "cancelled" && <p>{t("payments.cancelledHint")}</p>}
     </>
   );
 }

@@ -258,6 +258,8 @@ export const zh: Record<MessageKey, string> = {
   "payments.status.activated": "已开通",
   "payments.status.failed": "支付失败",
   "payments.status.expired": "已过期",
+  "payments.status.cancelled": "已取消",
+  "payments.cancelledHint": "订单已取消，原订阅和额度保持不变。请返回套餐页，重新选择并确认付款。",
   "payments.status.needs_attention": "人工核查中",
   "payments.status.resolved": "已处理",
   "err.plan_period_priced": "该周期已设价，须在线支付。请刷新查看当前可用选项。",

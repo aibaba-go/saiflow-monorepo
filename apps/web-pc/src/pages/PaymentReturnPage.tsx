@@ -70,7 +70,7 @@ function ResultPoll({ sessionId, tenantId }: { sessionId: string; tenantId: numb
   if (!sessionId || (result.error instanceof ApiError && result.error.status === 404)) return <Result status="404" title={t("payments.notFound")} extra={links} />;
   if (result.isError) return <><ErrorText error={result.error} />{links}</>;
   if (!order || ["pending", "confirming"].includes(order.status)) return <Result icon={timedOut ? undefined : <Spin />} title={t(timedOut ? "payments.timeout" : "payments.confirming")} extra={links} />;
-  return <Result status={order.status === "activated" ? "success" : "warning"} title={t(`payments.status.${order.status}`)} extra={links} subTitle={order.status === "needs_attention" ? t("payments.manual") : ["failed", "expired"].includes(order.status) ? t("payments.incomplete") : undefined}>
+  return <Result status={order.status === "activated" ? "success" : "warning"} title={t(`payments.status.${order.status}`)} extra={links} subTitle={order.status === "cancelled" ? t("payments.cancelledHint") : order.status === "needs_attention" ? t("payments.manual") : ["failed", "expired"].includes(order.status) ? t("payments.incomplete") : undefined}>
     <Space direction="vertical">
       <Typography.Text strong>{planName(order.plan_code ?? "", t)} · {t(order.period === "year" ? "plans.periodYear" : "plans.periodMonth")}</Typography.Text>
       <Typography.Text>{paymentAmount(order.amount, order.currency)}</Typography.Text>

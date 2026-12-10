@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
+import { act } from "@testing-library/react";
 
 import { useLanguage } from "../stores/language";
 import { renderAt, signedIn, userEvent, zh } from "../test/admin";
@@ -58,6 +59,94 @@ it("retains the old link and displays the rejected link field (FR-SYS-186)", asy
   expect(await within(dialog).findByText(zh("err.payment_link_not_one_time"))).toBeInTheDocument();
   expect(within(row).getByText(url)).toBeInTheDocument();
   expect(within(dialog).getByLabelText(zh("payments.url"))).toHaveValue(url);
+});
+
+const unpaidOrder = { id: 1, tenant_id: 2, applicant_user_id: 7, plan_code: "kinder", period: "month", amount: 1000, currency: "thb", livemode: true, status: "confirming", stripe_session_id: "cs_unpaid", created_at: "2026-12-10T00:00:00Z" };
+
+it("cancels an unpaid order only after confirmation", async () => {
+  const order = { ...unpaidOrder };
+  const backend = signedIn({
+    "GET /api/v1/admin/payment-orders": () => json(200, [order]),
+    "POST /api/v1/admin/payment-orders/1/cancel": () => { Object.assign(order, { status: "cancelled", cancelled_at: "2026-12-10T01:00:00Z", cancelled_by_admin_id: 42 }); return json(200, order); },
+  });
+  renderAt("/payment-orders");
+  await screen.findByText("cs_unpaid");
+  await userEvent.click(screen.getByRole("button", { name: "取消订单" }));
+  expect(backend.count("POST /api/v1/admin/payment-orders/1/cancel")).toBe(0);
+  await userEvent.click(await screen.findByRole("button", { name: zh("common.confirm") }));
+  expect(await screen.findByText("已取消")).toBeInTheDocument();
+  expect(await screen.findByText(/客户可返回套餐/)).toBeInTheDocument();
+  expect(screen.getByText(/取消管理员: 42/)).toBeInTheDocument();
+  expect(backend.count("POST /api/v1/admin/payment-orders/1/cancel")).toBe(1);
+  await userEvent.click(screen.getByRole("combobox", { name: zh("payments.status") }));
+  await userEvent.click(await screen.findByText("已取消", { selector: ".ant-select-item-option-content" }));
+  await waitFor(() => expect(backend.calls.some(r => new URL(r.url).search === "?status=cancelled")).toBe(true));
+  expect(screen.getByText("cs_unpaid")).toBeInTheDocument();
+});
+
+it("prevents duplicate cancellation while pending", async () => {
+  let release!: () => void;
+  const backend = signedIn({
+    "GET /api/v1/admin/payment-orders": () => json(200, [unpaidOrder]),
+    "POST /api/v1/admin/payment-orders/1/cancel": async () => { await new Promise<void>(r => { release = r; }); return json(409, { code: "payment_cancel_processing" }); },
+  });
+  renderAt("/payment-orders");
+  await screen.findByText("cs_unpaid");
+  const cancel = screen.getByRole("button", { name: "取消订单" });
+  await userEvent.click(cancel);
+  await userEvent.click(await screen.findByRole("button", { name: zh("common.confirm") }));
+  await waitFor(() => expect(cancel).toHaveClass("ant-btn-loading"));
+  await userEvent.click(cancel);
+  expect(backend.count("POST /api/v1/admin/payment-orders/1/cancel")).toBe(1);
+  await act(async () => release());
+});
+
+it.each([
+  { paid_at: "2026-12-10T01:00:00Z" }, { subscription_id: 1 },
+  { status: "activated" }, { status: "resolved" }, { status: "cancelled" },
+  { status: "needs_attention", cancelled_at: "2026-12-10T01:00:00Z" },
+])("disables cancellation for known paid or terminal orders %j", async (extra) => {
+  signedIn({ "GET /api/v1/admin/payment-orders": () => json(200, [{ ...unpaidOrder, ...extra }]) });
+  renderAt("/payment-orders");
+  await screen.findByText("cs_unpaid");
+  expect(screen.getByRole("button", { name: "取消订单" })).toBeDisabled();
+});
+
+it.each(["payment_cancel_not_allowed", "payment_cancel_processing", "payment_cancel_unconfirmed", "payments_unavailable"] as const)("keeps the order unchanged when cancellation is rejected: %s", async (code) => {
+  const backend = signedIn({
+    "GET /api/v1/admin/payment-orders": () => json(200, [unpaidOrder]),
+    "POST /api/v1/admin/payment-orders/1/cancel": () => json(code === "payments_unavailable" ? 503 : 409, { code }),
+  });
+  renderAt("/payment-orders");
+  await screen.findByText("cs_unpaid");
+  await userEvent.click(screen.getByRole("button", { name: "取消订单" }));
+  await userEvent.click(await screen.findByRole("button", { name: zh("common.confirm") }));
+  expect(await screen.findByText(zh(`err.${code}`))).toBeInTheDocument();
+  expect(screen.getByText(zh("payments.status.confirming"))).toBeInTheDocument();
+  expect(screen.queryByText("已取消")).not.toBeInTheDocument();
+  expect(backend.count("POST /api/v1/admin/payment-orders/1/cancel")).toBe(1);
+});
+
+it("retries cancellation after a closure failure", async () => {
+  const order = { ...unpaidOrder };
+  const backend = signedIn({
+    "GET /api/v1/admin/payment-orders": () => json(200, [order]),
+    "POST /api/v1/admin/payment-orders/1/cancel": () => {
+      if (backend.count("POST /api/v1/admin/payment-orders/1/cancel") === 1) return json(503, { code: "payments_unavailable" });
+      Object.assign(order, { status: "cancelled", cancelled_at: "2026-12-10T01:00:00Z", cancelled_by_admin_id: 42 });
+      return json(200, order);
+    },
+  });
+  renderAt("/payment-orders");
+  await screen.findByText("cs_unpaid");
+  for (let i = 0; i < 2; i++) {
+    const cancel = screen.getByRole("button", { name: /取消订单$/ });
+    await waitFor(() => expect(cancel).not.toHaveClass("ant-btn-loading"));
+    await userEvent.click(cancel);
+    await userEvent.click(await screen.findByRole("button", { name: zh("common.confirm") }));
+    if (i === 0) await screen.findByText(zh("err.payments_unavailable"));
+  }
+  expect(await screen.findByText("已取消")).toBeInTheDocument();
 });
 
 it("filters manual payment orders by status (FR-SYS-187)", async () => {

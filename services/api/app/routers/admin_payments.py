@@ -16,11 +16,11 @@ from app.dependencies import (
 from app.repositories import payment_repo
 from app.schemas.loose import ensure_text
 from app.schemas.payment import (
+    AdminPaymentOrderOut,
     PaymentConfigOut,
     PaymentLinkIn,
     PaymentLinkOut,
     PaymentLinkResult,
-    PaymentOrderOut,
     PaymentResolveIn,
     PaymentStatus,
 )
@@ -64,11 +64,11 @@ async def configure_link(
 
 
 @router.get(
-    "/payment-orders", operation_id="adminPaymentOrders", response_model=list[PaymentOrderOut]
+    "/payment-orders", operation_id="adminPaymentOrders", response_model=list[AdminPaymentOrderOut]
 )
 async def list_orders(db: Db, admin: Admin, status: PaymentStatus | None = None) -> list[dict]:
     return [
-        await payment_order_service.serialize(db, order)
+        await payment_order_service.serialize(db, order, admin=True)
         for order in await payment_repo.orders(db, status=status)
     ]
 
@@ -76,19 +76,29 @@ async def list_orders(db: Db, admin: Admin, status: PaymentStatus | None = None)
 @router.post(
     "/payment-orders/{order_id}/recheck",
     operation_id="adminRecheckPayment",
-    response_model=PaymentOrderOut,
+    response_model=AdminPaymentOrderOut,
 )
 async def recheck_order(order_id: PathId, db: Db, admin: Admin, gateway: Gateway) -> dict:
     order = await payment_webhook_service.recheck(db, gateway, admin.account.id, order_id)
-    return await payment_order_service.serialize(db, order)
+    return await payment_order_service.serialize(db, order, admin=True)
+
+
+@router.post(
+    "/payment-orders/{order_id}/cancel",
+    operation_id="adminCancelPayment",
+    response_model=AdminPaymentOrderOut,
+)
+async def cancel_order(order_id: PathId, db: Db, admin: Admin, gateway: Gateway) -> dict:
+    order = await payment_webhook_service.cancel(db, gateway, admin.account.id, order_id)
+    return await payment_order_service.serialize(db, order, admin=True)
 
 
 @router.post(
     "/payment-orders/{order_id}/resolve",
     operation_id="adminResolvePayment",
-    response_model=PaymentOrderOut,
+    response_model=AdminPaymentOrderOut,
 )
 async def resolve_order(order_id: PathId, req: PaymentResolveIn, db: Db, admin: Admin) -> dict:
     ensure_text(req)
     order = await payment_webhook_service.resolve(db, admin.account.id, order_id, req.note)
-    return await payment_order_service.serialize(db, order)
+    return await payment_order_service.serialize(db, order, admin=True)

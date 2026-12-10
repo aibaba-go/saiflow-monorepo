@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clock import utcnow
 from app.errors import AppError
+from app.integrations.stripe import StripeGateway
 from app.locks import xact_lock
 from app.models import PaymentOrder, StripeEvent
 from app.repositories import payment_repo
@@ -30,6 +31,10 @@ def stripe_id(value) -> str | None:
 async def attention(db: AsyncSession, order: PaymentOrder, reason: str) -> None:
     if order.status == "resolved":
         return
+    if order.cancelled_at is not None:
+        reason = "cancelled_payment"
+        if order.paid_at is None or (order.status == "needs_attention" and order.reason == reason):
+            return
     order.status, order.reason = "needs_attention", reason
     await record(
         db,
@@ -47,6 +52,37 @@ async def reconcile(
     await xact_lock(db, SESSION_LOCK, ident)
     order = await payment_repo.order_by_reference(db, session.get("client_reference_id"), lock=True)
     bound = await payment_repo.order_by_session(db, session_id, lock=True)
+    source = order or bound
+    if (
+        source is not None
+        and source.cancelled_at is not None
+        and (bound is None or bound.cancelled_at is not None)
+    ):
+        if session.get("payment_status") != "paid":
+            return source
+        evidence = bound
+        if evidence is None and source.stripe_session_id in {None, session_id}:
+            evidence = source
+        if evidence is None:
+            evidence = PaymentOrder(
+                tenant_id=source.tenant_id,
+                applicant_user_id=source.applicant_user_id,
+                plan_code=source.plan_code,
+                period=source.period,
+                link_id=stripe_id(session.get("payment_link")),
+                amount=session["amount_total"],
+                currency=session["currency"],
+                livemode=session["livemode"],
+                cancelled_at=source.cancelled_at,
+                cancelled_by_admin_id=source.cancelled_by_admin_id,
+            )
+            db.add(evidence)
+        evidence.stripe_session_id = session_id
+        evidence.payment_intent_id = stripe_id(session.get("payment_intent"))
+        evidence.paid_at = evidence.paid_at or utcnow()
+        await db.flush()
+        await attention(db, evidence, "cancelled_payment")
+        return source
     if bound is not None and order is not None and bound.id != order.id:
         if bound.reason != "duplicate_payment":
             await attention(db, order, "reference_mismatch")
@@ -228,19 +264,145 @@ async def recheck(db: AsyncSession, gateway, admin_id: int, order_id: int) -> Pa
     order = await payment_repo.order(db, order_id)
     if order is None:
         raise not_found()
-    if order.status == "resolved":
+    if order.status == "resolved" and order.cancelled_at is None:
         return order
     sessions = (
         await gateway.find_sessions(order.reference, order.link_id)
         if order.reference and order.link_id
-        else [await gateway.retrieve_session(order.stripe_session_id)]
+        else []
     )
+    if order.stripe_session_id and not any(s["id"] == order.stripe_session_id for s in sessions):
+        sessions.append(await gateway.retrieve_session(order.stripe_session_id))
     for session in sorted(sessions, key=lambda value: value["id"]):
         await reconcile(db, session)
         await db.commit()
     order = await payment_repo.order(db, order_id, lock=True)
     await record(
         db, Actor("admin", admin_id).event("payment_order.recheck", "payment_order", order_id)
+    )
+    await db.commit()
+    return order
+
+
+def cancel_error(reason: str) -> AppError:
+    return AppError(409, f"payment_cancel_{reason}", f"payments.cancel_{reason}")
+
+
+def check_cancel_session(order: PaymentOrder, session: dict, session_id: str) -> None:
+    if (
+        session.get("id") != session_id
+        or session.get("client_reference_id") != order.reference
+        or stripe_id(session.get("payment_link")) != order.link_id
+        or session.get("mode") != "payment"
+        or session.get("livemode") != order.livemode
+    ):
+        raise cancel_error("unconfirmed")
+    if session.get("payment_status") in {"paid", "no_payment_required"}:
+        raise cancel_error("not_allowed")
+    intent = session.get("payment_intent")
+    state = intent.get("status") if isinstance(intent, dict) else None
+    if state in {"succeeded", "requires_capture"}:
+        raise cancel_error("not_allowed")
+    if state == "processing":
+        raise cancel_error("processing")
+    if session.get("payment_status") != "unpaid" or "payment_intent" not in session:
+        raise cancel_error("unconfirmed")
+    if intent is not None and (
+        not isinstance(intent, dict)
+        or not intent.get("id")
+        or state
+        not in {"requires_payment_method", "requires_confirmation", "requires_action", "canceled"}
+    ):
+        raise cancel_error("unconfirmed")
+    if session.get("status") in {"open", "expired"}:
+        return
+    if session.get("status") == "complete" and state in {"canceled", "requires_payment_method"}:
+        return
+    raise cancel_error("unconfirmed")
+
+
+async def cancel_sessions(gateway: StripeGateway, order: PaymentOrder) -> list[dict]:
+    found = await gateway.find_sessions(order.reference, order.link_id)
+    ids = {value.get("id") for value in found}
+    if any(not isinstance(value, str) or not value for value in ids):
+        raise cancel_error("unconfirmed")
+    ids.update(order.closed_session_ids)
+    if order.stripe_session_id:
+        ids.add(order.stripe_session_id)
+    sessions = []
+    for ident in sorted(ids):
+        try:
+            session = await gateway.retrieve_session(ident)
+        except AppError as exc:
+            if exc.status == 404:
+                raise cancel_error("unconfirmed") from None
+            raise
+        check_cancel_session(order, session, ident)
+        sessions.append(session)
+    return sessions
+
+
+async def cancel(
+    db: AsyncSession, gateway: StripeGateway, admin_id: int, order_id: int
+) -> PaymentOrder:
+    order = await payment_repo.order(db, order_id, lock=True)
+    if order is None:
+        raise not_found()
+    if order.status == "cancelled" and order.cancelled_at is not None:
+        return order
+    if (
+        order.cancelled_at is not None
+        or order.paid_at is not None
+        or order.subscription_id is not None
+        or order.activated_at is not None
+        or order.status in {"activated", "resolved"}
+        or not order.reference
+        or not order.link_id
+    ):
+        raise cancel_error("not_allowed")
+    try:
+        sessions = await cancel_sessions(gateway, order)
+        for session in sessions:
+            ident = session["id"]
+            if session["status"] == "open":
+                try:
+                    await gateway.expire_session(ident)
+                except AppError as exc:
+                    if exc.status != 409:
+                        raise
+                try:
+                    session = await gateway.retrieve_session(ident)
+                except AppError as exc:
+                    if exc.status == 404:
+                        raise cancel_error("unconfirmed") from None
+                    raise
+                check_cancel_session(order, session, ident)
+                if session["status"] != "expired":
+                    raise cancel_error("unconfirmed")
+            if session["status"] == "expired" and ident not in order.closed_session_ids:
+                order.closed_session_ids = [*order.closed_session_ids, ident]
+        for session in await cancel_sessions(gateway, order):
+            if session["status"] == "open":
+                raise cancel_error("unconfirmed")
+    except AppError:
+        if order.closed_session_ids:
+            await record(
+                db,
+                AuditEvent(
+                    "admin",
+                    str(admin_id),
+                    "payment_order.cancel_failed",
+                    "payment_order",
+                    str(order.id),
+                    "failure",
+                ),
+            )
+            await db.commit()
+        raise
+    order.status, order.reason = "cancelled", None
+    order.cancelled_at, order.cancelled_by_admin_id = utcnow(), admin_id
+    await record(
+        db, Actor("admin", admin_id).event("payment_order.cancel", "payment_order", order.id)
     )
     await db.commit()
     return order

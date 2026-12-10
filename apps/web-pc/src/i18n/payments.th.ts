@@ -24,6 +24,8 @@ export const paymentsTh = {
   "payments.status.activated": "เปิดใช้งานแล้ว",
   "payments.status.failed": "ชำระไม่สำเร็จ",
   "payments.status.expired": "หมดอายุ",
+  "payments.status.cancelled": "ยกเลิกแล้ว",
+  "payments.cancelledHint": "คำสั่งชำระเงินนี้ถูกยกเลิก แพ็กเกจและโควตาเดิมไม่เปลี่ยนแปลง กลับไปที่หน้าแพ็กเกจแล้วเลือกและยืนยันการชำระเงินใหม่เพื่อลองอีกครั้ง",
   "payments.status.needs_attention": "รอตรวจสอบ",
   "payments.status.resolved": "ดำเนินการแล้ว",
   "plans.submitApplication": "ส่งคำขอชำระเงินแบบออฟไลน์",

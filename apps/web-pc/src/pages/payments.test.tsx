@@ -191,6 +191,68 @@ it("isolates payment result requests across organization switches (FR-SYS-185)",
   expect(backend.calls.filter((r) => new URL(r.url).pathname.endsWith("/result")).map((r) => r.headers.get("X-Tenant-Id"))).toEqual(["5", null]);
 });
 
+it.each([false, true])("stops waiting when payment becomes cancelled (direct=%s)", async (direct) => {
+  const path = "GET /api/v1/billing/payments/result";
+  const backend = signedIn({ [path]: () => json(200, { ...order, status: !direct && backend.count(path) === 1 ? "confirming" : "cancelled", subscription_ends_at: null, cancelled_at: "2026-12-10T01:00:00Z" }) });
+  renderAt("/billing/return?session_id=cs_cancelled");
+  if (!direct) await screen.findByText(en("payments.confirming"));
+  expect(await screen.findByText("Cancelled", {}, { timeout: 4000 })).toBeInTheDocument();
+  expect(screen.getByText(/subscription and quota are unchanged/)).toBeInTheDocument();
+  const count = backend.count(path);
+  await act(async () => { await new Promise(r => window.setTimeout(r, 4200)); });
+  expect(backend.count(path)).toBe(count);
+  expect(backend.calls.filter(r => r.method === "POST")).toHaveLength(0);
+  expect(backend.count("GET /api/v1/billing/usage")).toBe(0);
+  expect(screen.queryByText(en("payments.confirming"))).not.toBeInTheDocument();
+}, 10000);
+
+it("returns to plans without creating a payment and creates a new order only after confirming again", async () => {
+  const backend = signedIn({
+    "GET /api/v1/billing/payments/result": () => json(200, { ...order, status: "cancelled", subscription_ends_at: null }),
+    "GET /api/v1/billing/plans": () => json(200, [{ code: "kinder", monthly_quota: 100, member_limit: 1, tenant_kind: "personal", monthly_price: "10.00", yearly_price: null, payments: [{ ...option, period: "month" }] }]),
+    "POST /api/v1/billing/payments": () => json(201, { order: { ...order, id: 2, status: "pending", period: "month", subscription_ends_at: null }, payment_url: "http://localhost/checkout?client_reference_id=new-reference" }),
+    "GET /api/v1/billing/usage": () => json(200, { plan: null, active: false, month: { quota: 0, used: 0, remaining: 0 }, free: { remaining: 0 }, payments: [] }),
+    "GET /api/v1/billing/applications": () => json(200, []),
+    "GET /api/v1/billing/payments": () => json(200, [{ ...order, status: "cancelled", subscription_ends_at: null }]),
+  });
+  renderAt("/billing/return?session_id=cs_cancelled");
+  await screen.findByText("Cancelled");
+  await userEvent.click(screen.getByRole("link", { name: en("payments.plans") }));
+  await screen.findByText(en("payments.history"));
+  expect(backend.calls.filter(r => r.method === "POST")).toHaveLength(0);
+  await userEvent.click(within(await screen.findByTestId("plan-kinder")).getByRole("button", { name: en("plans.apply") }));
+  const dialog = await screen.findByRole("dialog");
+  expect(backend.calls.filter(r => r.method === "POST")).toHaveLength(0);
+  await userEvent.click(within(dialog).getByRole("button", { name: en("payments.continue") }));
+  await waitFor(() => expect(backend.count("POST /api/v1/billing/payments")).toBe(1));
+  expect(await backend.bodies("POST /api/v1/billing/payments")).toEqual([{ plan_code: "kinder", period: "month" }]);
+  expect(backend.count("POST /api/v1/billing/applications")).toBe(0);
+  expect(screen.queryByText(en("plans.received"))).not.toBeInTheDocument();
+});
+
+it("retains cancelled history without activation dates", async () => {
+  signedIn({
+    "GET /api/v1/billing/plans": () => json(200, []),
+    "GET /api/v1/billing/usage": () => json(200, { plan: null, active: false, month: { quota: 0, used: 0, remaining: 0 }, free: { remaining: 0 }, payments: [] }),
+    "GET /api/v1/billing/applications": () => json(200, []),
+    "GET /api/v1/billing/payments": () => json(200, [{ ...order, status: "cancelled", subscription_ends_at: null }]),
+  });
+  renderAt("/plans");
+  expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+  expect(screen.getByText(/\$20.00/)).toBeInTheDocument();
+  expect(screen.queryByText(/New expiry date/)).not.toBeInTheDocument();
+});
+
+it("isolates cancelled results across tenants", async () => {
+  signedIn({ "GET /api/v1/billing/payments/result": r => r.headers.get("X-Tenant-Id") === "5" ? json(200, { ...order, status: "cancelled", subscription_ends_at: null }) : json(404, { code: "not_found" }) }, { tenants: [PERSONAL, { ...ORG, is_owner: true }] });
+  localStorage.setItem("saiflow.pc.tenant.7", "5");
+  renderAt("/billing/return?session_id=cs_cancelled");
+  await screen.findByText("Cancelled");
+  await act(async () => useTenantChoice.getState().choose(null));
+  expect(await screen.findByText(en("payments.notFound"))).toBeInTheDocument();
+  expect(screen.queryByText("Cancelled")).not.toBeInTheDocument();
+});
+
 it("preserves full return URL through login (FR-SYS-185)", async () => {
   const backend = mockApi({ "GET /api/v1/me": () => json(401, { code: "unauthenticated" }) });
   function LocationProbe() { const location = useLocation(); return <output data-testid="location">{location.pathname + location.search}</output>; }

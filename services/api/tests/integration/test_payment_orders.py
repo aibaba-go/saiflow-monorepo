@@ -231,3 +231,33 @@ async def test_customer_query_is_read_only_and_isolated(api, db, line, mail):
     assert (
         await db.execute(text("select stripe_session_id from payment_orders"))
     ).scalar_one() is None
+
+
+async def test_cancelled_order_does_not_display_expired(api, db, line, mail):
+    from app.models import PaymentOrder
+    from app.services.payment_order_service import serialize
+
+    fake, owner, _, org, _ = await setup_payment(api, db, line, mail)
+    order, reference = await create_payment(owner, org)
+    assert "cancelled_at" in PaymentOrder.__table__.columns
+    await db.execute(
+        text(
+            "UPDATE payment_orders SET status='cancelled',cancelled_at=now(),"
+            "created_at=created_at-interval '25 hours',"
+            "closed_session_ids='[\"cs_closed\"]'::jsonb WHERE id=:id"
+        ),
+        {"id": order["id"]},
+    )
+    await db.commit()
+    fake.sessions["cs_closed"] = {"id": "cs_closed", "client_reference_id": reference}
+    history = await owner.get(PAYMENTS, headers=tenant(org))
+    result = await owner.get(
+        PAYMENTS + "/result", params={"session_id": "cs_closed"}, headers=tenant(org)
+    )
+    assert history.status_code == result.status_code == 200
+    for record in (history.json()[0], result.json()):
+        assert record["status"] == "cancelled" and record["cancelled_at"] is not None
+        assert "closed_session_ids" not in record and "cancelled_by_admin_id" not in record
+        assert record["subscription_ends_at"] is None
+    record = await serialize(db, await db.get(PaymentOrder, order["id"]))
+    assert "closed_session_ids" not in record and "cancelled_by_admin_id" not in record

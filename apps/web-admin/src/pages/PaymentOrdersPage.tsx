@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Form, Input, Modal, Select, Space, Table, Tag } from "antd";
+import { Alert, Button, Form, Input, Modal, Select, Space, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -16,6 +16,7 @@ export function PaymentOrdersPage() {
   const t = useT();
   const [status, setStatus] = useState<PaymentStatus | undefined>();
   const [resolving, setResolving] = useState<PaymentOrder | null>(null);
+  const [cancelled, setCancelled] = useState(false);
   const list = useQuery({ queryKey: [...paymentKeys.orders, status], queryFn: () => payments.list(status) });
   const columns: ColumnsType<PaymentOrder> = [
     { title: t("payments.tenant"), key: "tenant", render: (_, order) => <>{order.tenant_id ? <Link to={`/tenants/${order.tenant_id}/billing?kind=${order.plan_code === "kinder" ? "personal" : "organization"}`}>{order.tenant_id}</Link> : "—"} / {order.applicant_user_id ?? "—"}</> },
@@ -24,10 +25,11 @@ export function PaymentOrdersPage() {
     { title: t("payments.status"), key: "status", render: (_, order) => t(`payments.status.${order.status}`) },
     { title: t("payments.reason"), key: "reason", render: (_, order) => { const key = `payments.reason.${order.reason}`; return <>{isMessageKey(key) ? t(key) : "—"}<p>{order.resolution_note}</p></>; } },
     { title: t("payments.stripe"), key: "stripe", render: (_, order) => <>{order.stripe_session_id}<p>{order.payment_intent_id}</p></> },
-    { title: t("payments.times"), key: "time", render: (_, order) => <>{t("payments.created")}: {formatTime(order.created_at)}{order.paid_at && <p>{t("payments.paid")}: {formatTime(order.paid_at)}</p>}{order.activated_at && <p>{t("payments.activated")}: {formatTime(order.activated_at)}</p>}{order.resolved_at && <p>{t("payments.resolved")}: {formatTime(order.resolved_at)}</p>}</> },
-    { title: t("col.actions"), key: "actions", render: (_, order) => <Space><Recheck order={order} />{order.status === "needs_attention" && <Button onClick={() => setResolving(order)}>{t("payments.resolve")}</Button>}</Space> },
+    { title: t("payments.times"), key: "time", render: (_, order) => <>{t("payments.created")}: {formatTime(order.created_at)}{order.paid_at && <p>{t("payments.paid")}: {formatTime(order.paid_at)}</p>}{order.activated_at && <p>{t("payments.activated")}: {formatTime(order.activated_at)}</p>}{order.resolved_at && <p>{t("payments.resolved")}: {formatTime(order.resolved_at)}</p>}{order.cancelled_at && <><p>{t("payments.cancelled")}: {formatTime(order.cancelled_at)}</p><p>{t("payments.cancelledBy")}: {order.cancelled_by_admin_id ?? "—"}</p></>}</> },
+    { title: t("col.actions"), key: "actions", render: (_, order) => <Space><Recheck order={order} /><CancelOrder order={order} onCancelled={() => setCancelled(true)} />{order.status === "needs_attention" && <Button onClick={() => setResolving(order)}>{t("payments.resolve")}</Button>}</Space> },
   ];
   return <Page name="paymentOrders" title={t("nav.payments")} extra={<Select aria-label={t("payments.status")} placeholder={t("payments.all")} allowClear value={status} onChange={setStatus} options={paymentStatuses.map((value) => ({ value, label: t(`payments.status.${value}`) }))} style={{ width: 200 }} />}>
+    {cancelled && <Alert type="success" message={t("payments.cancelSuccess")} />}
     <ErrorText error={list.error} />
     <Table rowKey="id" columns={columns} dataSource={list.data ?? []} loading={list.isPending} scroll={{ x: 1400 }} pagination={{ pageSize: 20, hideOnSinglePage: true }} />
     {resolving && <ResolveDialog order={resolving} onClose={() => setResolving(null)} />}
@@ -44,6 +46,22 @@ function Recheck({ order }: { order: PaymentOrder }) {
     catch (err) { setError(err); }
   });
   return <><Button loading={submit.pending} disabled={order.status === "resolved" || submit.pending} onClick={() => void submit.run()}>{t("payments.recheck")}</Button><ErrorText error={error} /></>;
+}
+
+function CancelOrder({ order, onCancelled }: { order: PaymentOrder; onCancelled(): void }) {
+  const t = useT();
+  const client = useQueryClient();
+  const [error, setError] = useState<unknown>(null);
+  const disabled = !!(order.paid_at || order.subscription_id || order.activated_at || order.cancelled_at) || ["activated", "resolved", "cancelled"].includes(order.status);
+  const cancel = async () => {
+    setError(null);
+    try {
+      await payments.cancel(order.id);
+      onCancelled();
+      await client.invalidateQueries({ queryKey: paymentKeys.orders });
+    } catch (err) { setError(err); }
+  };
+  return <><ConfirmButton danger label={t("payments.cancel")} title={t("payments.confirmCancel")} description={t("payments.cancelDescription")} disabled={disabled} onConfirm={cancel} /><ErrorText error={error} /></>;
 }
 
 function ResolveDialog({ order, onClose }: { order: PaymentOrder; onClose(): void }) {

@@ -494,6 +494,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payment-orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Order */
+        post: operations["adminCancelPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/payment-orders/{order_id}/recheck": {
         parameters: {
             query?: never;
@@ -3821,6 +3838,59 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** AdminPaymentOrderOut */
+        AdminPaymentOrderOut: {
+            /** Activated At */
+            activated_at: string | null;
+            /** Amount */
+            amount: number;
+            /** Applicant User Id */
+            applicant_user_id: number | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /** Cancelled By Admin Id */
+            cancelled_by_admin_id?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Livemode */
+            livemode: boolean;
+            /** Paid At */
+            paid_at: string | null;
+            /** Payment Intent Id */
+            payment_intent_id: string | null;
+            /** Period */
+            period: string | null;
+            /** Plan Code */
+            plan_code: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "confirming" | "activated" | "failed" | "expired" | "cancelled" | "needs_attention" | "resolved";
+            /** Stripe Session Id */
+            stripe_session_id: string | null;
+            /** Subscription Ends At */
+            subscription_ends_at: string | null;
+            /** Subscription Id */
+            subscription_id: number | null;
+            /** Subscription Starts At */
+            subscription_starts_at: string | null;
+            /** Tenant Id */
+            tenant_id: number | null;
+        };
         /** AdminTemplateListOut */
         AdminTemplateListOut: {
             /** Items */
@@ -5542,6 +5612,8 @@ export interface components {
             amount: number;
             /** Applicant User Id */
             applicant_user_id: number | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -5571,7 +5643,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "confirming" | "activated" | "failed" | "expired" | "needs_attention" | "resolved";
+            status: "pending" | "confirming" | "activated" | "failed" | "expired" | "cancelled" | "needs_attention" | "resolved";
             /** Stripe Session Id */
             stripe_session_id: string | null;
             /** Subscription Ends At */
@@ -8787,7 +8859,7 @@ export interface operations {
     adminPaymentOrders: {
         parameters: {
             query?: {
-                status?: ("pending" | "confirming" | "activated" | "failed" | "expired" | "needs_attention" | "resolved") | null;
+                status?: ("pending" | "confirming" | "activated" | "failed" | "expired" | "cancelled" | "needs_attention" | "resolved") | null;
             };
             header?: never;
             path?: never;
@@ -8801,7 +8873,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentOrderOut"][];
+                    "application/json": components["schemas"]["AdminPaymentOrderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminCancelPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentOrderOut"];
                 };
             };
             /** @description Validation Error */
@@ -8832,7 +8935,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentOrderOut"];
+                    "application/json": components["schemas"]["AdminPaymentOrderOut"];
                 };
             };
             /** @description Validation Error */
@@ -8867,7 +8970,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentOrderOut"];
+                    "application/json": components["schemas"]["AdminPaymentOrderOut"];
                 };
             };
             /** @description Validation Error */

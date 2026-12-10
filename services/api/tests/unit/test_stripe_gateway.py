@@ -125,6 +125,50 @@ async def test_session_reads_expand_current_charge():
     assert (await gateway.find_sessions("reference", "plink_1"))[0]["id"] == "cs_1"
 
 
+async def test_expire_session_uses_checkout_endpoint():
+    import stripe
+
+    from app.integrations.stripe import StripeGateway
+
+    class Sessions:
+        async def expire_async(self, session_id):
+            return stripe.StripeObject.construct_from({"id": session_id, "status": "expired"}, None)
+
+    gateway = StripeGateway("sk_test_placeholder")
+    gateway.client = SimpleNamespace(
+        v1=SimpleNamespace(checkout=SimpleNamespace(sessions=Sessions()))
+    )
+    assert await gateway.expire_session("cs_close") == {"id": "cs_close", "status": "expired"}
+
+
+@pytest.mark.parametrize(
+    "failure,status,code",
+    [
+        ("invalid", 409, "payment_cancel_unconfirmed"),
+        ("connection", 503, "payments_unavailable"),
+    ],
+)
+async def test_expire_session_failure_is_sanitized(failure, status, code):
+    import stripe
+
+    from app.integrations.stripe import StripeGateway
+
+    class Sessions:
+        async def expire_async(self, session_id):
+            if failure == "invalid":
+                raise stripe.InvalidRequestError("secret-sentinel", "session")
+            raise stripe.APIConnectionError("secret-sentinel")
+
+    gateway = StripeGateway("sk_test_placeholder")
+    gateway.client = SimpleNamespace(
+        v1=SimpleNamespace(checkout=SimpleNamespace(sessions=Sessions()))
+    )
+    with pytest.raises(AppError) as exc:
+        await gateway.expire_session("cs_close")
+    assert (exc.value.status, exc.value.code) == (status, code)
+    assert "secret-sentinel" not in str(exc.value)
+
+
 async def test_unavailable_is_sanitized():
     import stripe
 

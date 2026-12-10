@@ -13,6 +13,12 @@ class FakeStripeGateway:
         self.links = {}
         self.sessions = {}
         self.fail_with = None
+        self.expired = []
+        self.expire_failures = {}
+        self.retrieve_failures = {}
+        self.hidden_sessions = set()
+        self.before_expire = None
+        self.after_expire = None
 
     def add_link(self, url=TEST_URL, *, amount=2000, currency="usd", livemode=False):
         link = {
@@ -42,7 +48,22 @@ class FakeStripeGateway:
             raise AppError(400, "payment_link_invalid", "payments.link_invalid", ["url"])
         return deepcopy(self.links[url])
 
+    async def expire_session(self, session_id):
+        if self.before_expire:
+            await self.before_expire(session_id)
+        if self.fail_with:
+            raise self.fail_with
+        if session_id in self.expire_failures:
+            raise self.expire_failures[session_id]
+        self.sessions[session_id]["status"] = "expired"
+        self.expired.append(session_id)
+        if self.after_expire:
+            await self.after_expire(session_id)
+        return deepcopy(self.sessions[session_id])
+
     async def retrieve_session(self, session_id):
+        if session_id in self.retrieve_failures:
+            raise self.retrieve_failures[session_id]
         if self.fail_with:
             raise self.fail_with
         if session_id not in self.sessions:
@@ -55,7 +76,9 @@ class FakeStripeGateway:
         return [
             deepcopy(s)
             for s in self.sessions.values()
-            if s.get("client_reference_id") == reference and s.get("payment_link") == link_id
+            if s.get("client_reference_id") == reference
+            and s.get("payment_link") == link_id
+            and s["id"] not in self.hidden_sessions
         ]
 
     def verify_event(self, payload, signature, secret):

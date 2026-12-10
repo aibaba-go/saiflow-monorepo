@@ -257,6 +257,8 @@ export const en = {
   "payments.status.activated": "Activated",
   "payments.status.failed": "Payment failed",
   "payments.status.expired": "Expired",
+  "payments.status.cancelled": "Cancelled",
+  "payments.cancelledHint": "This order was cancelled. Your subscription and quota are unchanged. Return to Plans and confirm a new payment to try again.",
   "payments.status.needs_attention": "Under review",
   "payments.status.resolved": "Resolved",
   "err.plan_period_priced": "This period is priced and must be paid online. Refresh to see current options.",

@@ -1,6 +1,6 @@
 # Stripe 一次性在线支付验证记录
 
-日期：2026-12-10。对应 [plan](plan.md) 与 [delta specs](specs/payments/spec.md)。
+日期：2026-12-10。对应 [plan](plan.md) 与 [delta specs](specs/payments/spec.md)。本文按历史实施和交付阶段保留证据，当前取消功能的结果与边界以末尾“本地取消增量验收”为准；此前发布不包含本次取消增量。
 
 ## 状态与授权边界
 
@@ -234,4 +234,65 @@ Deferred minors：上述三个已有前端 lint 警告及 Vite chunk 提示不�
 - 证据均在仓库 `temp/`：`stripe-routing-backend.log`、`stripe-routing-api-full.log`、`stripe-routing-pc-regression.log`、`stripe-routing-line-regression.log`、`stripe-line-stale-dialog-{red,green}.log`、`stripe-routing-lint-verified.log`、`stripe-routing-chrome.log`、`stripe-routing-{pc,line}-year.png`。一次全量前端运行读到了参数化测试的中间编辑版本（预期写死年付、实际正确发月付），同一断言改为核对当前参数后定向运行通过。
 - 后端全量：在同一隔离 PostgreSQL 环境运行 `pytest -q --tb=short --show-capture=no -p no:cacheprovider`，**2328 passed in 1272.56s（21 分 12 秒）**，退出码 0；见 `temp/stripe-routing-api-full.log`。
 - 作者自审：价格检查留在服务端，新增行锁覆盖价格检查到建单/申请提交的窗口；订单回跳不新增绑定或开通操作；共享回跳只传 Session ID，支付历史与结果查询保留租户上下文。独立审查未执行。既有已登录会话在 LINE 结果请求期间收到 401 的自动恢复不在本次验证范围；已验证的是以访客身份打开结果并显式登录后继续同一地址。
-- 未使用真实凭据、未付款、未改 TEST 的待审申请，也未提交、推送、部署或归档。真实 Stripe、Webhook 和 LINE iOS/Android 仍待验收。
+- 本地复验阶段未使用真实凭据、未付款、未改 TEST 的待审申请，也未提交、推送、部署或归档。真实 Stripe、Webhook 和 LINE iOS/Android 仍待验收。
+
+## 周期分流修复 TEST 交付（2026-12-10）
+
+- 本轮经用户授权，将支付修复提交 `449a115c7c59748936bfec264fa2518ebafdb831` 推送 develop；[CI / TEST 48470558723](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/48470558723) 的 backend、frontend、contract、scripts、stack、test-deploy-gate 和 deploy-test / deploy 均成功。TEST 部署于 **2026-12-10T04:29:23Z** 完成。
+- 发布后分别检查 PC、后台和 LINE 的 `/api/v1/health`：三站均 HTTP 200、`status=ok`、`database=ok`，且完整 SHA 与目标一致。PC 套餐页及返回页、后台支付订单页和 LINE 首页均返回 200 text/html；这只验证页面交付，不代表登录后或真实支付验收。
+- 无关工作区改动未提交；未改动 TEST 原有待审申请、未付款、未发布生产或归档。由负责人验收真实 Stripe 回调及 LINE 真机支付。本节发布结果留在本地，不再另行推送触发部署。
+
+## 本地取消增量验收（2026-12-10）
+
+本节对应 Tasks 12–16 的未提交工作区，不以此前 TEST 交付证明本增量。负责人只授权本地实施、测试、文档和浏览器验证；未操作截图中的 TEST 订单，未直接改库重置、支付、提交、推送、部署或归档。凭据只在服务器环境变量文件与 GitHub Secrets 中；本次只使用固定本地测试占位值，所有临时产物位于根 `temp/`，`legacy/` 未修改，无关工作区改动保留。
+
+### 命令与实际结果
+
+- Python 在 `services/api/` 执行，保留 `tests/db_target_guard.py`；目标仅为 `127.0.0.1:55449 / saiflow_test_stripe`，集成测试顺序运行，不与另一套测试并发。前缀为 `NO_PROXY=localhost,127.0.0.1 TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=55449 TEST_DB_NAME=saiflow_test_stripe TEST_DB_USER=postgres TEST_DB_PASSWORD=local-test-placeholder REQUIRE_INTEGRATION=1`。
+- 实际执行器 `temp/stripe-cancellation-verify.py` 先运行全部 `tests/integration/test_payment*.py`、`test_billing*.py`、`test_migrations.py`，以及 `tests/unit/test_stripe_gateway.py`、`test_billing_time.py`，随后运行不带测试路径的项目完整 pytest。基础命令为 `.venv/Scripts/python.exe -m pytest -q --tb=short --show-capture=no -p no:cacheprovider`。
+- 专项：**192 passed in 152.97s**，退出码 0，无跳过必需的集成测试；日志 `temp/stripe-cancellation-backend-focused.log`。完整后端：**2377 passed in 1103.07s (0:18:23)**，退出码 0，无失败或跳过；日志 `temp/stripe-cancellation-backend-full.log`。两组顺序运行，已读取完整结果。
+- 仓库根 `pnpm test`：**1281/1281**（api-client 5、ui 210、LINE 459、admin 238、PC 369），退出码 0；`pnpm lint` 退出码 0。使用已缓存的 pnpm 入口 `temp/npm-cache/_npx/c56e1cdeeb5b5fb6/node_modules/pnpm/bin/pnpm.mjs` 及同目录 `.bin` PATH，不安装依赖。日志 `temp/stripe-cancellation-frontend-full.log`、`stripe-cancellation-frontend-lint.log`。
+- 三应用分别执行 `pnpm --filter @saiflow/<app> exec tsc --noEmit -p tsconfig.json` 和 `exec vite build --outDir ../../temp/stripe-cancellation-build/<app>`，均退出 0；构建日志 `temp/stripe-cancellation-build.log`。
+- `.venv/Scripts/python.exe -m ruff check app tests alembic` 及改动的 13 个 Python 文件格式检查退出 0：`All checks passed! / 13 files already formatted`。以现有 venv 直接执行，不额外同步依赖；日志 `temp/stripe-cancellation-ruff.log`。
+- `pnpm generate:api-client` 与 api-client lint 通过，生成 `adminCancelPayment`、后台专属 DTO 和 cancelled 联合类型；接入专用 OpenAPI 没有新增后台接口，日志 `temp/stripe-cancellation-api-generation.log`。额外 Node 契约断言退出 0：客户 DTO 无 admin/关闭 ID，后台仅增加 admin，接入 API 无后台路径。最终文档和计划完成状态更新后，重新执行 OpenSpec strict 与 `git diff --check`，均退出 0。
+- 不宣称无警告：前端测试仍有 jsdom 的伪元素 `getComputedStyle` 不支持、React act 与 Antd 框架警告；lint 仍有前述三个未改动的报表 Hook 警告；构建有 chunk 大小和 temp outDir 不自动清空提示。未扩大范围处理这些事项。
+
+### TDD 与 AC 证据
+
+`C/O/W/M/U/A/P/L` 分别表示 `test_payment_cancellation.py`、`test_payment_orders.py`、`test_payment_webhooks.py`、`test_migrations.py`、`test_stripe_gateway.py`、后台 `pages/payments.test.tsx`、PC `pages/payments.test.tsx`、LINE `features/billing/billing.test.tsx`。Stripe 网络返回为测试替身，HTTP 权限、数据库事务、锁与约束是真实应用和隔离 PostgreSQL。
+
+| AC / 规则 | 本次测试证据 | 结果及边界 |
+|---|---|---|
+| 176-04、180-03 | O `test_cancelled_order_does_not_display_expired`；C `test_cancel_then_new_payment_has_new_reference`、`test_cancel_unavailable_and_tenant_visibility` | 25 小时仍 cancelled；手动新建 201/新引用，旧订单保留；跨租户 404，客户不见 admin/关闭 ID |
+| 178 取消终态、179-05 | W `test_cancelled_unpaid_events_remain_terminal`、`test_cancelled_late_paid_is_manual`、`test_cancelled_multiple_paid_sessions_preserve_evidence`、`test_resolved_cancelled_payment_never_activates`、`test_cancelled_payment_refund_keeps_cancellation_reason` | 未付款通知不恢复等待；迟到付款/重新核对转人工，多个 Session 唯一保留；resolved 不重开，退款不擦掉取消来源，无新增订阅 |
+| 181-03、182-04 | C `test_cancel_requires_admin_csrf_and_keys` | 客户/访客/owner 无后台会话被拒绝；CSRF 403，每项缺密钥 503，不能绕过依赖 |
+| 181-04、034-04 | C `test_cancel_unpaid_confirming_preserves_subscription`、`test_cancel_then_new_payment_has_new_reference` | 个人 Kinder 月付；原订阅余 10 天及非空预占，订阅/免费额度/配额预占快照相同；一条取消审计，无取消导致的订阅变更 |
+| 181-05 | C `test_cancel_rejects_unsafe_payment`、`test_cancel_rejects_local_terminal_order` | paid/no_payment_required、processing/succeeded/requires_capture、未知/未展开 Intent、已开通/已处理均拒绝，不强行关闭 |
+| 181-06、181-08 | C `test_cancel_failure_preserves_closure_evidence`、`test_cancel_expiry_race_is_rechecked`、`test_cancel_checks_all_related_sessions` | 发现/重读/关闭/部分失败；本地绑定与列表并集，关闭后重读与再次发现；成功关闭证据可重试，失败不写 cancelled_at，不关闭共用链接 |
+| 181-07、034-04 | C `test_cancel_is_idempotent` | 不同 admin 重试保留首次时间/admin，Stripe 不再关闭，成功取消审计一条 |
+| 181-09 | C `test_cancel_without_checkout_session` | 查询成功空集合且无绑定可取消，无订阅、共用链接保持可用 |
+| 181-10 | C `test_cancel_concurrent_webhook_and_recheck` | cancel-first 用 barrier 并发取消/通知/重查，无死锁；activation-first 先完成付款核对再取消，409 不覆盖。后一顺序不声称三请求同时竞速 |
+| 181-11 | W `test_cancelled_unpaid_events_remain_terminal`；C `test_cancel_concurrent_webhook_and_recheck` | 迟到未付款/失败/过期通知与未付款重查保持 cancelled，不新增订阅 |
+| 182-02/03 | U `test_expire_session_failure_is_sanitized`；C 不可用用例 | SDK InvalidRequest 固定 409，Stripe 异常固定 503，secret-sentinel 不外露；未读取实际凭据 |
+| 187-04～06 | A 取消确认、防重复、已付款/终态禁用、409/503、关闭失败重试、筛选/元数据用例 | 确认前无 POST，只有 HTTP 成功提示并刷新，不伪造状态；原链接/核对/必填处理说明保留 |
+| 184-02、185-07/08 | P 取消直达/轮询/历史、回套餐与再次确认、跨租户用例 | 停止等待且不触发激活缓存；导航无 POST，重新确认才新建，无申请收到或伪造到期日 |
+| 053-08/09 | L 对称取消与新确认用例，auth 回归 | LINE 同一终态和新地址，切换租户不串缓存；登录/共享 Session 回跳原行为保留 |
+| 迁移安全 | M `test_cancellation_migration_head_and_roundtrip`、`test_cancellation_migration_refuses_evidence_loss` 与旧迁移回归 | 0031 保留旧 pending/activated/订阅；取消或只有关闭证据时拒绝降级，不修改 0030 |
+
+真实 RED→GREEN：模型 6 个预期失败后 20 通过；迟到付款 10 个失败后 webhook/orders/audit 46 通过；SDK 3 个缺 adapter 失败后 9 通过；取消接口新增路由 RED 后 API/SDK/通知/订单/审计 85 通过；后台 13 个缺控件失败后 18 通过；PC 5 个、LINE 4 个缺文案失败后分别 23 与 billing/auth 54 通过。日志使用 `temp/stripe-cancellation-{model,webhook,sdk,api,admin,pc,line}-{red,green}.log`；夹具、环境或浏览器脚本选择器错误不计功能 RED。
+
+### 浏览器与作者审查
+
+三端实际开发服务使用本地固定模拟 API，端口为 LINE 55273、PC 55274、admin 55275。内置浏览器导航超时且页面空白后，使用本机 Chrome/CDP；没有权限拒绝后的换通道操作。`node temp/stripe-cancellation-browser.cjs` 最终退出 0，**14 项矩阵通过**：后台确认取消/元数据、处理中拒绝、部分失败重试、核对与必填说明处理、取消筛选、配置链接入口；PC/LINE 各自确认中→取消、4200ms 不再轮询且 GET-only、返回套餐无 POST 后手动确认新 URL、跨租户 404、未设价年付申请。结果 `temp/stripe-cancellation-browser-results.json` 的 `errors: []`、`requests: []`，console 只有 Vite/React 开发信息，无 error/warning；截图 `stripe-cancellation-admin-cancelled.png`、`stripe-cancellation-pc-cancelled.png`、`stripe-cancellation-line-cancelled.png` 均在 temp，已目视核对。后台截屏等待关闭动画完成，表格保持原横向滚动，PC/LINE 取消说明与返回入口完整。多个早期脚本失败来自隐藏旧 Popconfirm、语言选择器/表格测量行、文案以及 LINE hash 路由保留工作空间的错误假设；依据实际 DOM/源代码修正测试脚本，未修改产品逻辑，不计功能 RED。LINE 使用本地浏览器模式验证新 URL 跳转；真实 LIFF `openWindow` 只由组件测试验证参数，不声称完成手机或 Stripe 验收。
+
+作者单独审查了全部取消增量的权限/CSRF/双密钥、DTO 隔离、0031 证据保护、持久取消守卫、额外付款去重、行锁刷新、失败提交与三端只读回跳。取消只持有 order→audit，不调用 reconcile 或订阅服务；核对保留 SESSION→order→tenant→audit，逐 Session 提交。已确认开放会话关闭成功后才写 cancelled；部分关闭失败仅保存已确认 ID/失败审计，Stripe 与数据库非原子性不被隐藏。
+
+独立审查代理一次调用返回 `Agent type 'general-purpose' is disabled via disallowedTools configuration`，未换代理类型或渠道重试。当前是作者自审，弱于独立审查，不能称作独立审查通过。
+
+本轮裁决：使用根 temp JSON ledger 而非 `.superpowers` 临时目录，遵守临时隔离，成本是没有通用 skill workspace 格式；在已确认的 develop 工作区实施，不创建 worktree/分支、不 stash、不安装依赖，成本是改动仍与用户其他未提交内容同处一工作区；Ruff 使用已安装 venv 直接运行，覆盖相同模块，避免依赖同步。发布/归档步骤不在授权内，代码尚未交付 TEST，缺少真实 Stripe/LINE 设备和独立审查证据。
+
+Deferred minor：页面级取消成功提示在后续另一行失败时仍保留，当前行的失败消息和状态正确，但提示可能产生歧义；不扩大本轮范围做提示重设计。前述已有框架/lint/build 警告保留。
+
+### 后续真实验收（未执行）
+
+另行授权发布后才可将 0031 和新取消接口交付 TEST；截图订单不猜 ID、不直接改库。真实账号、所有关联 Session/展开 Intent、共用链接仍可创建新付款、取消与实际付款竞态、签名通知及 LINE iOS/Android 回跳均待负责人验收。当前旧 TEST 订单没有被本轮本地实施取消。

@@ -24,6 +24,8 @@ export const paymentsZh = {
   "payments.status.activated": "已开通",
   "payments.status.failed": "支付失败",
   "payments.status.expired": "已过期",
+  "payments.status.cancelled": "已取消",
+  "payments.cancelledHint": "订单已取消，原订阅和额度保持不变。请返回套餐页，重新选择并确认付款。",
   "payments.status.needs_attention": "待人工处理",
   "payments.status.resolved": "已处理",
   "plans.submitApplication": "提交线下申请",

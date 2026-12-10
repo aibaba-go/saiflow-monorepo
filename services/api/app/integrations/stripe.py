@@ -59,6 +59,17 @@ class StripeGateway:
         except stripe.StripeError:
             raise unavailable() from None
 
+    async def expire_session(self, session_id: str) -> dict:
+        try:
+            result = await self.client.v1.checkout.sessions.expire_async(session_id)
+            return result.to_dict()
+        except stripe.InvalidRequestError:
+            raise AppError(
+                409, "payment_cancel_unconfirmed", "payments.cancel_unconfirmed"
+            ) from None
+        except stripe.StripeError:
+            raise unavailable() from None
+
     async def find_sessions(self, reference: str, link_id: str) -> list[dict]:
         try:
             page = await self.client.v1.checkout.sessions.list_async(
