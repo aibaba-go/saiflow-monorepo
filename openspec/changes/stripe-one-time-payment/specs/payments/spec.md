@@ -56,17 +56,22 @@
 游客 SHALL NOT 在线支付。
 
 一个档位的一个周期 SHALL 只在以下条件同时满足时可以在线支付：
-- 已配置支付链接；
+- 所选周期已设价（包括零价），且已配置符合 FR-SYS-173、FR-SYS-174 的 Stripe 支付链接；测试链接可以预先保存，但未设价周期不能用它发起支付；
 - 档位适用于该租户（FR-SYS-012）；
-- 租户有有效订阅时，档位与当前档位相同（同档续费）。有效期内的跨档升级 SHALL NOT 在线支付，仍可提交申请；
+- 租户有有效订阅时，档位与当前档位相同（同档续费）。有效期内的跨档升级 SHALL NOT 在线支付；按 FR-SYS-032，仅未设价的周期可提交申请；
 - 租户没有待审批的申请（FR-SYS-032）。
 
 客户查看套餐目录或用量时，系统 SHALL 告知当前租户哪些档位与周期可以在线支付，以及各自的应付金额、币种与是否为测试链接。
 
 #### Scenario: AC-FR-SYS-175-01 同档续费可以，有效期内跨档不行
-- **GIVEN** 组织 O 的 Starter 订阅有效，Starter 与 Intermediate 的按月都已配置链接
+- **GIVEN** 组织 O 的 Starter 订阅有效，Starter 与 Intermediate 的按月都已设价且配置了链接，Intermediate 按年未设价
 - **WHEN** owner 查看可在线支付的档位，并为 Intermediate 按月发起在线支付
-- **THEN** 只有 Starter 可以在线支付；为 Intermediate 发起时返回 HTTP 409 与 `payment_unavailable`，不建立订单；Intermediate 的申请仍可提交
+- **THEN** 只有 Starter 可以在线支付；为 Intermediate 发起时返回 HTTP 409 与 `payment_unavailable`，不建立订单；Intermediate 仅按年可提交申请
+
+#### Scenario: AC-FR-SYS-175-04 未设价周期的测试链接
+- **GIVEN** Kinder 月付未设价，平台 admin 已保存月付测试链接
+- **WHEN** 本人查看套餐目录并直接请求建立 Kinder 月付订单
+- **THEN** 月付不在可支付选项中；请求返回 HTTP 409 与 `payment_unavailable`，不建立订单
 
 #### Scenario: AC-FR-SYS-175-02 已有待审批申请
 - **GIVEN** 组织 O 没有订阅，有一条待审批的申请，Starter 按月已配置链接
@@ -241,7 +246,7 @@
 - 客户 SHALL 看不到在线支付；
 - 发起在线支付与配置支付链接 SHALL 返回 HTTP 503 与错误码 `payments_not_configured`；
 - 通知接口 SHALL 返回 HTTP 503；
-- 申请与审批不受影响。
+- 未设价周期仍可申请，已有申请的审批不受影响。
 
 发起在线支付或配置链接时无法连接 Stripe，SHALL 返回 HTTP 503，不建立订单，配置不变。
 
@@ -250,7 +255,7 @@
 #### Scenario: AC-FR-SYS-182-01 未配置 Stripe
 - **GIVEN** 服务端没有配置 Stripe 密钥
 - **WHEN** 客户打开套餐目录并发起在线支付，平台 admin 配置支付链接
-- **THEN** 套餐目录中没有可在线支付的档位；发起与配置都返回 HTTP 503 与 `payments_not_configured`；申请仍可提交
+- **THEN** 套餐目录中没有可在线支付的档位；发起与配置都返回 HTTP 503 与 `payments_not_configured`；未设价周期的申请仍可提交
 
 #### Scenario: AC-FR-SYS-182-02 凭据不外露
 - **GIVEN** 服务端已配置两项 Stripe 凭据

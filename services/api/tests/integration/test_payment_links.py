@@ -74,6 +74,6 @@ async def test_admin_only_and_missing_configuration(api, db, line, mail):
     assert (await api.post("/api/v1/payments/stripe/webhook", json={})).status_code == 503
     assert (
         await user.post(
-            "/api/v1/billing/applications", json={"plan_code": "kinder", "period": "year"}
+            "/api/v1/billing/applications", json={"plan_code": "kinder", "period": "month"}
         )
     ).status_code == 201

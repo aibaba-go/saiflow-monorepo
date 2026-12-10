@@ -1,10 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Modal, Radio, Space, Spin, Typography } from "antd";
+import { Alert, Button, Space, Spin } from "antd";
 import { useState } from "react";
 
-import { PayDialog } from "../billing/PayDialog";
+import { PlanPeriodDialog } from "../billing/PayDialog";
 import { PaymentHistory } from "../billing/PaymentHistory";
-import type { PaymentOption } from "../billing/payments";
 import { formatTHB } from "../billing/money";
 import { applicableAction, type CatalogPlan } from "../billing/planRules";
 import { planName, UsageCard } from "../billing/UsageCard";
@@ -12,7 +11,6 @@ import { useUsage } from "../billing/useUsage";
 import { ErrorText } from "../components/ErrorText";
 import { Page } from "../components/Page";
 import { formatBangkokDateTime, formatCount } from "../format";
-import { useSubmit } from "../hooks/useSubmit";
 import { useT, type MessageKey } from "../i18n";
 import { Icon } from "../layout/icons";
 import { api, call } from "../services/api";
@@ -52,16 +50,12 @@ function PlanCard({
   action,
   pending,
   onChoose,
-  options,
-  onPay,
 }: {
   plan: CatalogPlan;
   current: boolean;
   action: "renew" | "apply" | null;
   pending: boolean;
   onChoose(): void;
-  options: PaymentOption[];
-  onPay(option: PaymentOption): void;
 }) {
   const t = useT();
   const org = plan.tenant_kind === "organization";
@@ -89,8 +83,6 @@ function PlanCard({
         </li>
       </ul>
       <div className="pc-plan__action">
-        <Space direction="vertical" style={{ width: "100%" }}>
-        {options.map((option) => <Button key={option.period} block size="large" type="primary" disabled={pending} onClick={() => onPay(option)}>{t(option.period === "month" ? "payments.payMonth" : "payments.payYear")}</Button>)}
         {action ? (
           <Button block size="large" type="primary" disabled={pending} onClick={onChoose}>
             {t(action === "renew" ? "plans.renew" : "plans.apply")}
@@ -98,36 +90,8 @@ function PlanCard({
         ) : (
           <span className="pc-plan__na">{current ? t("plans.inUse") : t("plans.unavailable")}</span>
         )}
-        </Space>
       </div>
     </article>
-  );
-}
-
-/** Choose the period and confirm the target plan before applying (FR-SYS-102). */
-function ApplyDialog({ plan, onSubmit, onClose }: { plan: CatalogPlan; onSubmit(period: Period): Promise<void>; onClose(): void }) {
-  const t = useT();
-  const [period, setPeriod] = useState<Period>("month");
-  const submit = useSubmit(() => onSubmit(period));
-  return (
-    <Modal
-      open
-      title={t("plans.choosePeriod")}
-      okText={t("common.confirm")}
-      cancelText={t("common.cancel")}
-      okButtonProps={{ loading: submit.pending, autoInsertSpace: false }}
-      cancelButtonProps={{ autoInsertSpace: false }}
-      onOk={() => void submit.run()}
-      onCancel={onClose}
-    >
-      <Space direction="vertical" size="middle">
-        <Radio.Group value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
-          <Radio value="month">{t("plans.monthly")}</Radio>
-          <Radio value="year">{t("plans.yearly")}</Radio>
-        </Radio.Group>
-        <Typography.Text strong>{t("plans.confirmTitle", { plan: planName(plan.code, t), period: t(PERIOD_KEY[period]) })}</Typography.Text>
-      </Space>
-    </Modal>
   );
 }
 
@@ -143,23 +107,18 @@ export function PlansPage() {
     queryFn: () => call(api.GET("/api/v1/billing/applications")),
     enabled: tenant !== null,
   });
-  const [paying, setPaying] = useState<{ tenantId: number; option: PaymentOption } | null>(null);
-  const [choosing, setChoosing] = useState<CatalogPlan | null>(null);
-  const [received, setReceived] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  const tenantId = tenant?.tenant_id;
+  const [choice, setChoice] = useState<{ tenantId: number | undefined; code: string } | null>(null);
+  const [receivedTenant, setReceivedTenant] = useState<number | undefined>();
+  const choosing = choice?.tenantId === tenantId ? catalog.data?.find((plan) => plan.code === choice?.code) : undefined;
 
   const apply = async (plan: CatalogPlan, period: Period) => {
-    setError(null);
-    setReceived(false);
-    try {
-      await call(api.POST("/api/v1/billing/applications", { body: { plan_code: plan.code, period } }));
-      setReceived(true);
-      await client.invalidateQueries({ queryKey: ["plan-applications"] });
-    } catch (err) {
-      setError(err);
-    } finally {
-      setChoosing(null);
-    }
+    setReceivedTenant(undefined);
+    await call(api.POST("/api/v1/billing/applications", { body: { plan_code: plan.code, period } }));
+    setChoice((current) => current === choice ? null : current);
+    setReceivedTenant(tenantId);
+    await client.invalidateQueries({ queryKey: ["plan-applications", tenantId] });
+    await client.invalidateQueries({ queryKey: ["plans", tenantId] });
   };
 
   const body = () => {
@@ -170,7 +129,7 @@ export function PlansPage() {
     const mayApply = can(tenant, "plan_apply");
     return (
       <Space direction="vertical" size="large" style={{ width: "100%" }}>
-        {received && <Alert type="success" showIcon message={t("plans.received")} />}
+        {receivedTenant !== undefined && receivedTenant === tenantId && <Alert type="success" showIcon message={t("plans.received")} />}
         {pending && (
           <Alert
             type="info"
@@ -182,7 +141,7 @@ export function PlansPage() {
             })}
           />
         )}
-        <ErrorText error={error} />
+        {applications.isError && <ErrorText error={applications.error} />}
         <UsageCard showPlanExpiryAlert />
         <section className="pc-plans" aria-labelledby="plans-heading">
           <div className="pc-plans__intro">
@@ -196,17 +155,16 @@ export function PlansPage() {
                 plan={plan}
                 current={plan.code === current}
                 action={applicableAction(plan, tenant?.kind ?? "personal", usage.data, mayApply)}
-                pending={!!pending}
-                onChoose={() => setChoosing(plan)}
-                options={mayApply && !pending ? plan.payments ?? [] : []}
-                onPay={(option) => tenant && setPaying({ tenantId: tenant.tenant_id, option })}
+                pending={!!pending || !applications.isSuccess}
+                onChoose={() => setChoice({ tenantId, code: plan.code })}
               />
             ))}
           </div>
         </section>
         {mayApply && <PaymentHistory key={tenant?.tenant_id} />}
-        {paying && paying.tenantId === tenant?.tenant_id && <PayDialog option={paying.option} onClose={() => setPaying(null)} />}
-        {choosing && <ApplyDialog plan={choosing} onSubmit={(period) => apply(choosing, period)} onClose={() => setChoosing(null)} />}
+        {choosing && mayApply && !pending && applications.isSuccess && (
+          <PlanPeriodDialog key={`${tenantId}:${choosing.code}`} plan={choosing} onApply={(period) => apply(choosing, period)} onClose={() => setChoice(null)} />
+        )}
       </Space>
     );
   };

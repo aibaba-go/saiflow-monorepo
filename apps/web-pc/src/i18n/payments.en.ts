@@ -26,7 +26,12 @@ export const paymentsEn = {
   "payments.status.expired": "Expired",
   "payments.status.needs_attention": "Under review",
   "payments.status.resolved": "Resolved",
-  "err.payment_unavailable": "Online payment is temporarily unavailable. Try again later or submit an application.",
+  "plans.submitApplication": "Submit offline application",
+  "payments.periodUnavailable": "Online payment is unavailable for this period.",
+  "payments.openLine": "View result in LINE Mini",
+  "payments.loginPc": "Log in on PC",
+  "err.plan_period_priced": "This period is priced and must be paid online. Refresh to see current options.",
+  "err.payment_unavailable": "Online payment is temporarily unavailable. Please try again later.",
   "err.payments_unavailable": "Stripe is temporarily unavailable. Please try again later.",
   "err.payments_not_configured": "Online payments are not configured.",
 } as const;

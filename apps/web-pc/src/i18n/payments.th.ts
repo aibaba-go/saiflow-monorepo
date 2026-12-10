@@ -26,7 +26,12 @@ export const paymentsTh = {
   "payments.status.expired": "หมดอายุ",
   "payments.status.needs_attention": "รอตรวจสอบ",
   "payments.status.resolved": "ดำเนินการแล้ว",
-  "err.payment_unavailable": "ไม่สามารถชำระออนไลน์ได้ชั่วคราว โปรดลองภายหลังหรือส่งคำขอ",
+  "plans.submitApplication": "ส่งคำขอชำระเงินแบบออฟไลน์",
+  "payments.periodUnavailable": "ไม่สามารถชำระออนไลน์สำหรับรอบนี้ได้",
+  "payments.openLine": "ดูผลใน LINE Mini",
+  "payments.loginPc": "เข้าสู่ระบบบนพีซี",
+  "err.plan_period_priced": "รอบนี้กำหนดราคาแล้วและต้องชำระออนไลน์ โปรดรีเฟรชเพื่อดูตัวเลือกปัจจุบัน",
+  "err.payment_unavailable": "ไม่สามารถชำระออนไลน์ได้ชั่วคราว โปรดลองอีกครั้งในภายหลัง",
   "err.payments_unavailable": "ไม่สามารถเชื่อมต่อ Stripe ได้ชั่วคราว โปรดลองภายหลัง",
   "err.payments_not_configured": "ยังไม่ได้ตั้งค่าการชำระออนไลน์",
 } as const;

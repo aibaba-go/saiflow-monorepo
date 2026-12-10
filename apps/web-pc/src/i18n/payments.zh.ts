@@ -26,7 +26,12 @@ export const paymentsZh = {
   "payments.status.expired": "已过期",
   "payments.status.needs_attention": "待人工处理",
   "payments.status.resolved": "已处理",
-  "err.payment_unavailable": "暂时无法在线支付，请稍后重试或提交申请。",
+  "plans.submitApplication": "提交线下申请",
+  "payments.periodUnavailable": "该周期暂不可在线支付。",
+  "payments.openLine": "返回 LINE Mini 查看结果",
+  "payments.loginPc": "在电脑端登录",
+  "err.plan_period_priced": "该周期已设价，须在线支付。请刷新查看当前可用选项。",
+  "err.payment_unavailable": "暂时无法在线支付，请稍后重试。",
   "err.payments_unavailable": "暂时无法连接 Stripe，请稍后重试。",
   "err.payments_not_configured": "在线支付尚未配置。",
 } as const;

@@ -11,7 +11,7 @@ from app.locks import xact_lock
 from app.models import PaymentOrder, Plan, Subscription
 from app.permissions import Permission
 from app.repositories import payment_repo
-from app.services import payment_link_service, subscription_service
+from app.services import payment_link_service, plan_service, subscription_service
 from app.services.audit_service import record
 from app.services.organization_service import Actor, fields_error
 from app.services.tenant_access import TenantContext, not_found, require
@@ -38,7 +38,7 @@ async def create(
     if plan is None or plan.tenant_kind != subscription_service.tenant_plan_kind(ctx.kind):
         raise fields_error(["plan_code"])
     link = await payment_repo.link(db, plan.code, period)
-    if link is None:
+    if link is None or plan_service.price_for_period(plan, period) is None:
         raise unavailable()
     try:
         found = await gateway.find_link(link.url)
@@ -53,7 +53,9 @@ async def create(
         subscription_service.is_active(sub, now) and sub.plan_code != plan.code
     ):
         raise unavailable()
-    await db.refresh(plan)
+    await db.refresh(plan, with_for_update=True)
+    if plan_service.price_for_period(plan, period) is None:
+        raise unavailable()
     try:
         values = payment_link_service.validate_link(found, plan, period)
     except AppError as exc:

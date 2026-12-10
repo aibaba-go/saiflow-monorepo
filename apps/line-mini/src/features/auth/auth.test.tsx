@@ -95,6 +95,35 @@ describe("explicit LINE linking", () => {
 });
 
 describe("boot (FR-SYS-040)", () => {
+  it("opens the tenant payment result from a LIFF handoff without activating it", async () => {
+    const api = mockApi(routes(USER));
+    api.set("GET /api/v1/billing/payments/result", () => json(200, {
+      id: 1, plan_code: "kinder", period: "year", amount: 2000, currency: "usd", livemode: false,
+      status: "activated", subscription_ends_at: "2027-12-10T00:00:00Z",
+    }));
+    start(api, fakeLiff(), "?payment_session=cs_test_return");
+    expect(await screen.findByText("Activated")).toBeInTheDocument();
+    expect(screen.getByText("New expiry date: 2027-12-10")).toBeInTheDocument();
+    expect(new URL(api.calls.find((r) => r.url.includes("/payments/result"))!.url).searchParams.get("session_id")).toBe("cs_test_return");
+    expect(api.calls.filter((r) => r.method === "POST")).toHaveLength(0);
+  });
+  it("queries the same payment only after the guest logs in from the result", async () => {
+    const api = mockApi(routes(GUEST));
+    api.set("POST /api/v1/auth/line", () => {
+      api.set("GET /api/v1/me", () => json(200, USER));
+      return json(200, USER);
+    });
+    api.set("GET /api/v1/billing/payments/result", () => json(404, { code: "not_found" }));
+    start(api, fakeLiff({ loggedIn: true }), "?payment_session=cs_test%2Breturn");
+    await userEvent.click(await screen.findByRole("button", { name: "Log in" }));
+    expect(api.count("GET /api/v1/billing/payments/result")).toBe(0);
+    await userEvent.click(await screen.findByRole("button", { name: "Log in with LINE" }));
+    expect(await screen.findByText(/Payment not found in this workspace/)).toBeInTheDocument();
+    const result = api.calls.find((r) => r.url.includes("/payments/result"));
+    expect(new URL(result!.url).searchParams.get("session_id")).toBe("cs_test+return");
+    expect(api.calls.filter((r) => r.method === "POST")).toHaveLength(1);
+  });
+
   it("uses the existing session without LINE login (040-01)", async () => {
     const api = mockApi(routes(USER));
     const liff = fakeLiff({ loggedIn: true });

@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Result, Space, Spin, Tag, Typography } from "antd";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { useMe } from "../auth/session";
 import { paymentAmount, payments } from "../billing/payments";
 import { planName } from "../billing/UsageCard";
 import { ErrorText } from "../components/ErrorText";
 import { Page } from "../components/Page";
+import { liffId } from "../config";
 import { formatBangkokDate } from "../format";
 import { useT } from "../i18n";
 import { ApiError } from "../services/errors";
@@ -19,8 +20,22 @@ export function PaymentReturnPage() {
   const t = useT();
   if (me.isPending) return <Spin />;
   if (me.isError) return <ErrorText error={me.error} />;
-  if (!me.data || me.data.kind !== "user") return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
-  return <Page name="payment-return" title={t("payments.result")}><PaymentResult /></Page>;
+  const id = new URLSearchParams(location.search).get("session_id");
+  const openLine = liffId && id && (
+    <a referrerPolicy="no-referrer" href={`https://liff.line.me/${encodeURIComponent(liffId)}?${new URLSearchParams({ payment_session: id })}`}>
+      {t("payments.openLine")}
+    </a>
+  );
+  const login = <Link to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}>{t("payments.loginPc")}</Link>;
+  return (
+    <Page name="payment-return" title={t("payments.result")}>
+      {me.data?.registered ? (
+        <><PaymentResult />{openLine}</>
+      ) : (
+        <Result title={t(id ? "payments.result" : "payments.notFound")} extra={<Space>{openLine}{login}</Space>} />
+      )}
+    </Page>
+  );
 }
 
 function PaymentResult() {

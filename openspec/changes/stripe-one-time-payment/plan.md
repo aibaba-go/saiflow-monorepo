@@ -2,17 +2,17 @@
 
 > **For agentic workers:** Use `executing-plans` in the main session; implement task-by-task with TDD. Do not create a second task document.
 
-**Goal:** 客户按月或按年一次性支付，平台逐档配置 Payment Link，经过签名通知与 Stripe 核对后至多开通一次订阅。
+**Goal:** PC 和 LINE Mini 按所选周期价格分流：已设价走 Stripe 一次性付款，未设价才走后台审批。
 
-**Architecture:** Stripe SDK 封装在 integrations，支付配置、订单、通知编排分别放在 services，经 repository 访问 PostgreSQL。通知先独立持久化，再在订单锁与既有租户锁内原子开通；客户结果查询只读，不参与开通。两个 Web 应用继续使用 Ant Design、React Query 与生成的 API client。
+**Architecture:** 共用后端按周期价格校验申请与支付；前端复用现有套餐、申请、订单接口。Stripe 继续使用同一个回跳地址，LINE Mini 从该页接收 Checkout Session ID，结果查询仍按当前租户鉴权、只读，不参与开通。
 
-**Tech Stack:** Python 3.12, FastAPI, SQLAlchemy async, PostgreSQL, Alembic, Stripe Python SDK, React 18, TypeScript, Ant Design, Vitest, pytest。
+**Tech Stack:** Python 3.12, FastAPI, SQLAlchemy async, PostgreSQL, Alembic, Stripe Python SDK, React 18, TypeScript, Ant Design, shadcn/ui, LIFF, Vitest, pytest。
 
-**Spec:** [proposal](proposal.md)、[payments](specs/payments/spec.md)、[billing](specs/billing/spec.md)、[web-pc](specs/web-pc/spec.md)、[web-admin](specs/web-admin/spec.md)。
+**Spec:** [proposal](proposal.md)、[payments](specs/payments/spec.md)、[billing](specs/billing/spec.md)、[web-pc](specs/web-pc/spec.md)、[line-mini](specs/line-mini/spec.md)、[web-admin](specs/web-admin/spec.md)。
 
 ## Global Constraints
 
-- FR-SYS-173～187；FR-SYS-012/030/034；STD-005/006；本 change 已确认，不扩展 LINE Mini 支付或自动扣款。
+- FR-SYS-173～187、FR-SYS-012/030/032/034/053；STD-005/006。PC、LINE Mini 客户支付同规则；不引入自动续费或自动扣款。
 - 只新增 `STRIPE_SECRET_KEY`、`STRIPE_WEBHOOK_SECRET`；不新增 `STRIPE_MODE`。两项凭据仅 API 服务接收，使用 SecretStr，不写日志。
 - 正式链接必须 THB 且金额等于套餐价格；测试链接允许共用且金额、币种不限。金额以最小货币单位的整数保存，不用浮点数计算。
 - 只允许一项、数量固定 1 的一次性链接；可替换或清除。订单保存快照，替换配置不改变旧订单。
@@ -143,6 +143,34 @@
 - [x] Run `openspec validate stripe-one-time-payment --strict`, backend Ruff/unit/integration payment and billing regressions, frontend full tests/lint/build including LINE Mini/API client. Record skipped integration tests honestly if no isolated DB can be used.
 - [x] Start local dev servers and exercise customer confirmation/history/result and admin configure/filter/recheck/resolve with browser tools and controlled fixtures. No live charge, no third-party secret upload. Store screenshots/logs in root temp, report boundary vs real Stripe TEST delivery.
 - [x] Self-review security/concurrency/spec coverage; record exact commands/results/remaining live TEST checks in verification.md. 作者自审与证据已记录，独立代理被配置禁用；最终后端全量 2,326、前端全量 1,249 项通过，首次环境错误及第二次监控测试竞态均保留记录，真实 Stripe TEST 联调仍待授权。Do not claim complete if a required flow is unimplemented or untested; no commit/deploy without explicit authorization.
+
+## Follow-up: PC 与 LINE Mini 按周期分流
+
+### Task 9: 服务器禁止错误路径（FR-SYS-032/175/176）
+
+**Files:** `services/api/app/services/{plan_application_service,payment_link_service,payment_order_service,plan_service}.py`；测试 `services/api/tests/integration/{test_billing_applications,test_billing_audit,test_payment_orders,test_payment_links}.py`。
+
+- [x] 先加 `test_priced_period_cannot_create_application`：Kinder 年付有价提交返回 409 `plan_period_priced`，申请列表为空；月付未设价返回 201 pending。零价同样返回 409。加 `test_unpriced_period_cannot_create_payment_with_test_link`：周期清除价格后仍可保留已保存的测试链接，目录和用量不列选项，创建订单返回 409 `payment_unavailable`，无订单。
+- [x] 在 `services/api/` 运行上述新增用例，确认旧逻辑分别错误地产生申请或支付选项/订单。原有申请/审批/审计测试改用未设价周期；先提交后设价的申请仍可批准，跨档测试使用已设价且配有测试链接的目标档位，待审批测试使用未设价周期创建申请。
+- [x] `plan_service.price_for_period(plan: Plan, period: str) -> Decimal | None` 复用统一的月/年价格选择。申请先保持权鉴与参数、档位校验，再对已设价拒绝；在线选项过滤未设价，建单在原有查 Stripe 前和刷新 Plan 后都检查所选周期有价。测试链接保存规则、订单接口路径、回调、已有申请和数据库结构不变。
+- [x] 用隔离 PostgreSQL 运行四个集成模块及 `test_payment_webhooks.py`（50 项通过）。
+- [x] 核对本次后端全量测试的最终结果：隔离 PostgreSQL 环境 2328 项通过，退出码 0。
+
+### Task 10: 双端套餐选择与历史（FR-SYS-183/184、FR-SYS-053）
+
+**Files:** `apps/web-pc/src/pages/{PlansPage.tsx,payments.test.tsx,billing.test.tsx}`、`apps/web-pc/src/billing/PayDialog.tsx`；`apps/line-mini/src/features/billing/{PlansPage.tsx,billing.test.tsx}` 及 LINE 支付交互/记录组件；两端 `i18n/{en,th,zh}.ts`。
+
+- [x] 双端新增并运行回归：有价的月／年分别只发对应 `{plan_code, period}` 的订单请求；月有价年无价和相反配置均只允许其中未设价的周期申请；旧目录缓存仍带未设价的测试链接时也只申请；有价无链接或者支付 API 返回 409 时不发申请、不显示申请收到。测试金额用 USD 20 和测试标记，成功 URL 指向本地模拟收银台。PC 支付挂起时不重复提交；LINE 切换租户不展示旧确认或支付记录。
+- [x] 卡片只提供一个开通／续费入口。周期确认时依据目录中的 `monthly_price`/`yearly_price` 是否为 `null` 分流；有价时才读取该周期的 `payments` 选项。有价无选项显示阻断提示；有选项显示 Stripe 金额与币种及测试标记，调用现有订单 API 后跳转返回的 `payment_url`。PC 当前窗口跳转；LINE 内用现有 `authLiff().openWindow` 打开系统浏览器，普通浏览器当前窗口跳转。发起失败留在套餐流程，不转申请；收到提示只在未设价申请成功时显示。目录、确认和历史按当前租户隔离；待审批与权限限制继续生效。LINE 套餐页支付记录复用现有列表 API，显示与 PC 一致的状态和有效期。
+- [x] 两端 Vitest 定向通过：PC 套餐与付款 29 项；LINE 套餐、登录与共享对话框 68 项。
+
+### Task 11: 共同回跳、登录与验收（FR-SYS-185、FR-SYS-053）
+
+**Files:** `apps/web-pc/src/pages/{PaymentReturnPage.tsx,payments.test.tsx}`；`apps/line-mini/src/App.tsx`、`apps/line-mini/src/features/auth/{session.ts,auth.test.tsx}`、LINE 支付结果页面与测试；`docs/30-design/adr/ADR-014-stripe-one-time-payments.md`、`docs/10-product/{PRD-SaiFlow.md,Glossary.md}`、`verification.md`。
+
+- [x] 测试 PC 未登录时显示 LINE Mini 回跳和 PC 登录入口，两者保留相同 Session ID，不查询未认证的订单数据；LINE 访客登录继续查询同一 Session；切换租户不复用结果，非本租户 404。验证待确认轮询到已开通、PC 60 秒停止轮询以及结果页从不发激活或建单请求。
+- [x] PC 回跳地址保持原样；有 LIFF 配置和有效 Session ID 时用固定的 LIFF 地址携带编码后的 `payment_session`，不携带认证凭据或指定租户。LINE 启动读取该参数并导航到 `#/billing/return?session_id=…`；复用 LINE 登录的返回地址和现有订单结果查询。成功时刷新该租户的用量和历史；如选错工作空间，引导回去切换，不自动跨租户查询。PC 和 LINE 都保持只读回跳。更新 ADR/产品边界与版本记录。
+- [x] OpenSpec 严格校验、全工作区前端测试与 lint、三应用 TypeScript 与 Vite 构建通过；PC 和 LINE 开发服务用本地模拟验证有价支付、无价申请、不可支付及回跳。真实 LINE iOS/Android 与真实 Stripe 验收单列在 `verification.md`。未提交、推送、发布、归档或调整 TEST 已有申请。
 
 ## Checkpoints and Execution
 

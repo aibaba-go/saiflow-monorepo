@@ -45,6 +45,10 @@ def parse_price(raw: object) -> object:
     return value
 
 
+def price_for_period(plan: Plan, period: str) -> Decimal | None:
+    return plan.monthly_price if period == "month" else plan.yearly_price
+
+
 async def list_plans(db: AsyncSession) -> list[Plan]:
     return list((await db.execute(select(Plan).order_by(Plan.sort_order))).scalars())
 

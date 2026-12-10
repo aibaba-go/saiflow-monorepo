@@ -31,6 +31,22 @@ async def create_payment(owner, org):
     return body["order"], reference
 
 
+async def test_unpriced_period_cannot_create_payment_with_test_link(api, db, line, mail):
+    _, owner, _, org, admin = await setup_payment(api, db, line, mail)
+    assert (
+        await admin.patch("/api/v1/admin/plans/starter", json={"monthly_price": None})
+    ).status_code == 200
+    headers = tenant(org)
+    result = await owner.post(
+        PAYMENTS, json={"plan_code": "starter", "period": "month"}, headers=headers
+    )
+    assert result.status_code == 409 and result.json()["code"] == "payment_unavailable"
+    catalog = (await owner.get("/api/v1/billing/plans", headers=headers)).json()
+    assert next(plan for plan in catalog if plan["code"] == "starter")["payments"] == []
+    assert (await owner.get("/api/v1/billing/usage", headers=headers)).json()["payments"] == []
+    assert (await owner.get(PAYMENTS, headers=headers)).json() == []
+
+
 async def test_create_and_expiry(api, db, line, mail):
     fake, owner, uid, org, admin = await setup_payment(api, db, line, mail)
     usage = (await owner.get("/api/v1/billing/usage", headers=tenant(org))).json()
@@ -79,11 +95,12 @@ async def test_admin_filters_displayed_expiry(api, db, line, mail):
 
 async def test_pending_application_and_upgrade(api, db, line, mail):
     fake, owner, uid, org, admin = await setup_payment(api, db, line, mail)
-    await owner.post(
+    application = await owner.post(
         "/api/v1/billing/applications",
-        json={"plan_code": "starter", "period": "month"},
+        json={"plan_code": "intermediate", "period": "month"},
         headers=tenant(org),
     )
+    assert application.status_code == 201, application.text
     result = await owner.post(
         PAYMENTS, json={"plan_code": "starter", "period": "month"}, headers=tenant(org)
     )
@@ -91,7 +108,14 @@ async def test_pending_application_and_upgrade(api, db, line, mail):
     assert (await owner.get("/api/v1/billing/usage", headers=tenant(org))).json()["payments"] == []
     await db.execute(text("update plan_applications set status='rejected'"))
     await db.commit()
-    await admin.put("/api/v1/admin/plans/intermediate/payment-links/month", json={"url": TEST_URL})
+    assert (
+        await admin.patch("/api/v1/admin/plans/intermediate", json={"monthly_price": "999"})
+    ).status_code == 200
+    assert (
+        await admin.put(
+            "/api/v1/admin/plans/intermediate/payment-links/month", json={"url": TEST_URL}
+        )
+    ).status_code == 200
     await admin.put(
         f"/api/v1/admin/tenants/{org}/subscription",
         json={"plan_code": "starter", "period": "month"},

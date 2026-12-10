@@ -135,6 +135,9 @@ export async function boot(): Promise<void> {
       deps.navigate(intent.returnTo);
     } else if (intent && deps.liff.isLoggedIn()) {
       await completeLogin(intent.returnTo);
+    } else if (params.get("payment_session")) {
+      const sessionId = params.get("payment_session")!;
+      deps.navigate(`/billing/return?${new URLSearchParams({ session_id: sessionId })}`);
     } else if (params.get("entry") === "register" && !(me.kind === "user" && me.registered)) {
       await startLogin("/my");
     }

@@ -40,7 +40,7 @@ def validate_link(found: dict, plan: Plan, period: str) -> dict:
         raise AppError(400, "payment_link_invalid", "payments.link_invalid", ["url"])
     currency = price["currency"].lower()
     live = found["livemode"]
-    listed_price = plan.monthly_price if period == "month" else plan.yearly_price
+    listed_price = plan_service.price_for_period(plan, period)
     if live and (currency != "thb" or listed_price is None or amount != listed_price * 100):
         raise AppError(400, "payment_link_amount_mismatch", "payments.amount_mismatch", ["url"])
     return {
@@ -125,9 +125,9 @@ async def availability(db: AsyncSession, ctx: TenantContext, configured: bool) -
             continue
         if subscription_service.is_active(sub, now) and sub.plan_code != plan.code:
             continue
-        price = plan.monthly_price if link.period == "month" else plan.yearly_price
-        if link.livemode and (
-            price is None or link.currency != "thb" or link.amount != price * 100
+        price = plan_service.price_for_period(plan, link.period)
+        if price is None or (
+            link.livemode and (link.currency != "thb" or link.amount != price * 100)
         ):
             continue
         options.append(

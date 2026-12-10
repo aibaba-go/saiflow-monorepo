@@ -74,7 +74,7 @@ describe("plans (FR-SYS-102)", () => {
     await userEvent.click(within(card("intermediate")).getByRole("button", { name: en("plans.renew") }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(en("plans.confirmTitle", { plan: "Intermediate", period: en("plans.periodMonth") }))).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: en("common.confirm") }));
+    await userEvent.click(within(dialog).getByRole("button", { name: en("plans.submitApplication") }));
     expect(await screen.findByText(en("plans.received"))).toBeInTheDocument();
     expect(await screen.findByText(en("plans.pending", { plan: "Intermediate", period: en("plans.periodMonth"), date: "2026-11-06 10:00" }))).toBeInTheDocument();
     await waitFor(() => expect(within(card("advance")).getByRole("button", { name: en("plans.apply") })).toBeDisabled());

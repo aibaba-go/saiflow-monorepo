@@ -12,6 +12,8 @@ import { useTenantChoice } from "../tenants/useCurrentTenant";
 import { en, renderAt, signedIn, userEvent } from "../test/app";
 import { json, mockApi } from "../test/mockApi";
 
+vi.mock("../config", async (original) => ({ ...await original<typeof import("../config")>(), liffId: "123-test-liff" }));
+
 afterEach(() => vi.restoreAllMocks());
 
 const option = { plan_code: "kinder", period: "year", amount: 2000, currency: "usd", livemode: false };
@@ -23,9 +25,9 @@ beforeEach(() => {
   useTenantChoice.getState().reset();
 });
 
-it("confirms the server amount and test mode, retaining offline application (FR-SYS-183)", async () => {
+it.each(["month", "year"] as const)("routes the priced %s to Stripe and only offers offline for the other period (FR-SYS-183)", async (period) => {
   const backend = signedIn({
-    "GET /api/v1/billing/plans": () => json(200, [{ code: "kinder", monthly_quota: 100, member_limit: 1, tenant_kind: "personal", monthly_price: null, yearly_price: "888.00", payments: [option] }]),
+    "GET /api/v1/billing/plans": () => json(200, [{ code: "kinder", monthly_quota: 100, member_limit: 1, tenant_kind: "personal", monthly_price: period === "month" ? "888.00" : null, yearly_price: period === "year" ? "888.00" : null, payments: [option, { ...option, period: "month" }] }]),
     "GET /api/v1/billing/usage": () => json(200, { plan: null, active: false, month: { quota: 0, used: 0, remaining: 0 }, free: { remaining: 0 }, payments: [option] }),
     "GET /api/v1/billing/applications": () => json(200, []),
     "GET /api/v1/billing/payments": () => json(200, [order]),
@@ -33,15 +35,22 @@ it("confirms the server amount and test mode, retaining offline application (FR-
   });
   renderAt("/plans");
   const card = await screen.findByTestId("plan-kinder");
-  expect(within(card).getByRole("button", { name: en("plans.apply") })).toBeInTheDocument();
-  await userEvent.click(within(card).getByRole("button", { name: en("payments.payYear") }));
+  expect(within(card).getAllByRole("button")).toHaveLength(1);
+  await userEvent.click(within(card).getByRole("button", { name: en("plans.apply") }));
   const dialog = await screen.findByRole("dialog");
+  await userEvent.click(within(dialog).getByRole("radio", { name: en(period === "month" ? "plans.yearly" : "plans.monthly") }));
+  expect(within(dialog).getByRole("button", { name: en("plans.submitApplication") })).toBeEnabled();
+  expect(within(dialog).queryByRole("button", { name: en("payments.continue") })).not.toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole("radio", { name: en(period === "month" ? "plans.monthly" : "plans.yearly") }));
   expect(dialog).toHaveTextContent("$20.00");
   expect(dialog).toHaveTextContent(en("payments.test"));
   expect(dialog).toHaveTextContent(en("payments.once"));
   await userEvent.click(within(dialog).getByRole("button", { name: en("payments.continue") }));
   await waitFor(() => expect(backend.count("POST /api/v1/billing/payments")).toBe(1));
   expect(await within(dialog).findByText(en("err.payment_unavailable"))).toBeInTheDocument();
+  expect(await backend.bodies("POST /api/v1/billing/payments")).toEqual([{ plan_code: "kinder", period }]);
+  expect(backend.count("POST /api/v1/billing/applications")).toBe(0);
+  expect(screen.queryByText(en("plans.received"))).not.toBeInTheDocument();
   expect(await screen.findByText(en("payments.history"))).toBeInTheDocument();
 });
 
@@ -58,11 +67,13 @@ it("offers both Starter periods but keeps an unconfigured plan offline (FR-SYS-1
   localStorage.setItem("saiflow.pc.tenant.7", "5");
   renderAt("/plans");
   const starter = await screen.findByTestId("plan-starter");
-  expect(within(starter).getByRole("button", { name: en("payments.payMonth") })).toBeEnabled();
-  expect(within(starter).getByRole("button", { name: en("payments.payYear") })).toBeEnabled();
   const intermediate = screen.getByTestId("plan-intermediate");
-  expect(within(intermediate).getByRole("button", { name: en("plans.apply") })).toBeInTheDocument();
-  expect(within(intermediate).queryByRole("button", { name: en("payments.payMonth") })).not.toBeInTheDocument();
+  expect(within(intermediate).getAllByRole("button")).toHaveLength(1);
+  await userEvent.click(within(starter).getByRole("button", { name: en("plans.apply") }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByRole("button", { name: en("payments.continue") })).toBeEnabled();
+  await userEvent.click(within(dialog).getByRole("radio", { name: en("plans.yearly") }));
+  expect(within(dialog).getByRole("button", { name: en("payments.continue") })).toBeEnabled();
 });
 
 it.each(["permission", "application"] as const)("hides online entry when blocked by %s (FR-SYS-183)", async (blocked) => {
@@ -76,8 +87,13 @@ it.each(["permission", "application"] as const)("hides online entry when blocked
   renderAt("/plans");
   await screen.findByTestId("plan-starter");
   if (blocked === "application") await screen.findByText(/in review/);
-  expect(screen.queryByRole("button", { name: en("payments.payYear") })).not.toBeInTheDocument();
-  if (blocked === "permission") expect(backend.count("GET /api/v1/billing/payments")).toBe(0);
+  const action = within(screen.getByTestId("plan-starter")).queryByRole("button", { name: en("plans.apply") });
+  if (blocked === "permission") {
+    expect(action).not.toBeInTheDocument();
+    expect(backend.count("GET /api/v1/billing/payments")).toBe(0);
+  } else {
+    expect(action).toBeDisabled();
+  }
 });
 
 it.each([
@@ -96,8 +112,9 @@ it("prevents duplicate payment creation while the request is pending (FR-SYS-183
     "POST /api/v1/billing/payments": async () => { await new Promise<void>((resolve) => { finish = resolve; }); return json(409, { code: "payment_unavailable" }); },
   });
   renderAt("/plans");
-  await userEvent.click(await screen.findByRole("button", { name: en("payments.payYear") }));
+  await userEvent.click(await screen.findByRole("button", { name: en("plans.apply") }));
   const dialog = await screen.findByRole("dialog");
+  await userEvent.click(within(dialog).getByRole("radio", { name: en("plans.yearly") }));
   const confirm = within(dialog).getByRole("button", { name: en("payments.continue") });
   await userEvent.click(confirm);
   await waitFor(() => expect(confirm).toBeDisabled());
@@ -175,9 +192,12 @@ it("isolates payment result requests across organization switches (FR-SYS-185)",
 });
 
 it("preserves full return URL through login (FR-SYS-185)", async () => {
-  mockApi({ "GET /api/v1/me": () => json(401, { code: "unauthenticated" }) });
+  const backend = mockApi({ "GET /api/v1/me": () => json(401, { code: "unauthenticated" }) });
   function LocationProbe() { const location = useLocation(); return <output data-testid="location">{location.pathname + location.search}</output>; }
   renderWithProviders(<><AppRoutes /><LocationProbe /></>, { route: "/billing/return?session_id=cs_test" });
+  expect(await screen.findByRole("link", { name: "View result in LINE Mini" })).toHaveAttribute("href", "https://liff.line.me/123-test-liff?payment_session=cs_test");
+  expect(backend.count("GET /api/v1/billing/payments/result")).toBe(0);
+  await userEvent.click(screen.getByRole("link", { name: "Log in on PC" }));
   expect(await screen.findByText(en("login.title"))).toBeInTheDocument();
   expect(screen.getByTestId("location")).toHaveTextContent("/login?next=%2Fbilling%2Freturn%3Fsession_id%3Dcs_test");
   expect(screen.queryByText(en("payments.result"))).not.toBeInTheDocument();
