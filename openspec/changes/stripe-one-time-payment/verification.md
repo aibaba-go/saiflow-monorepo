@@ -196,3 +196,13 @@ Deferred minors：上述三个已有前端 lint 警告及 Vite chunk 提示不�
 3. 核对本环境 Webhook 路径、六种事件及 Payment Link 的返回占位符，确认签名密钥属于同一个目标与环境。
 4. 经授权使用 Stripe 测试付款验证：创建订单 → Stripe 支付 → 公网签名通知 → 一段订阅 → 返回页；重复送达、丢通知后台补查、退款/争议人工处理。
 5. 真实登录失效返回、跨租户查询与金额/币种标识由负责人验收。Production 另行授权并使用已验收的同一提交。
+
+## Actions 发布门禁与既有规则测试拆分（2026-12-10）
+
+- 支付代码提交 `8af4927b70a34c7431d97f6709a81b91bdd52ca9` 已推送 develop。CI [48435663053](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/48435663053) 首次及一次正常失败任务重跑均因同一既有前端用例 `pause, resume and disable submit the latest revision` 超过 15 秒而失败，未进入 TEST 部署。backend、contract、scripts、stack 均成功；首次后端为 **2326 passed in 739.17s**，支付前端用例均通过。未绕过门禁或修改 CI/CD。
+- TEST 发布前实际三站健康为 200、数据库 ok，版本仍为 `f8a5db1a19f060e2071940df555eebc1c0294ccc`。本机 Python 读取公网超时，curl 对同一站点成功，后续检查使用 curl；不据此声称 TEST 故障。证据：`temp/stripe-release/test-before.log`。
+- 定位：失败测试、规则页和 15 秒配置均未被支付提交修改；该测试在单个预算内执行三次完整菜单/确认/刷新交互。正常本地重跑规则文件 **17/17**，失败用例耗时 **1.864s**。受控为每次点击增加 1.7 秒延迟（仅 `temp/stripe-release/` 中的配置和 setup），原测试 **RED：超过 15000ms**，不是业务断言失败。
+- 修正仅涉及 `apps/web-admin/src/pages/sync/rules.test.tsx`：拆成“暂停后恢复”和“恢复后停用”两个两步序列，保留所有状态、请求次数和 revision 4/5/6 的准确请求断言。相同延迟 **GREEN：2/2，26.74s**；不延长超时、不重试测试、不改生产 UI。对应 FR-ENTRY-010 的状态管理与版本冲突契约。
+- Ruling: 拆分过长的组合测试而非扩大总超时 — 两条重叠状态序列仍分别证明刷新后采用最新 revision，受控延迟下每例少一次完整交互 — 成本：多一次初始渲染，前端总用例增加 1；不声称受控延迟能测量 GitHub runner 的实际 CPU 状态。
+- 修正后完整 `pnpm -r test` **1250/1250**（api-client 5、ui 210、LINE 447、admin 225、PC 363）；admin lint 与 `git diff --check` 通过。日志：`rules-local-recheck.log`、`rules-timing-red.log`、`rules-timing-green.log`、`frontend-full-recheck.log`、`admin-lint-recheck.log`，均在 `temp/stripe-release/`。
+- 此测试修正及本记录将作为独立后续提交推送 develop，再由正常 Actions 验证和发布 TEST；真实支付仍由负责人执行，生产与归档仍未授权。

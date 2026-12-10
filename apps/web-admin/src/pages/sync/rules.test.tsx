@@ -39,20 +39,23 @@ it("lists rule target, template, tenant, steps, status, version and success/fail
   expect(within(row).getByText("3")).toBeInTheDocument();
 });
 
-it("pause, resume and disable submit the latest revision", async () => {
-  let current = { ...rule };
+it.each([
+  { name: "pause then resume", status: "ACTIVE", revision: 4, actions: ["Pause", "Resume"], expected: [{ status: "PAUSED", revision: 4 }, { status: "ACTIVE", revision: 5 }] },
+  { name: "resume then disable", status: "PAUSED", revision: 5, actions: ["Resume", "Disable"], expected: [{ status: "ACTIVE", revision: 5 }, { status: "DISABLED", revision: 6 }] },
+])("$name submit the latest revision", async ({ status, revision, actions, expected }) => {
+  let current = { ...rule, status, revision };
   const api = setup({
     [`GET ${prefix}/rules`]: () => json(200, { items: [current] }),
     [`POST ${prefix}/rules/7/status`]: async request => { const body = await request.json(); current = { ...current, status: body.status, revision: current.revision + 1 }; return json(200, current); },
   });
   renderAt("/sync/rules");
-  for (const label of ["Pause", "Resume", "Disable"]) {
+  for (const label of actions) {
     await chooseAction(label);
     await userEvent.click(await screen.findByRole("button", { name: "OK" }));
-    await waitFor(() => expect(api.count(`POST ${prefix}/rules/7/status`)).toBe(["Pause", "Resume", "Disable"].indexOf(label) + 1));
+    await waitFor(() => expect(api.count(`POST ${prefix}/rules/7/status`)).toBe(actions.indexOf(label) + 1));
     await waitFor(() => expect(screen.getByText(label === "Pause" ? "Paused" : label === "Resume" ? "Active" : "Disabled")).toBeInTheDocument());
   }
-  expect(await api.bodies(`POST ${prefix}/rules/7/status`)).toEqual([{ status: "PAUSED", revision: 4 }, { status: "ACTIVE", revision: 5 }, { status: "DISABLED", revision: 6 }]);
+  expect(await api.bodies(`POST ${prefix}/rules/7/status`)).toEqual(expected);
 });
 
 it("copy can select another target without changing the original", async () => {
