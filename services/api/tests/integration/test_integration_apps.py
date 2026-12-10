@@ -46,6 +46,65 @@ async def grant(sync_admin, reader_case, db):
     return {"tenant_id": tenant, "rule_id": saved["id"]}
 
 
+async def test_retry_limit_default_and_application_isolation(sync_admin, grant):
+    a = await create(sync_admin, grants=[grant])
+    b = await create(sync_admin, name="Retry other", grants=[grant])
+    assert a["retry_limit"] == b["retry_limit"] == 3
+    data = {
+        k: v
+        for k, v in body(grants=[grant], revision=a["revision"], retry_limit=2).items()
+        if k != "enabled"
+    }
+    response = await sync_admin.put(f"{PATH}/{a['id']}", json=data)
+    assert response.status_code == 200, response.text
+    updated = response.json()
+    assert updated["retry_limit"] == 2
+    assert updated["appid"] == a["appid"] and updated["app_secret"] == a["app_secret"]
+    assert updated["rate_per_minute"] == a["rate_per_minute"]
+    assert updated["max_concurrency"] == a["max_concurrency"]
+    assert updated["grants"] == a["grants"]
+    assert (await sync_admin.get(f"{PATH}/{b['id']}")).json()["retry_limit"] == 3
+
+
+@pytest.mark.parametrize("limit", [-1, 101, 1.5, True, "3"])
+async def test_retry_limit_strict_range(sync_admin, db, limit):
+    response = await sync_admin.post(PATH, json=body(retry_limit=limit))
+    assert response.status_code == 422, response.text
+    assert response.json()["fields"] == ["retry_limit"]
+    assert await db.scalar(text("SELECT count(*) FROM integration_apps")) == 0
+
+
+@pytest.mark.parametrize("limit", [0, 100])
+async def test_retry_limit_boundaries_accepted(sync_admin, limit):
+    saved = await create(sync_admin, retry_limit=limit)
+    assert saved["retry_limit"] == limit
+
+
+async def test_retry_limit_conflict_and_existing_snapshot(sync_admin, grant, db):
+    from uuid import uuid4
+
+    from app.integration.consumption_types import ConsumptionScope
+    from app.repositories.integration_consumption_repo import insert_record
+
+    app = await create(sync_admin, grants=[grant])
+    rule_code = app["grants"][0]["rule_code"]
+    scope = ConsumptionScope(app["id"], grant["tenant_id"], grant["rule_id"], rule_code)
+    record = await insert_record(db, uuid4(), scope, "a" * 64, "b" * 64, "encrypted", 3)
+    record.status, record.retry_count = "EXHAUSTED", 3
+    await db.commit()
+    data = {
+        k: v for k, v in body(grants=[grant], revision=1, retry_limit=9).items() if k != "enabled"
+    }
+    response = await sync_admin.put(f"{PATH}/{app['id']}", json=data)
+    assert response.status_code == 200, response.text
+    assert response.json()["retry_limit"] == 9
+    assert (await sync_admin.put(f"{PATH}/{app['id']}", json=data)).status_code == 409
+    repeated = await insert_record(db, uuid4(), scope, "a" * 64, "b" * 64, "other", 9)
+    assert (repeated.retry_limit, repeated.retry_count, repeated.status) == (3, 3, "EXHAUSTED")
+    audit = str((await db.execute(text("SELECT row_to_json(audit_log) FROM audit_log"))).all())
+    assert app["app_secret"] not in audit
+
+
 async def test_create_generates_unique_random_credentials(sync_admin):
     a, b = await create(sync_admin), await create(sync_admin, name="Second")
     assert a["appid"] != b["appid"] and a["app_secret"] != b["app_secret"]

@@ -216,6 +216,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/integration/consumption-monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consumption Monitor */
+        get: operations["adminIntegrationConsumptionMonitor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/consumptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Consumptions */
+        get: operations["adminIntegrationListConsumptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/consumptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Consumption */
+        get: operations["adminIntegrationGetConsumption"];
+        /** Update Consumption */
+        put: operations["adminIntegrationUpdateConsumption"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/consumptions/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Consumption */
+        post: operations["adminIntegrationDeleteConsumption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/consumptions/{id}/fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fail Consumption */
+        post: operations["adminIntegrationFailConsumption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/integration/logs": {
         parameters: {
             query?: never;
@@ -4256,6 +4342,195 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** ConsumptionChainCheck */
+        ConsumptionChainCheck: {
+            /**
+             * Scope
+             * @default page_and_boundaries
+             * @constant
+             */
+            scope: "page_and_boundaries";
+            /** Valid */
+            valid: boolean;
+        };
+        /** ConsumptionChangeOut */
+        ConsumptionChangeOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "ISSUED" | "RESULT_SUCCESS" | "RESULT_FAILURE" | "ADMIN_UPDATE" | "ADMIN_FAIL" | "DELETED";
+            /** Actor Id */
+            actor_id: string | null;
+            /**
+             * Actor Type
+             * @enum {string}
+             */
+            actor_type: "application" | "admin" | "system";
+            /**
+             * After Note Code
+             * @enum {string}
+             */
+            after_note_code: "NONE" | "MANUAL_CHECK_REQUIRED" | "MANUAL_CHECK_COMPLETED";
+            /** After Retry Count */
+            after_retry_count: number;
+            /**
+             * After Status
+             * @enum {string}
+             */
+            after_status: "PENDING" | "RETRY_PENDING" | "SUCCEEDED" | "EXHAUSTED" | "DELETED";
+            /** Attempt Id */
+            attempt_id: string | null;
+            /** Before Note Code */
+            before_note_code: ("NONE" | "MANUAL_CHECK_REQUIRED" | "MANUAL_CHECK_COMPLETED") | null;
+            /** Before Retry Count */
+            before_retry_count: number | null;
+            /** Before Status */
+            before_status: ("PENDING" | "RETRY_PENDING" | "SUCCEEDED" | "EXHAUSTED" | "DELETED") | null;
+            /** Error Code */
+            error_code: ("CLIENT_PROCESSING_FAILED" | "EXTERNAL_DEPENDENCY_FAILED" | "INVALID_CLIENT_RESULT") | null;
+            /** Id */
+            id: number;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Record Revision */
+            record_revision: number;
+        };
+        /** ConsumptionDetailOut */
+        ConsumptionDetailOut: {
+            chain_check: components["schemas"]["ConsumptionChainCheck"];
+            /** Change Page */
+            change_page: number;
+            /** Change Total */
+            change_total: number;
+            /** Changes */
+            changes: components["schemas"]["ConsumptionChangeOut"][];
+            /** Checked At */
+            checked_at: string | null;
+            /** Current Version */
+            current_version: boolean | null;
+            record: components["schemas"]["ConsumptionRecordOut"];
+        };
+        /** ConsumptionFailIn */
+        ConsumptionFailIn: {
+            /**
+             * Error Code
+             * @default CLIENT_PROCESSING_FAILED
+             * @enum {string}
+             */
+            error_code: "CLIENT_PROCESSING_FAILED" | "EXTERNAL_DEPENDENCY_FAILED" | "INVALID_CLIENT_RESULT";
+            /** Revision */
+            revision: number;
+        };
+        /** ConsumptionMonitorOut */
+        ConsumptionMonitorOut: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Checked At */
+            checked_at: string | null;
+            /** Current Retry Count */
+            current_retry_count: number | null;
+            /** Exhausted Count */
+            exhausted_count: number;
+            /** Observed Retry Count */
+            observed_retry_count: number;
+            /** Observed Total */
+            observed_total: number;
+            /**
+             * Verification
+             * @enum {string}
+             */
+            verification: "complete" | "unavailable";
+        };
+        /** ConsumptionRecordOut */
+        ConsumptionRecordOut: {
+            /** App Id */
+            app_id: number;
+            /** App Name */
+            app_name: string;
+            /** Document Id */
+            document_id: string;
+            /** Error Code */
+            error_code: ("CLIENT_PROCESSING_FAILED" | "EXTERNAL_DEPENDENCY_FAILED" | "INVALID_CLIENT_RESULT") | null;
+            /**
+             * First Issued At
+             * Format: date-time
+             */
+            first_issued_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Issued At
+             * Format: date-time
+             */
+            last_issued_at: string;
+            /** Last Reported At */
+            last_reported_at: string | null;
+            /**
+             * Note Code
+             * @enum {string}
+             */
+            note_code: "NONE" | "MANUAL_CHECK_REQUIRED" | "MANUAL_CHECK_COMPLETED";
+            /** Retry Count */
+            retry_count: number;
+            /** Retry Limit */
+            retry_limit: number;
+            /** Revision */
+            revision: number;
+            /** Rule Code */
+            rule_code: string;
+            /** Rule Name */
+            rule_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "RETRY_PENDING" | "SUCCEEDED" | "EXHAUSTED" | "DELETED";
+            /** Tenant Id */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: string;
+        };
+        /** ConsumptionRecordsOut */
+        ConsumptionRecordsOut: {
+            /** Items */
+            items: components["schemas"]["ConsumptionRecordOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** ConsumptionRevisionIn */
+        ConsumptionRevisionIn: {
+            /** Revision */
+            revision: number;
+        };
+        /** ConsumptionUpdateIn */
+        ConsumptionUpdateIn: {
+            /** Note Code */
+            note_code?: ("NONE" | "MANUAL_CHECK_REQUIRED" | "MANUAL_CHECK_COMPLETED") | null;
+            /** Revision */
+            revision: number;
+            /** Status */
+            status?: ("PENDING" | "RETRY_PENDING" | "SUCCEEDED") | null;
+        };
         /** CreateReportIn */
         CreateReportIn: {
             /** Name */
@@ -4706,6 +4981,11 @@ export interface components {
              * @default 60
              */
             rate_per_minute: number;
+            /**
+             * Retry Limit
+             * @default 3
+             */
+            retry_limit: number;
         };
         /** IntegrationAppOut */
         IntegrationAppOut: {
@@ -4736,6 +5016,8 @@ export interface components {
             previous_secret_expires_at: string | null;
             /** Rate Per Minute */
             rate_per_minute: number;
+            /** Retry Limit */
+            retry_limit: number;
             /** Revision */
             revision: number;
             /**
@@ -4794,6 +5076,11 @@ export interface components {
              * @default 60
              */
             rate_per_minute: number;
+            /**
+             * Retry Limit
+             * @default 3
+             */
+            retry_limit: number;
             /** Revision */
             revision: number;
         };
@@ -4857,6 +5144,12 @@ export interface components {
             id: number;
             /** Item Count */
             item_count: number | null;
+            /**
+             * Operation
+             * @default query
+             * @enum {string}
+             */
+            operation: "query" | "retry_query" | "confirm" | "fail";
             /** Page */
             page: number | null;
             /** Page Size */
@@ -8314,6 +8607,219 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntegrationAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationConsumptionMonitor: {
+        parameters: {
+            query?: {
+                app_id?: number | null;
+                tenant_id?: string | null;
+                rule_code?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionMonitorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationListConsumptions: {
+        parameters: {
+            query?: {
+                app_id?: number | null;
+                tenant_id?: string | null;
+                rule_code?: string | null;
+                document_id?: string | null;
+                version?: string | null;
+                status?: ("PENDING" | "RETRY_PENDING" | "SUCCEEDED" | "EXHAUSTED" | "DELETED") | null;
+                first_issued_from?: string | null;
+                first_issued_to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionRecordsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationGetConsumption: {
+        parameters: {
+            query?: {
+                change_page?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationUpdateConsumption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsumptionUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationDeleteConsumption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsumptionRevisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationFailConsumption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsumptionFailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionRecordOut"];
                 };
             };
             /** @description Validation Error */

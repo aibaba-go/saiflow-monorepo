@@ -16,7 +16,7 @@ const rule = {
 };
 const app = {
   id: 2, name: "ERP", appid: "app_erp_complete", app_secret: "full-secret-not-masked", enabled: true,
-  description: "Stock consumer", rate_per_minute: 60, max_concurrency: 2, previous_secret_expires_at: null,
+  description: "Stock consumer", rate_per_minute: 60, max_concurrency: 2, retry_limit: 3, previous_secret_expires_at: null,
   last_called_at: "2026-12-01T01:00:00Z", revision: 3,
   created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z",
   grants: [{ tenant_id: 9, rule_id: 7, rule_code: "R_ABCDEFGH", rule_name: "Orders", tenant }],
@@ -37,6 +37,38 @@ function expectNoStoredSecret(secret = app.app_secret) {
 }
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); useLanguage.getState().setLang("en"); });
+
+it("retry limit is per app and applies to new records only", async () => {
+  const api = setup({ [`PUT ${prefix}/apps/2`]: () => json(200, { ...app, retry_limit: 2 }) });
+  renderAt("/sync/apps");
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByLabelText("Additional retries")).toHaveValue("3");
+  expect(dialog).toHaveTextContent(/initial.*not counted.*new records/i);
+  await userEvent.clear(within(dialog).getByLabelText("Additional retries"));
+  await userEvent.type(within(dialog).getByLabelText("Additional retries"), "2");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Save app" }));
+  await waitFor(() => expect(api.count(`PUT ${prefix}/apps/2`)).toBe(1));
+  expect((await api.bodies(`PUT ${prefix}/apps/2`))[0]).toMatchObject({ retry_limit: 2, revision: 3 });
+});
+
+it("generates all four operations with opaque report placeholders without calls", async () => {
+  const api = setup(); renderAt("/sync/apps");
+  await userEvent.click(await screen.findByRole("button", { name: "Call example" }));
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByLabelText("Request example");
+  for (const [operation, route] of [["Retry query", "retry-query"], ["Confirm success", "confirm"], ["Report failure", "fail"]]) {
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "Operation" }));
+    await userEvent.click(await screen.findByText(operation!, { selector: ".ant-select-item-option-content" }));
+    const text = within(dialog).getByLabelText("Request example").textContent!;
+    expect(text).toContain(`POST /api/integration/v1/${route}`);
+    const body = JSON.parse(text.split("\n\n")[1]!);
+    expect(body).toMatchObject({ ruleCode: "R_ABCDEFGH", tenantId: "9" });
+    if (route !== "retry-query") expect(body).toMatchObject({ recordId: "<recordId>", version: "<version>", attemptId: "<attemptId>" });
+  }
+  expect(api.calls.filter(r => r.method !== "GET")).toHaveLength(0);
+  expectNoStoredSecret();
+});
 
 it.each(["en", "zh"] as const)("shows internal ID separately from authentication appid in %s (028-01)", async lang => {
   useLanguage.getState().setLang(lang);
@@ -85,10 +117,33 @@ it("maintains tenant and rule grant pairs without creating cross-product permiss
   await userEvent.click(within(dialog).getByRole("button", { name: "Save app" }));
   await waitFor(() => expect(api.count(`PUT ${prefix}/apps/2`)).toBe(1));
   expect(await api.bodies(`PUT ${prefix}/apps/2`)).toEqual([{
-    name: "ERP", description: "Stock consumer", rate_per_minute: 120, max_concurrency: 4, revision: 3,
+    name: "ERP", description: "Stock consumer", rate_per_minute: 120, max_concurrency: 4, retry_limit: 3, revision: 3,
     grants: [{ tenant_id: 9, rule_id: 7 }, { tenant_id: 12, rule_id: 8 }],
   }]);
   expectNoStoredSecret();
+});
+
+it.each(["-1", "101", "1.5"])("rejects an invalid additional retry limit %s before sending", async value => {
+  const api = setup(); renderAt("/sync/apps");
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+  const input = within(dialog).getByLabelText("Additional retries");
+  await userEvent.clear(input); await userEvent.type(input, value);
+  await userEvent.click(within(dialog).getByRole("button", { name: "Save app" }));
+  expect(await within(dialog).findByText("0–100")).toBeInTheDocument();
+  expect(api.count(`PUT ${prefix}/apps/2`)).toBe(0);
+});
+
+it("allows zero additional retries without changing another app", async () => {
+  const api = setup({ [`PUT ${prefix}/apps/2`]: () => json(200, { ...app, retry_limit: 0 }) });
+  renderAt("/sync/apps"); await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+  const input = within(dialog).getByLabelText("Additional retries");
+  await userEvent.clear(input); await userEvent.type(input, "0");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Save app" }));
+  await waitFor(() => expect(api.count(`PUT ${prefix}/apps/2`)).toBe(1));
+  expect(await api.bodies(`PUT ${prefix}/apps/2`)).toEqual([expect.objectContaining({ retry_limit: 0 })]);
+  expect(api.count(`PUT ${prefix}/apps/3`)).toBe(0);
 });
 
 it("creates an enabled app and removes a grant pair before saving", async () => {
@@ -101,7 +156,7 @@ it("creates an enabled app and removes a grant pair before saving", async () => 
   await userEvent.click(within(dialog).getByRole("button", { name: "Remove grant pair" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Save app" }));
   await waitFor(() => expect(api.count(`POST ${prefix}/apps`)).toBe(1));
-  expect(await api.bodies(`POST ${prefix}/apps`)).toEqual([{ name: "New client", description: "", rate_per_minute: 60, max_concurrency: 2, enabled: true, grants: [] }]);
+  expect(await api.bodies(`POST ${prefix}/apps`)).toEqual([{ name: "New client", description: "", rate_per_minute: 60, max_concurrency: 2, retry_limit: 3, enabled: true, grants: [] }]);
   expectNoStoredSecret();
 });
 

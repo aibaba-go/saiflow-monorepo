@@ -77,13 +77,18 @@ function CallDocumentation({ rule, configuration }: { rule: SyncRule; configurat
   const t = useT();
   const { message } = App.useApp();
   const body = { ruleCode: rule.rule_code ?? "<ruleCode>", tenantId: rule.tenant_id === null ? "<tenantId>" : String(rule.tenant_id), page: 1, pageSize: 100 };
-  const request = (params: Record<string, unknown>) => `POST /api/integration/v1/query\nContent-Type: application/json\nappid: <appid>\nappSecret: <appSecret>\n\n${JSON.stringify(params, null, 2)}`;
+  const request = (params: Record<string, unknown>, operation = "query") => `POST /api/integration/v1/${operation}\nContent-Type: application/json\nappid: <appid>\nappSecret: <appSecret>\n\n${JSON.stringify(params, null, 2)}`;
+  const result = { ruleCode: body.ruleCode, tenantId: body.tenantId, recordId: "<recordId>", version: "<version>", attemptId: "<attemptId>" };
   const examples: [string, string][] = [
     [t("integration.docsStock"), request(body)],
     [t("integration.docsFrom"), request({ ...body, from: "2026-12-01 00:00:00" })],
     [t("integration.docsTimestamp"), request({ ...body, timestemp: 1796058000000 })],
+    [t("integration.operation.retry-query"), request(body, "retry-query")],
+    [t("integration.operation.confirm"), request(result, "confirm")],
+    [t("integration.operation.fail"), request({ ...result, errorCode: "CLIENT_PROCESSING_FAILED" }, "fail")],
   ];
   return <section aria-label={t("integration.documentation")}>
+    <Typography.Paragraph>{t("integration.lifecycleHelp")}</Typography.Paragraph>
     <Typography.Paragraph>{t("integration.docsTime")}</Typography.Paragraph>
     <Typography.Paragraph>{t("integration.docsTypes")}</Typography.Paragraph>
     {examples.map(([title, text]) => <section key={title}>

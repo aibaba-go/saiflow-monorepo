@@ -88,16 +88,19 @@ async def test_rule_code_survives_rule_delete(db, graph):  # noqa: F811
 
 async def test_downgrade_roundtrip(db_engine):
     migration = _migration("0029_sync_query_api.py")
+    consumption = _migration("0032_integration_consumption.py")
 
     def exercise(conn):
         from alembic.migration import MigrationContext
         from alembic.operations import Operations
 
-        migration.op = Operations(MigrationContext.configure(conn))
+        migration.op = consumption.op = Operations(MigrationContext.configure(conn))
+        consumption.downgrade()
         migration.downgrade()
         assert conn.scalar(text("SELECT to_regclass('saiflow_v3.integration_apps')")) is None
         migration.upgrade()
         assert conn.scalar(text("SELECT to_regclass('saiflow_v3.integration_apps')")) is not None
+        consumption.upgrade()
 
     async with db_engine.begin() as conn:
         await conn.run_sync(exercise)

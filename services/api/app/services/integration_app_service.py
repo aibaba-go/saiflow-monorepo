@@ -99,6 +99,7 @@ async def _app_out(db, settings, app: IntegrationApp):
         "enabled",
         "rate_per_minute",
         "max_concurrency",
+        "retry_limit",
         "previous_secret_expires_at",
         "revision",
         "created_at",
@@ -157,6 +158,7 @@ async def save_app(db, settings, body, admin_id: int, id: int | None = None):
         app.revision += 1
     app.name, app.description = body.name, body.description
     app.rate_per_minute, app.max_concurrency = body.rate_per_minute, body.max_concurrency
+    app.retry_limit = body.retry_limit
     app.updated_by_admin_id, app.updated_at = admin_id, utcnow()
     try:
         await db.flush()

@@ -22,6 +22,7 @@ class IntegrationAppIn(_Strict):
     description: str = Field(default="", max_length=1000)
     rate_per_minute: int = Field(default=60, ge=1, le=100000, strict=True)
     max_concurrency: int = Field(default=2, ge=1, le=100, strict=True)
+    retry_limit: int = Field(default=3, ge=0, le=100, strict=True)
     grants: list[IntegrationGrantIn] = Field(default_factory=list, max_length=10000)
 
     @field_validator("name")
@@ -67,6 +68,7 @@ class IntegrationAppOut(BaseModel):
     enabled: bool
     rate_per_minute: int
     max_concurrency: int
+    retry_limit: int
     app_secret: str = Field(repr=False)
     previous_secret_expires_at: datetime | None
     grants: list[IntegrationGrantOut]
@@ -88,6 +90,7 @@ class IntegrationLogOut(BaseModel):
     request_id: str
     created_at: datetime
     replica: str
+    operation: Literal["query", "retry_query", "confirm", "fail"] = "query"
     app_id: int | None
     app_name: str | None
     tenant_id: int | None

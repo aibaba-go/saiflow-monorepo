@@ -1680,6 +1680,598 @@
         "title": "ConnectionTestOut",
         "type": "object"
       },
+      "ConsumptionChainCheck": {
+        "properties": {
+          "scope": {
+            "const": "page_and_boundaries",
+            "default": "page_and_boundaries",
+            "title": "Scope",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid"
+        ],
+        "title": "ConsumptionChainCheck",
+        "type": "object"
+      },
+      "ConsumptionChangeOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "ISSUED",
+              "RESULT_SUCCESS",
+              "RESULT_FAILURE",
+              "ADMIN_UPDATE",
+              "ADMIN_FAIL",
+              "DELETED"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_type": {
+            "enum": [
+              "application",
+              "admin",
+              "system"
+            ],
+            "title": "Actor Type",
+            "type": "string"
+          },
+          "after_note_code": {
+            "enum": [
+              "NONE",
+              "MANUAL_CHECK_REQUIRED",
+              "MANUAL_CHECK_COMPLETED"
+            ],
+            "title": "After Note Code",
+            "type": "string"
+          },
+          "after_retry_count": {
+            "title": "After Retry Count",
+            "type": "integer"
+          },
+          "after_status": {
+            "enum": [
+              "PENDING",
+              "RETRY_PENDING",
+              "SUCCEEDED",
+              "EXHAUSTED",
+              "DELETED"
+            ],
+            "title": "After Status",
+            "type": "string"
+          },
+          "attempt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "before_note_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "MANUAL_CHECK_REQUIRED",
+                  "MANUAL_CHECK_COMPLETED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Note Code"
+          },
+          "before_retry_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Retry Count"
+          },
+          "before_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PENDING",
+                  "RETRY_PENDING",
+                  "SUCCEEDED",
+                  "EXHAUSTED",
+                  "DELETED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Status"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "CLIENT_PROCESSING_FAILED",
+                  "EXTERNAL_DEPENDENCY_FAILED",
+                  "INVALID_CLIENT_RESULT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "record_revision": {
+            "title": "Record Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "occurred_at",
+          "actor_type",
+          "actor_id",
+          "action",
+          "before_status",
+          "after_status",
+          "before_retry_count",
+          "after_retry_count",
+          "before_note_code",
+          "after_note_code",
+          "record_revision",
+          "attempt_id",
+          "error_code"
+        ],
+        "title": "ConsumptionChangeOut",
+        "type": "object"
+      },
+      "ConsumptionDetailOut": {
+        "properties": {
+          "chain_check": {
+            "$ref": "#/components/schemas/ConsumptionChainCheck"
+          },
+          "change_page": {
+            "title": "Change Page",
+            "type": "integer"
+          },
+          "change_total": {
+            "title": "Change Total",
+            "type": "integer"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ConsumptionChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "current_version": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Version"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ConsumptionRecordOut"
+          }
+        },
+        "required": [
+          "record",
+          "changes",
+          "change_total",
+          "change_page",
+          "current_version",
+          "checked_at",
+          "chain_check"
+        ],
+        "title": "ConsumptionDetailOut",
+        "type": "object"
+      },
+      "ConsumptionFailIn": {
+        "additionalProperties": false,
+        "properties": {
+          "error_code": {
+            "default": "CLIENT_PROCESSING_FAILED",
+            "enum": [
+              "CLIENT_PROCESSING_FAILED",
+              "EXTERNAL_DEPENDENCY_FAILED",
+              "INVALID_CLIENT_RESULT"
+            ],
+            "title": "Error Code",
+            "type": "string"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "ConsumptionFailIn",
+        "type": "object"
+      },
+      "ConsumptionMonitorOut": {
+        "properties": {
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "PENDING",
+                "RETRY_PENDING",
+                "SUCCEEDED",
+                "EXHAUSTED",
+                "DELETED"
+              ]
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "current_retry_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Retry Count"
+          },
+          "exhausted_count": {
+            "title": "Exhausted Count",
+            "type": "integer"
+          },
+          "observed_retry_count": {
+            "title": "Observed Retry Count",
+            "type": "integer"
+          },
+          "observed_total": {
+            "title": "Observed Total",
+            "type": "integer"
+          },
+          "verification": {
+            "enum": [
+              "complete",
+              "unavailable"
+            ],
+            "title": "Verification",
+            "type": "string"
+          }
+        },
+        "required": [
+          "observed_total",
+          "by_status",
+          "observed_retry_count",
+          "exhausted_count",
+          "current_retry_count",
+          "verification",
+          "checked_at"
+        ],
+        "title": "ConsumptionMonitorOut",
+        "type": "object"
+      },
+      "ConsumptionRecordOut": {
+        "properties": {
+          "app_id": {
+            "title": "App Id",
+            "type": "integer"
+          },
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
+          "document_id": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "CLIENT_PROCESSING_FAILED",
+                  "EXTERNAL_DEPENDENCY_FAILED",
+                  "INVALID_CLIENT_RESULT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "first_issued_at": {
+            "format": "date-time",
+            "title": "First Issued At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_issued_at": {
+            "format": "date-time",
+            "title": "Last Issued At",
+            "type": "string"
+          },
+          "last_reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Reported At"
+          },
+          "note_code": {
+            "enum": [
+              "NONE",
+              "MANUAL_CHECK_REQUIRED",
+              "MANUAL_CHECK_COMPLETED"
+            ],
+            "title": "Note Code",
+            "type": "string"
+          },
+          "retry_count": {
+            "title": "Retry Count",
+            "type": "integer"
+          },
+          "retry_limit": {
+            "title": "Retry Limit",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rule_code": {
+            "title": "Rule Code",
+            "type": "string"
+          },
+          "rule_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Name"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "RETRY_PENDING",
+              "SUCCEEDED",
+              "EXHAUSTED",
+              "DELETED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "tenant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Name"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "app_id",
+          "app_name",
+          "tenant_id",
+          "tenant_name",
+          "rule_code",
+          "rule_name",
+          "document_id",
+          "version",
+          "status",
+          "retry_count",
+          "retry_limit",
+          "revision",
+          "error_code",
+          "note_code",
+          "first_issued_at",
+          "last_issued_at",
+          "last_reported_at",
+          "updated_at"
+        ],
+        "title": "ConsumptionRecordOut",
+        "type": "object"
+      },
+      "ConsumptionRecordsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConsumptionRecordOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "ConsumptionRecordsOut",
+        "type": "object"
+      },
+      "ConsumptionRevisionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "ConsumptionRevisionIn",
+        "type": "object"
+      },
+      "ConsumptionUpdateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "note_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "NONE",
+                  "MANUAL_CHECK_REQUIRED",
+                  "MANUAL_CHECK_COMPLETED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Code"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PENDING",
+                  "RETRY_PENDING",
+                  "SUCCEEDED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "ConsumptionUpdateIn",
+        "type": "object"
+      },
       "CreateReportIn": {
         "properties": {
           "name": {
@@ -2829,6 +3421,13 @@
             "minimum": 1.0,
             "title": "Rate Per Minute",
             "type": "integer"
+          },
+          "retry_limit": {
+            "default": 3,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Retry Limit",
+            "type": "integer"
           }
         },
         "required": [
@@ -2907,6 +3506,10 @@
             "title": "Rate Per Minute",
             "type": "integer"
           },
+          "retry_limit": {
+            "title": "Retry Limit",
+            "type": "integer"
+          },
           "revision": {
             "title": "Revision",
             "type": "integer"
@@ -2925,6 +3528,7 @@
           "enabled",
           "rate_per_minute",
           "max_concurrency",
+          "retry_limit",
           "app_secret",
           "previous_secret_expires_at",
           "grants",
@@ -3080,6 +3684,13 @@
             "maximum": 100000.0,
             "minimum": 1.0,
             "title": "Rate Per Minute",
+            "type": "integer"
+          },
+          "retry_limit": {
+            "default": 3,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Retry Limit",
             "type": "integer"
           },
           "revision": {
@@ -3291,6 +3902,17 @@
               }
             ],
             "title": "Item Count"
+          },
+          "operation": {
+            "default": "query",
+            "enum": [
+              "query",
+              "retry_query",
+              "confirm",
+              "fail"
+            ],
+            "title": "Operation",
+            "type": "string"
           },
           "page": {
             "anyOf": [
@@ -12759,6 +13381,537 @@
           }
         },
         "summary": "Set App Status",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/consumption-monitor": {
+      "get": {
+        "operationId": "adminIntegrationConsumptionMonitor",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "app_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9223372036854775807,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "App Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tenant_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[1-9][0-9]{0,18}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rule_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rule Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionMonitorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Consumption Monitor",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/consumptions": {
+      "get": {
+        "operationId": "adminIntegrationListConsumptions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "app_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9223372036854775807,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "App Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tenant_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[1-9][0-9]{0,18}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rule_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rule Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "document_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PENDING",
+                    "RETRY_PENDING",
+                    "SUCCEEDED",
+                    "EXHAUSTED",
+                    "DELETED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first_issued_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "First Issued From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "first_issued_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "First Issued To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionRecordsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Consumptions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/consumptions/{id}": {
+      "get": {
+        "operationId": "adminIntegrationGetConsumption",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "change_page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Change Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Consumption",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "adminIntegrationUpdateConsumption",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsumptionUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Consumption",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/consumptions/{id}/delete": {
+      "post": {
+        "operationId": "adminIntegrationDeleteConsumption",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsumptionRevisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Consumption",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/integration/consumptions/{id}/fail": {
+      "post": {
+        "operationId": "adminIntegrationFailConsumption",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsumptionFailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fail Consumption",
         "tags": [
           "admin"
         ]

@@ -34,6 +34,7 @@ export function QueryMonitorPage() {
   } }];
   return <Page name="queryMonitor" title={t("nav.queryMonitor")} extra={<Button onClick={() => { void monitor.refetch(); void logs.refetch(); }}>{t("sync.refresh")}</Button>}>
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <Link to={`/sync/consumption-monitor?${search}`}>{t("nav.consumptionMonitor")}</Link>
       <Space wrap>
         <label>{t("integration.rangeFrom")}<Input type="datetime-local" value={from} onChange={event => setFrom(event.target.value)} /></label>
         <label>{t("integration.rangeTo")}<Input type="datetime-local" value={to} onChange={event => setTo(event.target.value)} /></label>
@@ -102,6 +103,7 @@ export function QueryMonitorPage() {
         </Form>
         {logs.isPending ? <div role="status" aria-label={t("integration.loadingLogs")}><Spin /></div> : logs.isError ? <ErrorText error={logs.error} /> : !logs.data.total ? <Empty description={t("integration.emptyLogs")} /> : <Table<IntegrationLog> style={{ marginTop: 16 }} rowKey="id" dataSource={logs.data.items} scroll={{ x: 1800 }} pagination={{ current: filter.page, pageSize: filter.page_size, total: logs.data.total, showSizeChanger: true, pageSizeOptions: [20, 50, 100], onChange: (page, page_size) => setFilter(current => ({ ...current, page, page_size })) }} columns={[
           { title: "requestId", dataIndex: "request_id" },
+          { title: t("integration.operation"), render: (_, row) => t(`integration.operation.${row.operation === "retry_query" ? "retry-query" : row.operation}`) },
           { title: t("sync.createdAt"), render: (_, row) => formatTime(row.created_at) },
           { title: t("integration.appName"), render: (_, row) => row.app_id == null ? "—" : <Link to={`/sync/apps?appId=${row.app_id}`}>{row.app_name ?? row.app_id}</Link> },
           { title: t("sync.tenantId"), dataIndex: "tenant_id" },

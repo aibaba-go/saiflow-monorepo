@@ -18,7 +18,7 @@ const monitor = {
     backlog: { count: 12, oldest_at: "2026-11-30T22:00:00Z", oldest_age_seconds: 7200 },
   },
 };
-const log = { id: 1, request_id: "req_test_001", created_at: "2026-12-01T00:00:00Z", replica: "query-1", app_id: 2, app_name: "ERP", tenant_id: 9, rule_code: "R_ABCDEFGH", time_from: null, page: 1, page_size: 100, item_count: 7, duration_ms: 123, status_code: 200, error_code: null };
+const log = { id: 1, operation: "query", request_id: "req_test_001", created_at: "2026-12-01T00:00:00Z", replica: "query-1", app_id: 2, app_name: "ERP", tenant_id: 9, rule_code: "R_ABCDEFGH", time_from: null, page: 1, page_size: 100, item_count: 7, duration_ms: 123, status_code: 200, error_code: null };
 function setup(extra: Parameters<typeof signedIn>[0] = {}) {
   return signedIn({ [`GET ${prefix}/monitor`]: () => json(200, monitor), [`GET ${prefix}/logs`]: () => json(200, { items: [log], total: 1 }), ...extra });
 }
@@ -34,6 +34,15 @@ it("renders merged overview, trend, non-success and app/rule statistics from the
   expect(screen.getByRole("region", { name: "By app" })).toHaveTextContent("ERP");
   expect(screen.getByRole("region", { name: "By rule" })).toHaveTextContent("Orders");
   expect(api.count(`GET ${prefix}/apps`)).toBe(0);
+});
+
+it("labels all four HTTP operations without treating them as processing outcomes", async () => {
+  setup({ [`GET ${prefix}/logs`]: () => json(200, { items: ["query", "retry_query", "confirm", "fail"].map((operation, i) => ({ ...log, id: i + 1, operation })), total: 4 }) });
+  renderAt("/sync/monitor?appId=2");
+  const calls = await screen.findByRole("region", { name: "Call logs" });
+  for (const label of ["Ordinary query", "Retry query", "Confirm success", "Report failure"]) expect(await within(calls).findByText(label)).toBeInTheDocument();
+  expect(within(screen.getByTestId("page-queryMonitor")).getByRole("link", { name: "Processing monitoring" })).toHaveAttribute("href", "/sync/consumption-monitor?appId=2");
+  expect(await screen.findByRole("region", { name: "Query overview" })).toHaveTextContent("100");
 });
 
 it("shows replica health, target reachability and backlog independently of successful queries", async () => {

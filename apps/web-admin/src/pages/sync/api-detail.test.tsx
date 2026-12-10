@@ -86,6 +86,7 @@ it("shows three tabs and changes the nested sample when an output column is hidd
   }
   const preview = await within(drawer).findByLabelText("JSON preview");
   expect(JSON.parse(preview.textContent!).items[0]).toEqual({ poNumber: "sample", amount: "1234.50", lines: [{ item: "sample" }] });
+  expect(JSON.parse(preview.textContent!).processing).toEqual([{ recordId: "<recordId>", documentId: "<documentId>", version: "<version>", attemptId: "<attemptId>", attemptNumber: 0, retryCount: 0, retryLimit: 3 }]);
   await userEvent.click(within(drawer).getByRole("checkbox", { name: "Hide amount" }));
   expect(JSON.parse(preview.textContent!).items[0]).toEqual({ poNumber: "sample", lines: [{ item: "sample" }] });
 });
@@ -114,6 +115,12 @@ it("documents POST header credentials, both mutually exclusive time inputs and n
   expect(docs.textContent).toContain("timestemp");
   expect(docs.textContent).toContain("1796058000000");
   expect(docs.textContent).not.toMatch(/token|stepKey/);
+  for (const operation of ["query", "retry-query", "confirm", "fail"]) expect(docs.textContent).toContain(`POST /api/integration/v1/${operation}`);
+  for (const field of ["recordId", "version", "attemptId"]) expect(docs.textContent).toContain(`<${field}>`);
+  expect(docs.textContent).toMatch(/page 1 again/);
+  expect(docs.textContent).toMatch(/same attempt.*not count twice/);
+  expect(docs.textContent).toMatch(/shared request quota/);
+  expect(docs.textContent).toContain("Retry-After");
 });
 
 it("shows every server validation issue and keeps the editable configuration", async () => {

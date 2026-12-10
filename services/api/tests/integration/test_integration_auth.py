@@ -100,14 +100,12 @@ async def test_grants_are_pairs_not_cartesian(sync_admin, reader_case, grant, db
         text("SELECT rule_code FROM sync_rules WHERE id=:id"), {"id": grant["rule_id"]}
     )
     for tenant_id, code in ((grant["tenant_id"], first_code), (tenant.id, second["rule_code"])):
-        rule, target, config = await resolve_entry(
-            db, app, ParsedQuery(code, tenant_id, None, 1, 100)
-        )
+        rule, target, config = await resolve_entry(db, app, code, tenant_id)
         assert rule.rule_code == code and target.id == second["target_id"]
         assert config.main.table == "po_header"
     for tenant_id, code in ((grant["tenant_id"], second["rule_code"]), (tenant.id, first_code)):
         with pytest.raises(AppError) as caught:
-            await resolve_entry(db, app, ParsedQuery(code, tenant_id, None, 1, 100))
+            await resolve_entry(db, app, code, tenant_id)
         assert caught.value.status == 403 and caught.value.code == "integration_forbidden"
 
 
@@ -119,7 +117,7 @@ async def test_unpublished_and_deleting_return_404(db, auth_case, change):
     await db.execute(text("UPDATE sync_rules SET " + change))
     await db.commit()
     with pytest.raises(AppError) as caught:
-        await resolve_entry(db, app, auth_case[2])
+        await resolve_entry(db, app, auth_case[2].rule_code, auth_case[2].tenant_id)
     assert caught.value.status == 404
 
 
@@ -130,7 +128,7 @@ async def test_paused_rule_still_resolves(db, auth_case, status):
     await db.execute(text("UPDATE sync_rules SET status=:status"), {"status": status})
     await db.commit()
     app = await auth(db, auth_case)
-    rule, _, _ = await resolve_entry(db, app, auth_case[2])
+    rule, _, _ = await resolve_entry(db, app, auth_case[2].rule_code, auth_case[2].tenant_id)
     assert rule.status == status
 
 
@@ -140,7 +138,9 @@ async def test_disabled_target_returns_503(db, auth_case):
     await db.execute(text("UPDATE sync_targets SET status='DISABLED'"))
     await db.commit()
     with pytest.raises(AppError) as caught:
-        await resolve_entry(db, await auth(db, auth_case), auth_case[2])
+        await resolve_entry(
+            db, await auth(db, auth_case), auth_case[2].rule_code, auth_case[2].tenant_id
+        )
     assert caught.value.status == 503 and caught.value.code == "integration_unavailable"
 
 
@@ -151,7 +151,9 @@ async def test_target_without_reader_resolves_with_write_account(db, auth_case):
         text("UPDATE sync_targets SET reader_username=NULL, reader_password_cipher=NULL")
     )
     await db.commit()
-    _, target, _ = await resolve_entry(db, await auth(db, auth_case), auth_case[2])
+    _, target, _ = await resolve_entry(
+        db, await auth(db, auth_case), auth_case[2].rule_code, auth_case[2].tenant_id
+    )
     assert target.reader_username is None
 
 
@@ -220,5 +222,7 @@ async def test_malformed_query_config_is_unavailable(db, auth_case):
     await db.execute(text("UPDATE sync_rules SET query_config='{}'::jsonb"))
     await db.commit()
     with pytest.raises(AppError) as caught:
-        await resolve_entry(db, await auth(db, auth_case), auth_case[2])
+        await resolve_entry(
+            db, await auth(db, auth_case), auth_case[2].rule_code, auth_case[2].tenant_id
+        )
     assert caught.value.status == 503

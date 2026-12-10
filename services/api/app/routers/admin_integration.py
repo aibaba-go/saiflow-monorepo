@@ -1,9 +1,11 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from pydantic import AwareDatetime
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
@@ -15,6 +17,7 @@ from app.dependencies import (
     get_settings,
     require_csrf_header,
 )
+from app.errors import AppError
 from app.integration.runtime import (
     IntegrationRuntime,
     invalid_runtime,
@@ -34,7 +37,20 @@ from app.schemas.integration import (
     IntegrationRuntimeOut,
     runtime_out,
 )
+from app.schemas.integration_consumption import (
+    ConsumptionDetailOut,
+    ConsumptionFailIn,
+    ConsumptionFilter,
+    ConsumptionMonitorFilter,
+    ConsumptionMonitorOut,
+    ConsumptionRecordOut,
+    ConsumptionRecordsOut,
+    ConsumptionRevisionIn,
+    ConsumptionUpdateIn,
+)
 from app.services import integration_app_service as apps
+from app.services import integration_consumption_monitor_service as consumption_monitoring
+from app.services import integration_consumption_service as consumptions
 from app.services import integration_monitor_service as monitoring
 
 
@@ -45,7 +61,37 @@ class IntegrationAdminRoute(APIRoute):
         async def handler(request):
             try:
                 return await original(request)
+            except SQLAlchemyError as exc:
+                if "Consumption" not in (self.operation_id or ""):
+                    raise
+                code = getattr(exc.orig, "sqlstate", None) if hasattr(exc, "orig") else None
+                timeout = code in {"57014", "55P03"}
+                raise AppError(
+                    504 if timeout else 503,
+                    "integration_timeout" if timeout else "integration_unavailable",
+                    "error.integration_timeout" if timeout else "error.integration_unavailable",
+                ) from None
             except RequestValidationError as exc:
+                if "Consumption" in (self.operation_id or "") and not any(
+                    e["loc"][0] == "path" for e in exc.errors()
+                ):
+                    known = set(ConsumptionFilter.model_fields) | {
+                        "from",
+                        "to",
+                        "revision",
+                        "note_code",
+                        "error_code",
+                        "change_page",
+                    }
+                    fields = sorted(
+                        {
+                            str(e["loc"][1])
+                            if len(e["loc"]) > 1 and str(e["loc"][1]) in known
+                            else "body"
+                            for e in exc.errors()
+                        }
+                    )
+                    raise AppError(422, "validation_error", "error.validation", fields) from None
                 if self.operation_id == "adminIntegrationSaveRuntime":
                     raise invalid_runtime(exc.errors()) from None
                 if self.operation_id in {
@@ -210,3 +256,84 @@ async def get_runtime(admin: Admin, db: Db):
 )
 async def put_runtime(body: IntegrationRuntime, admin: Admin, db: Db):
     return runtime_out(await save_integration_runtime(db, body, admin.account.id))
+
+
+@router.get(
+    "/consumptions",
+    operation_id="adminIntegrationListConsumptions",
+    response_model=ConsumptionRecordsOut,
+)
+async def list_consumptions(
+    admin: Admin, db: Db, response: Response, filters: Annotated[ConsumptionFilter, Query()]
+):
+    response.headers["Cache-Control"] = "no-store"
+    return await consumptions.list_records(db, filters)
+
+
+@router.get(
+    "/consumptions/{id}",
+    operation_id="adminIntegrationGetConsumption",
+    response_model=ConsumptionDetailOut,
+)
+async def get_consumption(
+    id: UUID,
+    admin: Admin,
+    db: Db,
+    settings: Config,
+    response: Response,
+    change_page: Annotated[int, Query(ge=1, le=2**31 - 1)] = 1,
+):
+    response.headers["Cache-Control"] = "no-store"
+    return await consumptions.get_detail(db, settings, id, change_page)
+
+
+@router.put(
+    "/consumptions/{id}",
+    operation_id="adminIntegrationUpdateConsumption",
+    response_model=ConsumptionRecordOut,
+)
+async def update_consumption(
+    id: UUID, body: ConsumptionUpdateIn, admin: Admin, db: Db, response: Response
+):
+    response.headers["Cache-Control"] = "no-store"
+    return await consumptions.update_record(db, id, body, admin.account.id)
+
+
+@router.post(
+    "/consumptions/{id}/fail",
+    operation_id="adminIntegrationFailConsumption",
+    response_model=ConsumptionRecordOut,
+)
+async def fail_consumption(
+    id: UUID, body: ConsumptionFailIn, admin: Admin, db: Db, response: Response
+):
+    response.headers["Cache-Control"] = "no-store"
+    return await consumptions.admin_fail_record(db, id, body, admin.account.id)
+
+
+@router.post(
+    "/consumptions/{id}/delete",
+    operation_id="adminIntegrationDeleteConsumption",
+    response_model=ConsumptionRecordOut,
+)
+async def delete_consumption(
+    id: UUID, body: ConsumptionRevisionIn, admin: Admin, db: Db, response: Response
+):
+    response.headers["Cache-Control"] = "no-store"
+    return await consumptions.delete_record(db, id, body.revision, admin.account.id)
+
+
+@router.get(
+    "/consumption-monitor",
+    operation_id="adminIntegrationConsumptionMonitor",
+    response_model=ConsumptionMonitorOut,
+)
+async def consumption_monitor(
+    admin: Admin,
+    db: Db,
+    settings: Config,
+    response: Response,
+    filters: Annotated[ConsumptionMonitorFilter, Query()],
+):
+    response.headers["Cache-Control"] = "no-store"
+    return await consumption_monitoring.monitor_consumptions(db, settings, filters)

@@ -25,7 +25,7 @@ export function queryExample(config: QueryConfig, tables: Tables, ruleCode: stri
     const sample = row(child.table, child.columns);
     item[child.name] = child.shape === "array" ? [sample] : sample;
   }
-  return { requestId: "req_example", ruleCode: ruleCode ?? "<ruleCode>", page: 1, pageSize: 100, hasMore: false, items: [item] };
+  return { requestId: "req_example", ruleCode: ruleCode ?? "<ruleCode>", page: 1, pageSize: 100, hasMore: false, items: [item], processing: [{ recordId: "<recordId>", documentId: "<documentId>", version: "<version>", attemptId: "<attemptId>", attemptNumber: 0, retryCount: 0, retryLimit: 3 }] };
 }
 
 function Outputs({ table, value, onChange }: { table?: SyncTable; value: OutputColumn[]; onChange: (value: OutputColumn[]) => void }) {

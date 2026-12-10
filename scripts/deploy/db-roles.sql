@@ -44,6 +44,11 @@ BEGIN
     IF to_regclass('saiflow_v3.ocr_raw_results') IS NOT NULL THEN
       REVOKE UPDATE, DELETE, TRUNCATE ON saiflow_v3.ocr_raw_results FROM saiflow_v3_app;
     END IF;
+    IF to_regclass('saiflow_v3.integration_consumptions') IS NOT NULL THEN
+      REVOKE DELETE, TRUNCATE ON saiflow_v3.integration_consumptions FROM saiflow_v3_app;
+      REVOKE DELETE, TRUNCATE ON saiflow_v3.integration_consumption_attempts FROM saiflow_v3_app;
+      REVOKE UPDATE, DELETE, TRUNCATE ON saiflow_v3.integration_consumption_changes FROM saiflow_v3_app;
+    END IF;
     IF to_regclass('saiflow_v3.alembic_version') IS NOT NULL THEN
       REVOKE INSERT, UPDATE, DELETE ON saiflow_v3.alembic_version FROM saiflow_v3_app;
     END IF;
@@ -119,6 +124,12 @@ DO $$ DECLARE relation text; BEGIN
     IF to_regclass('saiflow_v3.integration_query_logs') IS NOT NULL THEN
       GRANT SELECT, INSERT, DELETE ON saiflow_v3.integration_query_logs TO saiflow_v3_query;
       GRANT USAGE ON SEQUENCE saiflow_v3.integration_query_logs_id_seq TO saiflow_v3_query;
+    END IF;
+    IF to_regclass('saiflow_v3.integration_consumptions') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE ON saiflow_v3.integration_consumptions,
+        saiflow_v3.integration_consumption_attempts TO saiflow_v3_query;
+      GRANT SELECT, INSERT ON saiflow_v3.integration_consumption_changes TO saiflow_v3_query;
+      GRANT USAGE ON SEQUENCE saiflow_v3.integration_consumption_changes_id_seq TO saiflow_v3_query;
     END IF;
     FOREACH relation IN ARRAY ARRAY['integration_rate_windows', 'integration_leases', 'integration_nodes'] LOOP
       IF to_regclass('saiflow_v3.' || relation) IS NOT NULL THEN

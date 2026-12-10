@@ -125,6 +125,31 @@ class RoleTests(unittest.TestCase):
                 with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                     query.execute(sql)
 
+    def test_processing_permissions_survive_rebootstrap(self):
+        for _ in range(2):
+            self.apply("db-roles.sql")
+            for role in ("saiflow_v3_app", "saiflow_v3_query"):
+                for table in ("integration_consumptions", "integration_consumption_attempts"):
+                    self.assertEqual(
+                        self.admin.execute(
+                            "SELECT has_table_privilege(%s,%s,'UPDATE'), "
+                            "has_table_privilege(%s,%s,'DELETE'), "
+                            "has_table_privilege(%s,%s,'TRUNCATE')",
+                            (role, "saiflow_v3." + table) * 3,
+                        ).fetchone(),
+                        (True, False, False),
+                    )
+                self.assertEqual(
+                    self.admin.execute(
+                        "SELECT has_table_privilege(%s,%s,'INSERT'), "
+                        "has_table_privilege(%s,%s,'UPDATE'), "
+                        "has_table_privilege(%s,%s,'DELETE'), "
+                        "has_table_privilege(%s,%s,'TRUNCATE')",
+                        (role, "saiflow_v3.integration_consumption_changes") * 4,
+                    ).fetchone(),
+                    (True, False, False, False),
+                )
+
     def test_query_role_reuses_sync_password_without_expanding_writer_access(self):
         args = ["-v", f"sync_db={self.sync_database}", "-v", f"sync_user={self.writer}"]
         self.apply("sync-db.sql", args)

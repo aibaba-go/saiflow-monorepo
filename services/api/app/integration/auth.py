@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.errors import AppError
 from app.integration.query_config import QueryConfig
-from app.integration.request import ParsedQuery
 from app.models import IntegrationApp, IntegrationAppGrant, SyncRule, SyncTarget
 from app.services.data_source_security import decrypt_secret
 from app.services.integration_app_service import app_secret_context
@@ -58,11 +57,11 @@ async def authenticate(
 
 
 async def resolve_entry(
-    db: AsyncSession, app: IntegrationApp, q: ParsedQuery
+    db: AsyncSession, app: IntegrationApp, rule_code: str, tenant_id: int
 ) -> tuple[SyncRule, SyncTarget, QueryConfig]:
     rule = await db.scalar(
         select(SyncRule)
-        .where(SyncRule.rule_code == q.rule_code)
+        .where(SyncRule.rule_code == rule_code)
         .execution_options(populate_existing=True)
     )
     if rule is None or not rule.api_published or rule.status == "DELETING":
@@ -70,7 +69,7 @@ async def resolve_entry(
     grant = await db.scalar(
         select(IntegrationAppGrant.id).where(
             IntegrationAppGrant.app_id == app.id,
-            IntegrationAppGrant.tenant_id == q.tenant_id,
+            IntegrationAppGrant.tenant_id == tenant_id,
             IntegrationAppGrant.rule_id == rule.id,
         )
     )

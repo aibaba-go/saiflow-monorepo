@@ -2,7 +2,6 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-import psycopg
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
 
 from app.errors import AppError
@@ -63,7 +62,7 @@ class ReaderPools:
                     finally:
                         await conn.close()
                     raise
-        except (PoolTimeout, psycopg.Error):
+        except PoolTimeout:
             raise AppError(
                 503, "integration_unavailable", "error.integration_unavailable"
             ) from None

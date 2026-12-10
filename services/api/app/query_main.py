@@ -4,19 +4,20 @@ from contextlib import asynccontextmanager, suppress
 from time import perf_counter
 from typing import Annotated, Any
 
+import psycopg
 from fastapi import FastAPI, Request, Security
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.clock import utcnow
 from app.config import Settings, load_settings
 from app.db import check_database, create_engine, create_sessionmaker
 from app.errors import AppError, _app_error, _respond, register_error_handlers
 from app.integration.auth import authenticate, resolve_entry
-from app.integration.encode import dumps
-from app.integration.executor import run_query
+from app.integration.consumption_types import ConsumptionScope
 from app.integration.heartbeat import heartbeat_loop
 from app.integration.logs import QueryLogEntry, write_log
 from app.integration.pools import ReaderPools
@@ -26,6 +27,15 @@ from app.integration.runtime import DEFAULTS, load_integration_runtime
 from app.logging_setup import configure_logging
 from app.request_context import RequestIdMiddleware, request_id_var
 from app.schemas.common import ErrorResponse
+from app.schemas.integration_consumption import (
+    ConfirmIn,
+    FailIn,
+    ProcessingMetadata,
+    ResultOut,
+    parse_result,
+)
+from app.services.integration_consumption_query_service import query_consumptions
+from app.services.integration_consumption_service import report_result
 
 logger = logging.getLogger("app.integration.query")
 _appid = APIKeyHeader(name="appid", scheme_name="IntegrationAppId", auto_error=False)
@@ -39,6 +49,7 @@ class QueryResponse(BaseModel):
     pageSize: int
     hasMore: bool
     items: list[dict[str, Any]]
+    processing: list[ProcessingMetadata]
 
 
 async def _query_error(request: Request, exc: AppError):
@@ -87,7 +98,10 @@ async def query(
 ):
     state = request.app.state
     started = perf_counter()
-    entry = QueryLogEntry(request_id=request_id_var.get(), replica=state.settings.query_replica)
+    operation = request.url.path.rsplit("/", 1)[1].replace("-", "_")
+    entry = QueryLogEntry(
+        request_id=request_id_var.get(), replica=state.settings.query_replica, operation=operation
+    )
     phase = "auth"
     try:
         async with asyncio.timeout(DEFAULTS.query_timeout_seconds) as deadline:
@@ -100,33 +114,51 @@ async def query(
                     + max(0, rt.query_timeout_seconds - (perf_counter() - started))
                 )
                 phase = "body"
-                parsed = parse_query(await request.body(), request.headers.get("Content-Type"), rt)
-                entry.tenant_id, entry.rule_code = parsed.tenant_id, parsed.rule_code
-                entry.time_from, entry.page, entry.page_size = (
-                    parsed.since,
-                    parsed.page,
-                    parsed.page_size,
-                )
+                raw, content_type = await request.body(), request.headers.get("Content-Type")
+                querying = operation in {"query", "retry_query"}
+                if querying:
+                    parsed = parse_query(raw, content_type, rt)
+                    entry.tenant_id, entry.rule_code = parsed.tenant_id, parsed.rule_code
+                    entry.time_from, entry.page, entry.page_size = (
+                        parsed.since,
+                        parsed.page,
+                        parsed.page_size,
+                    )
+                else:
+                    outcome = "SUCCESS" if operation == "confirm" else "FAILURE"
+                    body = parse_result(raw, content_type, outcome)
+                    entry.tenant_id, entry.rule_code = int(body.tenantId), body.ruleCode
                 phase = "quota"
                 await check_rate(db, application)
                 async with lease(state.sessionmaker, application, rt, state.settings.query_replica):
-                    phase = "query"
-                    _, target, cfg = await resolve_entry(db, application, parsed)
-                    async with state.pools.connection(state.settings, target, rt) as conn:
-                        page = await run_query(conn, target.schema, cfg, parsed, rt)
-                    payload = dumps(
-                        {
-                            "requestId": entry.request_id,
-                            "ruleCode": parsed.rule_code,
-                            "page": parsed.page,
-                            "pageSize": parsed.page_size,
-                            "hasMore": page.has_more,
-                            "items": page.items,
-                        }
+                    phase = "query" if querying else "report"
+                    rule, target, cfg = await resolve_entry(
+                        db, application, entry.rule_code, entry.tenant_id
                     )
-                    if len(payload) > rt.max_response_bytes:
-                        raise AppError(413, "integration_too_large", "error.integration_too_large")
-            entry.status_code, entry.item_count = 200, len(page.items)
+                    scope = ConsumptionScope(
+                        application.id, entry.tenant_id, rule.id, entry.rule_code
+                    )
+                    if querying:
+                        async with state.pools.connection(state.settings, target, rt) as conn:
+                            page = await query_consumptions(
+                                state.sessionmaker,
+                                conn,
+                                state.settings,
+                                target,
+                                cfg,
+                                scope,
+                                parsed,
+                                rt,
+                                "ordinary" if operation == "query" else "retry",
+                                application.retry_limit,
+                                entry.request_id,
+                            )
+                        payload = page.response_bytes
+                        entry.item_count = len(page.items)
+                    else:
+                        result = await report_result(db, scope, body, outcome, entry.request_id)
+                        payload = result.model_dump_json().encode()
+            entry.status_code = 200
             return Response(
                 payload, media_type="application/json", headers={"Cache-Control": "no-store"}
             )
@@ -136,6 +168,20 @@ async def query(
     except TimeoutError:
         code = "integration_quota_unavailable" if phase == "quota" else "integration_timeout"
         entry.status_code, entry.error_code = (503 if phase == "quota" else 504), code
+        raise AppError(entry.status_code, code, f"error.{code}") from None
+    except (psycopg.Error, SQLAlchemyError) as exc:
+        sqlstate = getattr(exc, "sqlstate", None) or getattr(
+            getattr(exc, "orig", None), "sqlstate", None
+        )
+        timed_out = sqlstate in {"57014", "55P03"}
+        code = (
+            "integration_timeout"
+            if timed_out
+            else "integration_config_stale"
+            if sqlstate in {"42P01", "42703"}
+            else "integration_unavailable"
+        )
+        entry.status_code, entry.error_code = (504 if timed_out else 503), code
         raise AppError(entry.status_code, code, f"error.{code}") from None
     except Exception as exc:
         logger.warning("query failed: %s", type(exc).__name__)
@@ -170,32 +216,38 @@ def create_query_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(Exception, _unexpected_error)
     app.add_middleware(RequestIdMiddleware)
-    app.add_api_route(
-        "/api/integration/v1/query",
-        query,
-        methods=["POST"],
-        operation_id="integrationQuery",
-        response_model=QueryResponse,
-        responses={
-            code: {"model": ErrorResponse} for code in (400, 401, 403, 404, 413, 429, 503, 504)
-        },
-        openapi_extra={
-            "requestBody": {
-                "required": True,
-                "content": {
-                    "application/json": {
-                        "schema": QueryRequest.model_json_schema(by_alias=True),
-                    }
-                },
+    for path, operation_id, input_model, output_model in (
+        ("query", "integrationQuery", QueryRequest, QueryResponse),
+        ("retry-query", "integrationRetryQuery", QueryRequest, QueryResponse),
+        ("confirm", "integrationConfirm", ConfirmIn, ResultOut),
+        ("fail", "integrationFail", FailIn, ResultOut),
+    ):
+        app.add_api_route(
+            f"/api/integration/v1/{path}",
+            query,
+            methods=["POST"],
+            operation_id=operation_id,
+            response_model=output_model,
+            responses={
+                code: {"model": ErrorResponse}
+                for code in (400, 401, 403, 404, 409, 413, 429, 503, 504)
             },
-        },
-    )
+            openapi_extra={
+                "requestBody": {
+                    "required": True,
+                    "content": {
+                        "application/json": {"schema": input_model.model_json_schema(by_alias=True)}
+                    },
+                }
+            },
+        )
     app.add_api_route(
         "/api/integration/healthz", healthz, methods=["GET"], operation_id="integrationHealth"
     )
-    app.openapi()["paths"]["/api/integration/v1/query"]["post"]["security"] = [
-        {"IntegrationAppId": [], "IntegrationAppSecret": []}
-    ]
+    for path in ("query", "retry-query", "confirm", "fail"):
+        app.openapi()["paths"][f"/api/integration/v1/{path}"]["post"]["security"] = [
+            {"IntegrationAppId": [], "IntegrationAppSecret": []}
+        ]
     return app
 
 

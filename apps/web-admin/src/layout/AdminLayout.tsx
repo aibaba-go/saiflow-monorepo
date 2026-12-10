@@ -30,6 +30,8 @@ export const MENU: { path: string; label: MessageKey }[] = [
   { path: "/sync/rules", label: "nav.syncRules" },
   { path: "/sync/apps", label: "nav.integrationApps" },
   { path: "/sync/monitor", label: "nav.queryMonitor" },
+  { path: "/sync/consumptions", label: "nav.consumptionRecords" },
+  { path: "/sync/consumption-monitor", label: "nav.consumptionMonitor" },
   { path: "/sync/events", label: "nav.syncEvents" },
 ];
 
@@ -60,6 +62,8 @@ const ICONS: Record<string, IconName> = {
   "/sync/rules": "chart",
   "/sync/apps": "users",
   "/sync/monitor": "chart",
+  "/sync/consumptions": "history",
+  "/sync/consumption-monitor": "chart",
   "/sync/events": "history",
 };
 

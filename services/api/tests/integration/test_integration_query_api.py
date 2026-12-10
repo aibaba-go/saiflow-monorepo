@@ -106,7 +106,16 @@ async def test_header_post_returns_nested_json_case_insensitive_headers(query_ap
     response = await call(query_api_case)
     assert response.status_code == 200, response.text
     body = response.json()
-    assert list(body) == ["requestId", "ruleCode", "page", "pageSize", "hasMore", "items"]
+    assert list(body) == [
+        "requestId",
+        "ruleCode",
+        "page",
+        "pageSize",
+        "hasMore",
+        "items",
+        "processing",
+    ]
+    assert len(body["processing"]) == len(body["items"])
     assert body["requestId"] == response.headers["X-Request-ID"]
     assert body["ruleCode"] == query_api_case["rule"]["rule_code"]
     assert body["items"] == [
@@ -346,7 +355,7 @@ async def test_unexpected_exception_does_not_log_sensitive_exception(
     async def failed(*args, **kwargs):
         raise RuntimeError("password=secret-connection-value business-json-sensitive")
 
-    monkeypatch.setattr("app.query_main.run_query", failed)
+    monkeypatch.setattr("app.query_main.query_consumptions", failed)
     response = await call(query_api_case)
     assert response.status_code == 503
     assert "secret-connection-value" not in response.text + caplog.text

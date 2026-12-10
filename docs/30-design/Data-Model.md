@@ -3,7 +3,7 @@ doc_id: DES-002
 title: "SaiFlow — 数据模型"
 type: data-model
 status: active
-version: 2.25.0
+version: 2.26.0
 updated: 2026-12-10
 owner: Product Engineering
 source: "PRD-001 v3.3 §3, §4, §4.9; ADR-008"
@@ -111,9 +111,12 @@ erDiagram
 | `DM-SyncState` | 当前已同步事实与来源摘要，供撤销及删除目标数据使用 | PostgreSQL | 平台 | 任务 × 同步规则；N:1 同步库、规则版本、租户 | 写入成功时建立 / 更新，撤销或手动删除成功后移除 |
 
 | `DM-SyncRuleCode` | 发布规则的永久编号登记 | PostgreSQL | 平台 | 0..1 同步规则 | 首次发布分配；规则删除后保留且不复用 |
-| `DM-IntegrationApp` | 接入应用、加密密钥、启停与配额 | PostgreSQL | 平台 | 1:N 配对授权与调用记录 | 创建 → 编辑 / 轮换 / 启停；明文仅供独立平台管理员查看 |
+| `DM-IntegrationApp` | 接入应用、加密密钥、启停、配额与每应用额外重试上限 | PostgreSQL | 平台 | 1:N 配对授权、调用记录与下游处理记录 | 创建 → 编辑 / 轮换 / 启停；明文仅供独立平台管理员查看；上限修改仅影响新下发版本 |
 | `DM-IntegrationAppGrant` | 应用对租户与规则的成对授权 | PostgreSQL | 平台 | N:1 应用、租户、规则 | 授予 → 收回；不做租户与规则的笛卡尔授权 |
-| `DM-IntegrationQueryLog` | 白名单查询元数据与结果分类 | PostgreSQL | 平台 | 0..1 可认证应用 | 请求结束登记；默认 30 天后清理，不含凭据或业务 JSON |
+| `DM-IntegrationQueryLog` | 普通查询、重试查询、成功确认与失败报告的白名单调用元数据与结果分类 | PostgreSQL | 平台 | 0..1 可认证应用 | 请求结束登记；默认 30 天后清理，不含凭据或业务 JSON，不清理下游处理状态 |
+| `DM-IntegrationConsumption` | 下游处理记录及重试上限快照、受控备注、最小加密身份；不保存业务载荷副本 | PostgreSQL | 应用 × 租户 × 保留规则编号 × 单据身份 × 内容版本 | N:1 应用、租户；0..1 当前规则；1:N 处理尝试、变更记录 | 待处理 → 待重试 → 成功 / 耗尽；管理删除为不可恢复的版本屏蔽，不自动清理，不修改目标数据；后续新版本独立 |
+| `DM-IntegrationConsumptionAttempt` | 一次普通或追加重试下发及首个接受的结果 | PostgreSQL | 随下游处理记录 | N:1 下游处理记录；记录内尝试编号唯一 | 首次编号 0，重试从 1 起；未报告复用身份，接受结果后不可改写；重复结果不重复计次 |
+| `DM-IntegrationConsumptionChange` | 下发、结果与人工操作的受控变更历史及相邻校验链 | PostgreSQL | 随下游处理记录 | N:1 下游处理记录、操作者；0..1 处理尝试 | 仅追加；与状态及人工审计同事务提交；分页核验只覆盖本页和相邻边界，不代表全历史核验 |
 | `DM-IntegrationRateWindow` | 跨副本分钟调用计数 | PostgreSQL | 应用 | N:1 应用 | 按数据库分钟更新；过期窗口回收 |
 | `DM-IntegrationLease` | 有期限的跨副本并发占用 | PostgreSQL | 应用 | N:1 应用 | 获取 → 完成释放 / 到期回收 |
 | `DM-IntegrationNode` | 查询副本与依赖心跳 | PostgreSQL | 平台 | 副本标识 | 周期更新；超时标记不可用 |
@@ -193,6 +196,7 @@ erDiagram
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.26.0 | 2026-12-10 | Product Engineering | 新增下游处理记录、处理尝试与仅追加变更历史；接入应用增加重试上限快照来源（迁移 0032，FR-ENTRY-030..041） |
 | 2.25.0 | 2026-12-10 | Product Engineering | 支付订单取消来源与关闭会话证据、保留订单和订阅边界（迁移 0031） |
 | 2.24.0 | 2026-12-10 | Product Engineering | 新增 PaymentLink、PaymentOrder、StripeEvent 与在线支付订阅来源（迁移 0030，ADR-014） |
 | 2.23.0 | 2026-12-05 | Product Engineering | 登记查询应用、配对授权、永久规则编号、查询记录、共享配额、租约与节点实体（ADR-013） |

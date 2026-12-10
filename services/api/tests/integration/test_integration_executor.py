@@ -96,12 +96,40 @@ def query(**changes):
 
 
 async def run(case, *, q=None, cfg=None, rt=None, conn=None):
-    from app.integration.executor import run_query
+    from contextlib import aclosing
+    from types import SimpleNamespace
+
+    from pydantic import SecretStr
+
+    from app.config import Settings
+    from app.integration.executor import read_documents, scan_documents
 
     _, reader, default = case
-    return await run_query(
-        conn or reader, "public", cfg or default, q or query(), rt or IntegrationRuntime()
+    reader, cfg, q, rt = conn or reader, cfg or default, q or query(), rt or IntegrationRuntime()
+    settings = Settings(
+        db_host="db.invalid",
+        db_name="saiflow_test",
+        db_user="tester",
+        db_password=SecretStr("test-password-value"),
+        data_source_key=SecretStr("12" * 32),
     )
+    selected = []
+    async with reader.transaction():
+        await reader.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        async with aclosing(
+            scan_documents(reader, "public", cfg, q, rt, settings, 7)
+        ) as candidates:
+            i = 0
+            async for candidate in candidates:
+                if i >= (q.page - 1) * q.page_size:
+                    selected.append(candidate)
+                i += 1
+                if len(selected) == q.page_size + 1:
+                    break
+        items = await read_documents(
+            reader, "public", cfg, q.tenant_id, [c.identity for c in selected[: q.page_size]], rt
+        )
+    return SimpleNamespace(items=items, has_more=len(selected) > q.page_size)
 
 
 class TraceConnection:
@@ -192,12 +220,18 @@ async def test_shared_table_child_rows_stay_in_tenant(query_case):
     assert other.items[0]["lines"] == [{"row_no": 1, "sku": "T2"}]
 
 
-async def test_missing_tenant_column_returns_403_without_query(query_case):
+async def test_missing_tenant_column_returns_403_without_query(query_case, version_settings):
+    from app.integration.executor import scan_documents
+
     _, reader, cfg = query_case
     cfg.main.tenant_column = None
     traced = TraceConnection(reader)
     with pytest.raises(AppError) as exc:
-        await run(query_case, conn=traced)
+        await anext(
+            scan_documents(
+                traced, "public", cfg, query(), IntegrationRuntime(), version_settings, 7
+            )
+        )
     assert exc.value.status == 403 and traced.queries == []
 
 
@@ -209,13 +243,25 @@ async def test_sql_step_only_configured_tables_returned(query_case):
     assert "UNRELATED_DATA" not in str((await run(query_case)).items)
 
 
-async def test_no_synced_at_column(query_case):
+async def test_no_synced_at_column(query_case, version_settings):
+    from app.integration.executor import scan_documents
+
     _, reader, cfg = query_case
     cfg.main.synced_at_column = None
     assert len((await run(query_case)).items) == 1
     traced = TraceConnection(reader)
     with pytest.raises(AppError) as exc:
-        await run(query_case, q=query(since=datetime.now(UTC)), conn=traced)
+        await anext(
+            scan_documents(
+                traced,
+                "public",
+                cfg,
+                query(since=datetime.now(UTC)),
+                IntegrationRuntime(),
+                version_settings,
+                7,
+            )
+        )
     assert exc.value.status == 400 and traced.queries == []
 
 
@@ -289,9 +335,8 @@ async def test_statement_timeout_returns_504_and_connection_recovers(query_case)
     await reader.execute("SET statement_timeout=100")
     async with writer.transaction():
         await writer.execute("LOCK TABLE header IN ACCESS EXCLUSIVE MODE")
-        with pytest.raises(AppError) as exc:
+        with pytest.raises(psycopg.errors.QueryCanceled):
             await run(query_case)
-        assert exc.value.status == 504
     assert await (await reader.execute("SELECT 1")).fetchone() == (1,)
 
 
@@ -320,6 +365,207 @@ async def test_lines_only_groups_without_fake_header(query_case):
     assert result.items == [
         {"job_id": "j1", "lines": [{"row_no": 1, "sku": "A"}, {"row_no": 2, "sku": "B"}]}
     ]
+
+
+@pytest.fixture
+def version_settings(settings):
+    from pydantic import SecretStr
+
+    return settings.model_copy(update={"data_source_key": SecretStr("12" * 32)})
+
+
+async def scan(case, settings, *, cfg=None, conn=None, target_id=7):
+    from app.integration.executor import scan_documents
+
+    _, reader, default = case
+    reader = conn or reader
+    async with reader.transaction():
+        await reader.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        return [
+            candidate
+            async for candidate in scan_documents(
+                reader, "public", cfg or default, query(), IntegrationRuntime(), settings, target_id
+            )
+        ]
+
+
+async def test_complete_content_version(query_case, version_settings):
+    writer, _, _ = query_case
+    original = (await scan(query_case, version_settings))[0]
+    assert len(original.document_id) == len(original.version) == 64
+    assert original.identity == ("j1",)
+    await writer.execute("UPDATE lines SET sku='Changed' WHERE tenant_id=1 AND row_no=2")
+    changed = (await scan(query_case, version_settings))[0]
+    assert original.document_id == changed.document_id
+    assert original.version != changed.version
+    await writer.execute("UPDATE header SET internal='New hidden' WHERE tenant_id=1")
+    hidden = (await scan(query_case, version_settings))[0]
+    assert hidden.version != changed.version
+    await writer.execute("UPDATE lines SET internal='Unconfigured' WHERE tenant_id=1")
+    assert (await scan(query_case, version_settings))[0].version == hidden.version
+    assert (await scan(query_case, version_settings, target_id=8))[
+        0
+    ].document_id != original.document_id
+
+
+async def test_same_content_rebuild_and_output_rename(query_case, version_settings):
+    writer, _, cfg = query_case
+    original = (await scan(query_case, version_settings))[0]
+    cfg.main.columns[0].name = "processing"
+    cfg.main.columns[-1].hidden = False
+    cfg.children[0].name = "renamed"
+    cfg.children[0].columns.reverse()
+    cfg.children[0].order_columns = []
+    assert (await scan(query_case, version_settings))[0].version == original.version
+    async with writer.transaction():
+        await writer.execute("CREATE TEMP TABLE saved_lines AS SELECT * FROM lines")
+        await writer.execute("DELETE FROM lines")
+        await writer.execute("INSERT INTO lines SELECT * FROM saved_lines ORDER BY row_no DESC")
+    assert (await scan(query_case, version_settings))[0].version == original.version
+    await writer.execute(
+        "UPDATE header SET synced_at=synced_at+interval '1 second' WHERE tenant_id=1"
+    )
+    assert (await scan(query_case, version_settings))[0].version != original.version
+
+
+async def test_line_group_and_no_time(query_case, version_settings):
+    writer, _, cfg = query_case
+    cfg.main.table, cfg.main.mode = "lines", "LINE_GROUP"
+    cfg.main.synced_at_column, cfg.main.columns = None, []
+    cfg.children[0].tenant_column = None
+    original = (await scan(query_case, version_settings))[0]
+    await writer.execute("UPDATE lines SET sku='Changed' WHERE tenant_id=1 AND row_no=2")
+    changed = (await scan(query_case, version_settings))[0]
+    assert changed.document_id == original.document_id and changed.version != original.version
+    await writer.execute("UPDATE lines SET sku='B' WHERE tenant_id=1 AND row_no=2")
+    assert (await scan(query_case, version_settings))[0].version == original.version
+
+
+async def test_version_and_selected_output_share_target_snapshot(query_case, version_settings):
+    from app.integration.executor import read_documents, scan_documents
+
+    writer, reader, cfg = query_case
+    original = (await scan(query_case, version_settings))[0]
+
+    async def replace():
+        async with writer.transaction():
+            await writer.execute("UPDATE header SET doc_no='New' WHERE job_id='j1'")
+            await writer.execute("UPDATE lines SET sku='New' WHERE job_id='j1' AND tenant_id=1")
+
+    traced = TraceConnection(reader, replace)
+    async with traced.transaction():
+        await traced.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        candidates = [
+            candidate
+            async for candidate in scan_documents(
+                traced, "public", cfg, query(), IntegrationRuntime(), version_settings, 7
+            )
+        ]
+        items = await read_documents(
+            traced, "public", cfg, 1, [c.identity for c in candidates], IntegrationRuntime()
+        )
+    assert candidates[0].version == original.version
+    assert items[0]["doc_no"] == "PO-1024"
+    assert [item["sku"] for item in items[0]["lines"]] == ["A", "B"]
+    assert "job_id" not in items[0] and "internal" not in items[0]
+    assert all(
+        "SELECT *" not in statement and "OFFSET" not in statement and '"unrelated"' not in statement
+        for statement in traced.queries
+    )
+    assert (await scan(query_case, version_settings))[0].version != original.version
+
+
+@pytest.mark.parametrize(
+    "pg_type,value",
+    [
+        ("jsonb", {"parts": [1, 2]}),
+        ("smallint[]", [1, 2]),
+        ("integer[]", [1, 2]),
+        ("bigint[]", [1, 2]),
+        ("numeric[]", [1, 2]),
+        ("real[]", [1.5, 2.5]),
+        ("double precision[]", [1.5, 2.5]),
+    ],
+)
+@pytest.mark.parametrize("mode", ["DOCUMENT", "LINE_GROUP"])
+async def test_json_and_array_identity_scan_read_and_live_probe(
+    query_case, version_settings, pg_type, value, mode
+):
+    from uuid import uuid4
+
+    from psycopg import sql
+    from psycopg.types.json import Jsonb
+
+    from app.integration.consumption_types import ConsumptionScope
+    from app.integration.consumption_version import decrypt_identity, encrypt_identity
+    from app.integration.executor import probe_documents, scan_documents
+
+    writer, reader, _ = query_case
+    await writer.execute(
+        sql.SQL(
+            "CREATE TABLE typed_header (id {} PRIMARY KEY, tenant_id bigint NOT NULL, amount int)"
+        ).format(sql.SQL(pg_type))
+    )
+    await writer.execute(
+        sql.SQL("CREATE TABLE typed_lines (id {}, tenant_id bigint NOT NULL, row_no int)").format(
+            sql.SQL(pg_type)
+        )
+    )
+    parameter = Jsonb(value) if pg_type == "jsonb" else value
+    await writer.execute("INSERT INTO typed_header VALUES (%s, 1, 12)", (parameter,))
+    await writer.execute(
+        "INSERT INTO typed_lines VALUES (%s, 1, 1), (%s, 2, 99)", (parameter, parameter)
+    )
+    cfg = QueryConfig.model_validate(
+        {
+            "main": {
+                "table": "typed_header",
+                "mode": mode,
+                "identity_columns": ["id"],
+                "tenant_column": "tenant_id",
+                "columns": [{"column": "amount", "name": "amount"}] if mode == "DOCUMENT" else [],
+            },
+            "children": [
+                {
+                    "table": "typed_lines",
+                    "name": "lines",
+                    "shape": "array",
+                    "link_column": "id",
+                    "parent_column": "id",
+                    "tenant_column": "tenant_id",
+                    "columns": [{"column": "row_no", "name": "row_no"}],
+                }
+            ],
+        }
+    )
+    async with reader.transaction():
+        candidates = [
+            c
+            async for c in scan_documents(
+                reader, "public", cfg, query(), IntegrationRuntime(), version_settings, 7
+            )
+        ]
+        assert len(candidates) == 1 and candidates[0].identity == (value,)
+        candidate = candidates[0]
+        scope, record_id = ConsumptionScope(1, 1, 1, "R_TEST"), uuid4()
+        cipher = encrypt_identity(
+            version_settings,
+            candidate.identity,
+            record_id,
+            scope,
+            candidate.document_id,
+            candidate.version,
+        )
+        restored = decrypt_identity(
+            version_settings, cipher, record_id, scope, candidate.document_id, candidate.version
+        )
+        assert (
+            await probe_documents(
+                reader, "public", cfg, 1, [restored], IntegrationRuntime(), version_settings, 7
+            )
+        )[0] == candidate
+    page = await run(query_case, cfg=cfg)
+    assert page.items[0]["lines"] == [{"row_no": 1}]
 
 
 async def test_pool_exhausted_returns_503(reader_case, db, api):

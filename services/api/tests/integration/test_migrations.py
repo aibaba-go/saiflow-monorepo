@@ -123,7 +123,7 @@ async def test_cancellation_migration_head_and_roundtrip(api, db, line, mail, db
 
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
-    assert ScriptDirectory.from_config(config).get_current_head() == "0031"
+    assert ScriptDirectory.from_config(config).get_current_head() == "0032"
     fake, owner, _, org, _ = await setup_payment(api, db, line, mail)
     activated, reference = await create_payment(owner, org)
     fake.sessions["cs_paid"] = session(reference)
@@ -180,7 +180,7 @@ async def test_cancellation_migration_refuses_evidence_loss(db_engine, status, c
 
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
-    assert ScriptDirectory.from_config(config).get_current_head() == "0031"
+    assert ScriptDirectory.from_config(config).get_current_head() == "0032"
     migration = _migration("0031_payment_cancellation.py")
 
     def exercise(conn):
@@ -291,7 +291,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_current_head() == "0031"
+    assert scripts.get_current_head() == "0032"
     env = {
         **os.environ,
         "DB_HOST": db_settings.db_host,
@@ -315,7 +315,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
         assert result.returncode == 0, result.stderr
         async with db_engine.connect() as conn:
             assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == (
-                "0025" if command[0] == "downgrade" else "0031"
+                "0025" if command[0] == "downgrade" else "0032"
             )
             assert await conn.scalar(text("SELECT to_regclass('saiflow_v3.sync_events')")) == (
                 None if command[0] == "downgrade" else "sync_events"

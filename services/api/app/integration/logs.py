@@ -2,6 +2,7 @@ import asyncio
 import logging
 from dataclasses import asdict, dataclass
 from datetime import datetime
+from typing import Literal
 
 from app.models import IntegrationQueryLog
 
@@ -12,6 +13,7 @@ logger = logging.getLogger("app.integration.logs")
 class QueryLogEntry:
     request_id: str
     replica: str
+    operation: Literal["query", "retry_query", "confirm", "fail"] = "query"
     duration_ms: int = 0
     status_code: int = 503
     app_id: int | None = None

@@ -51,6 +51,53 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "ProcessingMetadata": {
+        "properties": {
+          "attemptId": {
+            "format": "uuid",
+            "title": "Attemptid",
+            "type": "string"
+          },
+          "attemptNumber": {
+            "title": "Attemptnumber",
+            "type": "integer"
+          },
+          "documentId": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Documentid",
+            "type": "string"
+          },
+          "recordId": {
+            "format": "uuid",
+            "title": "Recordid",
+            "type": "string"
+          },
+          "retryCount": {
+            "title": "Retrycount",
+            "type": "integer"
+          },
+          "retryLimit": {
+            "title": "Retrylimit",
+            "type": "integer"
+          },
+          "version": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordId",
+          "documentId",
+          "version",
+          "attemptId",
+          "attemptNumber",
+          "retryCount",
+          "retryLimit"
+        ],
+        "title": "ProcessingMetadata",
+        "type": "object"
+      },
       "QueryResponse": {
         "properties": {
           "hasMore": {
@@ -73,6 +120,13 @@
             "title": "Pagesize",
             "type": "integer"
           },
+          "processing": {
+            "items": {
+              "$ref": "#/components/schemas/ProcessingMetadata"
+            },
+            "title": "Processing",
+            "type": "array"
+          },
           "requestId": {
             "title": "Requestid",
             "type": "string"
@@ -88,9 +142,62 @@
           "page",
           "pageSize",
           "hasMore",
-          "items"
+          "items",
+          "processing"
         ],
         "title": "QueryResponse",
+        "type": "object"
+      },
+      "ResultOut": {
+        "properties": {
+          "duplicate": {
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "recordId": {
+            "format": "uuid",
+            "title": "Recordid",
+            "type": "string"
+          },
+          "requestId": {
+            "title": "Requestid",
+            "type": "string"
+          },
+          "retryCount": {
+            "title": "Retrycount",
+            "type": "integer"
+          },
+          "retryLimit": {
+            "title": "Retrylimit",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "RETRY_PENDING",
+              "SUCCEEDED",
+              "EXHAUSTED",
+              "DELETED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "recordId",
+          "version",
+          "status",
+          "retryCount",
+          "retryLimit",
+          "duplicate"
+        ],
+        "title": "ResultOut",
         "type": "object"
       }
     },
@@ -127,6 +234,338 @@
           }
         },
         "summary": "Healthz"
+      }
+    },
+    "/api/integration/v1/confirm": {
+      "post": {
+        "operationId": "integrationConfirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "attemptId": {
+                    "format": "uuid",
+                    "title": "Attemptid",
+                    "type": "string"
+                  },
+                  "recordId": {
+                    "format": "uuid",
+                    "title": "Recordid",
+                    "type": "string"
+                  },
+                  "ruleCode": {
+                    "maxLength": 16,
+                    "minLength": 1,
+                    "title": "Rulecode",
+                    "type": "string"
+                  },
+                  "tenantId": {
+                    "pattern": "^[1-9][0-9]{0,18}$",
+                    "title": "Tenantid",
+                    "type": "string"
+                  },
+                  "version": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "title": "Version",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ruleCode",
+                  "tenantId",
+                  "recordId",
+                  "version",
+                  "attemptId"
+                ],
+                "title": "ConfirmIn",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "security": [
+          {
+            "IntegrationAppId": [],
+            "IntegrationAppSecret": []
+          }
+        ],
+        "summary": "Query"
+      }
+    },
+    "/api/integration/v1/fail": {
+      "post": {
+        "operationId": "integrationFail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "attemptId": {
+                    "format": "uuid",
+                    "title": "Attemptid",
+                    "type": "string"
+                  },
+                  "errorCode": {
+                    "default": "CLIENT_PROCESSING_FAILED",
+                    "enum": [
+                      "CLIENT_PROCESSING_FAILED",
+                      "EXTERNAL_DEPENDENCY_FAILED",
+                      "INVALID_CLIENT_RESULT"
+                    ],
+                    "title": "Errorcode",
+                    "type": "string"
+                  },
+                  "recordId": {
+                    "format": "uuid",
+                    "title": "Recordid",
+                    "type": "string"
+                  },
+                  "ruleCode": {
+                    "maxLength": 16,
+                    "minLength": 1,
+                    "title": "Rulecode",
+                    "type": "string"
+                  },
+                  "tenantId": {
+                    "pattern": "^[1-9][0-9]{0,18}$",
+                    "title": "Tenantid",
+                    "type": "string"
+                  },
+                  "version": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "title": "Version",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ruleCode",
+                  "tenantId",
+                  "recordId",
+                  "version",
+                  "attemptId"
+                ],
+                "title": "FailIn",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "security": [
+          {
+            "IntegrationAppId": [],
+            "IntegrationAppSecret": []
+          }
+        ],
+        "summary": "Query"
       }
     },
     "/api/integration/v1/query": {
@@ -255,6 +694,203 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "security": [
+          {
+            "IntegrationAppId": [],
+            "IntegrationAppSecret": []
+          }
+        ],
+        "summary": "Query"
+      }
+    },
+    "/api/integration/v1/retry-query": {
+      "post": {
+        "operationId": "integrationRetryQuery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "From"
+                  },
+                  "page": {
+                    "default": 1,
+                    "maximum": 2147483647.0,
+                    "minimum": 1.0,
+                    "title": "Page",
+                    "type": "integer"
+                  },
+                  "pageSize": {
+                    "anyOf": [
+                      {
+                        "maximum": 500.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Pagesize"
+                  },
+                  "ruleCode": {
+                    "maxLength": 16,
+                    "minLength": 1,
+                    "title": "Rulecode",
+                    "type": "string"
+                  },
+                  "tenantId": {
+                    "pattern": "^[1-9][0-9]{0,18}$",
+                    "title": "Tenantid",
+                    "type": "string"
+                  },
+                  "timestemp": {
+                    "anyOf": [
+                      {
+                        "maximum": 253402300799999.0,
+                        "minimum": 0.0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Timestemp"
+                  }
+                },
+                "required": [
+                  "ruleCode",
+                  "tenantId"
+                ],
+                "title": "QueryRequest",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "413": {
             "content": {

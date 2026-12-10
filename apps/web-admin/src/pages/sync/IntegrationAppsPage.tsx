@@ -16,7 +16,7 @@ import { ownerLabel, type Owner } from "../../services/templates";
 import { OwnerSelect } from "../TemplatesPage";
 import { IntegrationCallExampleDialog } from "./IntegrationCallExampleDialog";
 
-type Draft = { name: string; description: string; rate_per_minute: string; max_concurrency: string; grants: { owner: Owner | null; rule_id?: number }[] };
+type Draft = { name: string; description: string; rate_per_minute: string; max_concurrency: string; retry_limit: string; grants: { owner: Owner | null; rule_id?: number }[] };
 
 export function IntegrationAppsPage() {
   const t = useT();
@@ -62,6 +62,7 @@ export function IntegrationAppsPage() {
             </span>)}</Space> },
             { title: t("integration.rate"), dataIndex: "rate_per_minute" },
             { title: t("integration.concurrency"), dataIndex: "max_concurrency" },
+            { title: t("integration.retryLimit"), dataIndex: "retry_limit" },
             { title: t("integration.lastCalled"), render: (_, row) => formatTime(row.last_called_at) },
             { title: t("sync.actions"), render: (_, row) => <Space direction="vertical">
               <Button onClick={() => setExampleAppId(row.id)}>{t("integration.callExample")}</Button>
@@ -70,6 +71,8 @@ export function IntegrationAppsPage() {
               <ConfirmButton label={t(row.enabled ? "sync.disable" : "sync.enable")} title={t("integration.appStatusConfirm")} disabled={action.pending}
                 onConfirm={() => action.run(async () => { await integrationApi.setAppStatus(row.id, { enabled: !row.enabled, revision: row.revision }); await refresh(); })} />
               <Link to={`/sync/monitor?appId=${row.id}`}>{t("integration.callLogs")}</Link>
+              <Link to={`/sync/consumptions?appId=${row.id}`}>{t("nav.consumptionRecords")}</Link>
+              <Link to={`/sync/consumption-monitor?appId=${row.id}`}>{t("nav.consumptionMonitor")}</Link>
             </Space> },
           ]} />}
     </Space>
@@ -85,12 +88,12 @@ function AppEditor({ app, onClose, onSaved, onConflict }: { app?: IntegrationApp
   const [form] = Form.useForm<Draft>();
   const [error, setError] = useState<unknown>(null);
   const rules = useQuery({ queryKey: syncKeys.rules, queryFn: () => syncApi.listRules() });
-  const initial: Draft = { name: app?.name ?? "", description: app?.description ?? "", rate_per_minute: String(app?.rate_per_minute ?? 60), max_concurrency: String(app?.max_concurrency ?? 2), grants: app?.grants.map(g => ({ owner: g.tenant, rule_id: g.rule_id })) ?? [] };
+  const initial: Draft = { name: app?.name ?? "", description: app?.description ?? "", rate_per_minute: String(app?.rate_per_minute ?? 60), max_concurrency: String(app?.max_concurrency ?? 2), retry_limit: String(app?.retry_limit ?? 3), grants: app?.grants.map(g => ({ owner: g.tenant, rule_id: g.rule_id })) ?? [] };
   const options = new Map((rules.data?.items ?? []).filter(r => r.rule_code && r.status !== "DELETING" && r.api_published).map(r => [r.id, { value: r.id, label: `${r.name} · ${r.rule_code}` }]));
   for (const grant of app?.grants ?? []) if (!options.has(grant.rule_id)) options.set(grant.rule_id, { value: grant.rule_id, label: `${grant.rule_name} · ${grant.rule_code} · ${t("integration.unpublished")}` });
   const save = useSubmit(async (values: Draft) => {
     setError(null);
-    const body: Omit<AppUpdate, "revision"> = { name: values.name, description: values.description, rate_per_minute: Number(values.rate_per_minute), max_concurrency: Number(values.max_concurrency), grants: values.grants.map(g => ({ tenant_id: g.owner!.tenant_id, rule_id: g.rule_id! })) };
+    const body: Omit<AppUpdate, "revision"> = { name: values.name, description: values.description, rate_per_minute: Number(values.rate_per_minute), max_concurrency: Number(values.max_concurrency), retry_limit: Number(values.retry_limit), grants: values.grants.map(g => ({ tenant_id: g.owner!.tenant_id, rule_id: g.rule_id! })) };
     try {
       if (app) await integrationApi.updateApp(app.id, { ...body, revision: app.revision });
       else await integrationApi.createApp({ ...body, enabled: true });
@@ -100,8 +103,8 @@ function AppEditor({ app, onClose, onSaved, onConflict }: { app?: IntegrationApp
       if (e instanceof ApiError && e.status === 409) { await onConflict(e); onClose(); }
     }
   });
-  const integerRules = (max: number) => [{ required: true, message: t("field.required") }, { validator: async (_: unknown, value: string) => {
-    if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > max) throw new Error(`1–${max}`);
+  const integerRules = (max: number, min = 1) => [{ required: true, message: t("field.required") }, { validator: async (_: unknown, value: string) => {
+    if (!/^\d+$/.test(value) || Number(value) < min || Number(value) > max) throw new Error(`${min}–${max}`);
   } }];
   return <Modal open width={760} title={t(app ? "sync.edit" : "integration.newApp")} footer={null} onCancel={onClose} closable={!save.pending} maskClosable={!save.pending}>
     <Form<Draft> form={form} initialValues={initial} layout="vertical" onFinish={values => void save.run(values)}>
@@ -109,6 +112,7 @@ function AppEditor({ app, onClose, onSaved, onConflict }: { app?: IntegrationApp
       <Form.Item name="description" label={t("sync.description")}><Input.TextArea maxLength={1000} /></Form.Item>
       <Form.Item name="rate_per_minute" label={t("integration.rate")} rules={integerRules(100000)} validateStatus={hasField(error, "rate_per_minute") ? "error" : undefined}><Input inputMode="numeric" /></Form.Item>
       <Form.Item name="max_concurrency" label={t("integration.concurrency")} rules={integerRules(100)} validateStatus={hasField(error, "max_concurrency") ? "error" : undefined}><Input inputMode="numeric" /></Form.Item>
+      <Form.Item name="retry_limit" label={t("integration.retryLimit")} extra={t("integration.retryLimitHelp")} rules={integerRules(100, 0)} validateStatus={hasField(error, "retry_limit") ? "error" : undefined}><Input inputMode="numeric" /></Form.Item>
       <ErrorText error={rules.error} />
       <Form.List name="grants" rules={[{ validator: async (_, grants: Draft["grants"]) => {
         const pairs = grants.map(g => `${g.owner?.tenant_id}:${g.rule_id}`);
