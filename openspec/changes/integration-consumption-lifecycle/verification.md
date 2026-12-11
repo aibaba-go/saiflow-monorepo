@@ -1,12 +1,12 @@
 # integration-consumption-lifecycle — 验证记录
 
-实施日期：2026-12-10；最终复核：2026-12-11。状态：**本地实施与验证完成，未发布 TEST**。
+实施日期：2026-12-10；最终复核及发布：2026-12-11。状态：**已提交并通过 Actions 发布 TEST，三站点及双查询副本健康**。
 
 ## 范围与授权
 
-- 负责人已确认 R1..R6，主会话在 develop 按 Task 0..8 实施；没有本轮提交、推送、TEST 发布或归档授权。
+- 负责人已确认 R1..R6，主会话在 develop 按 Task 0..8 实施；本地实施阶段没有发布授权，2026-12-11 负责人另行明确要求“提交并部署”，本轮仅选择性提交本功能、推送 develop 并由既有 CI 自动部署 TEST，不操作 production 或归档。
 - 仅维护下游处理记录、尝试与重试状态。目标业务库保持只读，不修改 OCR 结果、原任务或同步写入记录。
-- 验证仅使用 `127.0.0.1:26435 / saiflow_test_sync_query` 及测试夹具创建的本地隔离目标库；保留数据库安全守卫，不操作远程数据库。
+- 本地验证仅使用 `127.0.0.1:26435 / saiflow_test_sync_query` 及测试夹具创建的本地隔离目标库，保留数据库安全守卫；远程迁移仅由已授权的既有 TEST Actions 发布流程执行，不在远程数据库运行测试夹具或清理命令。
 - 临时日志、浏览器脚本、截图和过程账本在 `temp/integration-consumption-lifecycle/`。不保留真实凭据。
 
 ## 已执行结果
@@ -145,14 +145,29 @@ Review Focus 的内容变化、并发结果、有效分页、越权/日志、快
 - 前端并发负载超时改为串行验证，没有提高超时或改旧功能；代价是全量验证更慢。
 - 自审不是独立审查；不得绕过之前的工具限制，后续合并前由负责人判断是否需要独立复核。
 - 已知失败后的旧复测链只停止本会话自己启动的任务，不采用其部分全量输出；用独立 cache/basetemp 串行重跑完整套件。被中断夹具的本地残留由既有安全收尾处理，代价是重新运行耗时，不手工清理共享或远程数据库。
-- 保留当前 develop 工作区及验证证据，不执行提交、推送、部署或归档；当前仅授权本地实施，代价是尚未交付 TEST，不能声称环境验收完成。
+- 本地验证阶段保留 develop 工作区及证据，未执行提交、推送、部署或归档；当时只有本地实施授权，尚未交付 TEST。之后仅在负责人新一轮明确授权下执行本节末尾记录的 TEST 发布，不把发布健康检查冒充功能验收。
 
 ## 已知边界与下一步
 
 1. Task 8 的本地实施与验证已完成：最终后端 2487 项、前端 1304 项通过。首轮六个旧迁移预期失败、后续聚焦 3 failed/58 passed、数值数组编码 RED 均保留历史记录；修正后真实 17 项、脚本 6 项和最终完整后端均通过，不将旧失败运行冒充通过。
 2. 已停止自己启动的旧失败复测链，不使用其部分全量输出作为证据。所有数据库验证串行、cache/basetemp 独立；取消任务造成的本地测试用户残留由既有受保护夹具收尾，不手工清理共享或远程库。
-3. 本地 ASGI 两实例/共享 PostgreSQL 验证不等于 Caddy 容器实际单副本故障切换；未运行容器网络失效场景，未部署 TEST。
+3. 本地 ASGI 两实例/共享 PostgreSQL 验证不等于 Caddy 容器实际单副本故障切换；CI 容器栈、TEST 发布及双副本在线健康已通过，仍未运行容器网络失效场景或已认证下游客户端的真实处理验收。
 4. 两个数据库各自一致读取，不提供跨库原子快照、固定跨页快照、客户端已收到响应证明或 exactly-once。
 5. 页面历史链仅核验所展示页及相邻边界，不证明完整历史无遗漏；记录/幂等/删除屏蔽不做自动保留期清理。
 6. 部分复合 AC 由多个行为测试组合覆盖；两规则隔离与 A=2/B=3 重试已有完整真实接口闭环。浏览器没有逐一操作全部空/等待组合，使用模拟 HTTP 边界；不能把静态自审或自动化测试当作额外环境实测。
-7. 暂不提交、推送、部署或归档；全部无关工作区改动保持原样。
+7. 本功能已选择性提交并部署 TEST；全部无关工作区改动保持原样，不操作 production 或归档。本节发布后的证据补充仅保留在本地工作区，没有再次提交或推送，避免仅为补充记录触发重复的全量 CI 和部署。
+
+## 本轮 TEST 发布证据
+
+- 授权：2026-12-11 负责人明确要求“提交并部署”；没有使用旧轮次授权。
+- 功能提交：`cba2ced465f9d4b6776c7ad6f0bcb8aef10a92d9`，66 个本功能文件；推送后远程 `develop` 与本地 HEAD 均为此 SHA，无关文档与部署脚本未纳入。
+- Actions：[CI / TEST delivery 48594271516](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/48594271516)，headSha 精确匹配功能提交；backend、frontend、contract、scripts、stack、test-deploy-gate、deploy-test / deploy 全部 success。最终更新时间 `2026-12-10T16:50:27Z`（北京时间 2026-12-11）。
+- 远程后端：`2487 passed / 637.44s (0:10:37)`，使用 CI 自带 PostgreSQL 及 REQUIRE_INTEGRATION=1；原始输出 `temp/integration-consumption-lifecycle/ci-backend-48594271516.log`。
+- TEST 部署日志确认 `Running upgrade 0031 -> 0032`，正常更新角色、迁移、重启与健康检查。原始输出 `temp/integration-consumption-lifecycle/deploy-test-48594271516.log`；不是手工绕过 CI 迁移。
+- Actions 三站点 smoke-check 全通过，数据库 5432 外网端口检查关闭。部署后再次独立 GET 核对：
+  - `https://dev-saiflow-app.aibaba.asia/`：200 text/html；`/api/v1/health` 为 status=ok、database=ok、version=完整功能 SHA。
+  - `https://dev-saiflow-admin.aibaba.asia/`：200 text/html；`/api/v1/health` 同上。
+  - `https://dev-saiflow-line.aibaba.asia/`：200 text/html；`/api/v1/health` 同上。
+- `https://dev-saiflow-app.aibaba.asia/api/integration/healthz` 四次只读检查依次返回 query-2/query-1/query-2/query-1，status 均为 ok；两个查询副本均可经现有负载均衡访问。
+- 在线 `/api/integration/v1/openapi.json` 的 info.version 精确匹配功能 SHA，query、retry-query、confirm、fail 四个 POST 及 QueryResponse.processing 均存在。
+- 没有自动调用真实 appSecret、确认或失败接口，没有修改真实业务数据；发布与健康证据不等于已认证客户端的完整处理验收或独立代码审查。
