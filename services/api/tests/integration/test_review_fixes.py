@@ -1,6 +1,7 @@
 """Regression tests for the final whole-branch review of rebuild-identity."""
 
 import asyncio
+import gc
 import time
 
 import pytest
@@ -90,10 +91,19 @@ async def test_password_check_does_not_block_event_loop(api, db, monkeypatch):  
             gaps.append(now - last)
             last = now
 
-    tick = asyncio.create_task(ticker())
-    r = await api.post("/api/v1/admin/auth/login", json={"username": "ops", "password": PASSWORD})
-    done = True
-    await tick
+    # Late in the full suite a full garbage collection pauses the whole process for 0.5-1 s
+    # (about a million live objects); one landing in this window looks like a blocked loop.
+    # Automatic collection is off only while measuring.
+    gc.disable()
+    try:
+        tick = asyncio.create_task(ticker())
+        r = await api.post(
+            "/api/v1/admin/auth/login", json={"username": "ops", "password": PASSWORD}
+        )
+        done = True
+        await tick
+    finally:
+        gc.enable()
     assert r.status_code == 200
     assert max(gaps) < 0.3  # the loop kept running during the 0.5 s password check
 

@@ -1,0 +1,10 @@
+# Loaded by compose-files.sh only when .env sets ARCHERY_HOST and ARCHERY_UPSTREAM.
+# Adds the Archery site to Caddy; Caddy obtains its HTTPS certificate and forwards over
+# this environment's private VLAN (ADR-012). Publishes no extra port.
+services:
+  caddy:
+    environment:
+      ARCHERY_HOST: ${ARCHERY_HOST:?}
+      ARCHERY_UPSTREAM: ${ARCHERY_UPSTREAM:?}
+    volumes:
+      - ./caddy-sites/archery.caddy:/etc/caddy/sites-enabled/archery.caddy:ro

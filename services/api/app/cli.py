@@ -199,6 +199,37 @@ async def _ocr_worker(loop: bool) -> int:
         await engine.dispose()
 
 
+async def _sync_worker(loop: bool) -> int:
+    import logging
+    import signal
+
+    from app.logging_setup import configure_logging
+    from app.sync import worker
+
+    settings = load_settings()
+    engine = create_engine(settings, pool_size=2)
+    sessionmaker = create_sessionmaker(engine)
+    pool = worker.TargetPool(settings)
+    try:
+        if not loop:
+            count = await worker.run_once(sessionmaker, settings, pool)
+            print(f"sync worker: processed {count}")
+            return 0
+        configure_logging()
+        logging.getLogger("app.sync.worker").info("sync worker started")
+        stop = asyncio.Event()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            try:
+                asyncio.get_running_loop().add_signal_handler(sig, stop.set)
+            except (NotImplementedError, RuntimeError):
+                pass
+        await worker.loop(sessionmaker, settings, stop)
+        return 0
+    finally:
+        await pool.close_all()
+        await engine.dispose()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -212,6 +243,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("reminders-loop", help="run reminder passes until stopped (compose service)")
     sub.add_parser("ocr-worker-run-once", help="recover, then process one queued OCR job")
     sub.add_parser("ocr-worker-loop", help="process OCR jobs until stopped (compose service)")
+    sub.add_parser("sync-worker-run-once", help="process one result synchronization pass")
+    sub.add_parser("sync-worker-loop", help="synchronize official results until stopped")
     sub.add_parser("dev-seed", help="local only: create or update the fixed dev account")
     return parser
 
@@ -222,6 +255,8 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(_reminders(args.command == "reminders-loop"))
     if args.command in ("ocr-worker-run-once", "ocr-worker-loop"):
         return asyncio.run(_ocr_worker(args.command == "ocr-worker-loop"))
+    if args.command in ("sync-worker-run-once", "sync-worker-loop"):
+        return asyncio.run(_sync_worker(args.command == "sync-worker-loop"))
     if args.command == "smtp-check":
         return asyncio.run(_smtp_check(args.to))
     if args.command == "dev-seed":

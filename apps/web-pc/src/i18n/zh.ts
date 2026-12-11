@@ -1,4 +1,5 @@
 // Ported from apps/line-mini/src/i18n/zh.ts (web-pc-account plan: copied, not shared).
+import { paymentsZh } from "./payments.zh";
 import { reportsZh } from "./reports.zh";
 import { templatesZh } from "./templates.zh";
 import type { MessageKey } from "./en";
@@ -127,6 +128,7 @@ export const zh: Record<MessageKey, string> = {
   "usage.noPlan": "未开通套餐",
   "usage.validUntil": "套餐有效至 {date}",
   "usage.expiredOn": "已于 {date} 到期",
+  "usage.planExpiredNotice": "您的 {plan} 套餐已于 {date} 到期。",
   "usage.remainingHint": "本月剩余扫描次数",
   "usage.free": "免费额度：{n}",
   "usage.paused": "暂停中",
@@ -229,7 +231,7 @@ export const zh: Record<MessageKey, string> = {
   "plans.quota": "每月 {n} 次扫描",
   "plans.members": "最多 {n} 名成员",
   "plans.membersUnlimited": "成员人数不限",
-  "plans.apply": "申请",
+  "plans.apply": "开通",
   "plans.renew": "续费",
   "plans.choosePeriod": "选择开通周期",
   "plans.monthly": "按月",
@@ -241,7 +243,7 @@ export const zh: Record<MessageKey, string> = {
   "plans.pending": "{plan}（{period}）· 审核中 · 提交于 {date}",
   "plans.guestNote": "登录后可申请。套餐线下付款，我们会与您联系。",
   "plans.choose": "选择套餐",
-  "plans.subtitle": "套餐线下付款。在此提交申请后，我们的团队会联系您确认。",
+  "plans.subtitle": "已设价的周期使用一次性在线支付，不自动续费；未设价的周期可提交线下申请，我们会与您联系。",
   "plans.kindPersonal": "个人空间",
   "plans.kindOrganization": "组织空间",
   "plans.unavailable": "当前空间不可用",
@@ -442,6 +444,7 @@ export const zh: Record<MessageKey, string> = {
   "err.version_conflict": "内容已被他人修改。",
   "err.result_confirmed": "该结果已确认。",
   "err.required_missing": "请填写必填字段。",
+  "err.field_format_invalid": "请修正标出的字段值后再确认。",
   "err.job_not_terminal": "识别尚未完成。",
   "err.mapping_in_progress": "模板转换正在进行中。",
   "err.mapping_limit": "该单据的模板转换次数已用完。",
@@ -600,6 +603,10 @@ export const zh: Record<MessageKey, string> = {
   "library.dateFrom": "开始日期",
   "library.dateTo": "结束日期",
   "library.total": "共 {n} 份单据 · 每页 {size} 条",
+  "library.deleteTitle": "删除 {name}？",
+  "library.deleteNotice": "此记录将从单据库移除；保留原件及已计扫描用量。",
+  "library.deleted": "记录已删除。",
+  "err.job_state_changed": "任务状态已变更，列表已刷新。",
   "library.notice": "待核验单据可进入编辑；待复核期间结果锁定；只有已确认的正式业务数据可以导出。",
   "wb.queue": "待核验队列",
   "wb.queueNote": "核对原件后确认。每一处修改，都有迹可循。",
@@ -631,5 +638,6 @@ export const zh: Record<MessageKey, string> = {
   "upload.choose": "选择文件",
   "upload.processing": "{n} 个任务处理中",
   ...templatesZh,
+  ...paymentsZh,
   ...reportsZh,
 };

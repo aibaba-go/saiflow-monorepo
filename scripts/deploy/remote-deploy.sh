@@ -11,6 +11,11 @@ cd "$DEPLOY_DIR"
 
 # Checked before anything changes: migrations need the migration account (harden-identity).
 bash "$DEPLOY_DIR/db-roles.sh" --check
+# Which Compose files this server loads (DB_BIND_IP publishes PostgreSQL on the intranet
+# only, ADR-012); a bad value stops here, before anything changes.
+# shellcheck source=scripts/deploy/compose-files.sh
+source "$DEPLOY_DIR/compose-files.sh"
+compose_args || exit 2
 
 IFS= read -r ghcr_user
 IFS= read -r ghcr_token
@@ -27,7 +32,7 @@ unset ghcr_token
 # kept as PREVIOUS_IMAGE_TAG so the images to go back to are known).
 previous="$(sed -n 's/^IMAGE_TAG=//p' .env | tail -n1)"
 tmp="$(mktemp "$DEPLOY_DIR/.env.XXXXXX")"
-grep -v -e '^IMAGE_TAG=' -e '^PREVIOUS_IMAGE_TAG=' .env >"$tmp" || true
+grep -v -e '^IMAGE_TAG=' -e '^PREVIOUS_IMAGE_TAG=' -e '^COMPOSE_FILE=' .env >"$tmp" || true
 if [ -n "$previous" ] && [ "$previous" != "$tag" ]; then
   echo "PREVIOUS_IMAGE_TAG=$previous" >>"$tmp"
 else
@@ -35,10 +40,14 @@ else
   grep '^PREVIOUS_IMAGE_TAG=' .env | tail -n1 >>"$tmp" || true
 fi
 echo "IMAGE_TAG=$tag" >>"$tmp"
+# Manual `docker compose` commands in $DEPLOY_DIR (docs/deployment/README.md) read
+# COMPOSE_FILE from .env and so load the same overrides as this deploy (ADR-012).
+compose_file="$(compose_file_value)"
+[ "$compose_file" = "compose.yaml" ] || echo "COMPOSE_FILE=$compose_file" >>"$tmp"
 chmod 600 "$tmp"
 mv "$tmp" .env
 
-compose=(docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yaml")
+compose=(docker compose "${COMPOSE_ARGS[@]}")
 echo "remote-deploy: pulling $tag"
 "${compose[@]}" pull
 # The secrets folder and the backend's GCS key must belong to the image's user (ocr-scan-flow).
@@ -51,6 +60,8 @@ bash "$DEPLOY_DIR/backup.sh"
 echo "remote-deploy: migrating"
 "${compose[@]}" run --rm saiflow-be-migrate alembic upgrade head
 "${compose[@]}" up -d --remove-orphans
+# PostgreSQL is published exactly where .env says, or not at all (AC-FR-PLAT-005-06/07).
+check_db_published
 # The Caddyfile is bind-mounted and not watched: reload so edits take effect.
 "${compose[@]}" exec -T caddy caddy reload --config /etc/caddy/Caddyfile
 docker image prune -f >/dev/null

@@ -129,7 +129,8 @@ function ScanHome() {
   const u = usage.data;
   const planLabel = u?.plan ? t(`plan.${u.plan.code}` as MessageKey) : t("sub.notActive");
   const expired = Boolean(u?.plan && !u.active);
-  const daysLeft = u?.plan && u.active ? Math.ceil((Date.parse(u.plan.ends_at) - now) / DAY_MS) : null;
+  const endsAt = u?.active ? u.final_ends_at : u?.plan?.ends_at;
+  const daysLeft = u?.active && endsAt ? Math.ceil((Date.parse(endsAt) - now) / DAY_MS) : null;
   const expiringSoon = daysLeft !== null && daysLeft <= 7;
   const quotaPct = u && u.month.quota > 0 ? Math.min(100, Math.round((u.month.remaining / u.month.quota) * 100)) : 0;
 
@@ -367,7 +368,7 @@ function ScanHome() {
                 )}
                 {u.plan && (
                   <div className={cx("quota-expiry", expiringSoon && "warn", expired && "danger")}>
-                    <span>{t("sub.validUntil", { date: formatBangkokDate(u.plan.ends_at) })}</span>
+                    {endsAt && <span>{t("sub.validUntil", { date: formatBangkokDate(endsAt) })}</span>}
                     {daysLeft !== null && (
                       <span className={s["quota-days"]}>
                         {" · "}

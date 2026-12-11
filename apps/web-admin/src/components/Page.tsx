@@ -13,6 +13,7 @@ export type PageName =
   | "planApplications"
   | "billing"
   | "plans"
+  | "paymentOrders"
   | "settings"
   | "users"
   | "auditLog"
@@ -22,7 +23,16 @@ export type PageName =
   | "dataSources"
   | "reports"
   | "report"
-  | "password";
+  | "password"
+  | "syncTargets"
+  | "syncSettings"
+  | "syncRules"
+  | "syncRule"
+  | "syncEvents"
+  | "integrationApps"
+  | "queryMonitor"
+  | "consumptionRecords"
+  | "consumptionMonitor";
 
 /** A console page in the branded PC page language (enterprise-ui-redesign, FR-SYS-135,
  * FR-SYS-138): a small uppercase eyebrow, the title as the page heading, a one-line

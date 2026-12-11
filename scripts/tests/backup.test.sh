@@ -12,7 +12,7 @@ setup() {
   : >"$work/secrets/gcs-backup.json"
   printf 'BACKUP_BUCKET=gs://test-bucket\n' >"$work/.env"
   export DEPLOY_DIR="$work" FAKE_LOG="$work/calls.log" PATH="$here/fakes:$PATH"
-  unset BACKUP_BUCKET FAKE_DUMP_FAIL FAKE_UPLOAD_FAIL
+  unset BACKUP_BUCKET FAKE_DUMP_FAIL FAKE_UPLOAD_FAIL FAKE_DATABASES FAKE_DUMP_FAIL_DB
   : >"$FAKE_LOG"
 }
 
@@ -50,6 +50,41 @@ check "dump failure leaves no partial" bash -c "! ls '$work'/backups/*.partial >
 check "dump failure leaves no dump" bash -c "! ls '$work'/backups/saiflow-*.dump >/dev/null 2>&1"
 check "dump failure logged" grep -q 'backup: dump failed' <<<"$out"
 check "dump failure does not upload" test "$(grep -c 'gcloud storage cp' "$FAKE_LOG")" -eq 0
+rm -rf "$work"
+
+# 5. every database in the instance is dumped and uploaded on its own (AC-FR-PLAT-006-01)
+setup
+export FAKE_DATABASES="saiflow saiflow_sync saiflow_sync_b"
+out="$(bash "$backup" 2>&1)"; code=$?
+check "all databases: exits 0" test "$code" -eq 0
+check "databases listed from pg_database" \
+  grep -qF "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres'" "$FAKE_LOG"
+for db in saiflow saiflow_sync saiflow_sync_b; do
+  check "dump written for $db" bash -c "ls '$work'/backups/$db-*.dump >/dev/null 2>&1"
+done
+check "business dump keeps its name" bash -c "ls '$work'/backups/saiflow-2*.dump >/dev/null 2>&1"
+check "three uploads" test "$(grep -c 'gcloud storage cp' "$FAKE_LOG")" -eq 3
+check "Docker stdin forwarding preserves every database in the loop" test "$(grep -c pg_dump "$FAKE_LOG")" -eq 3
+rm -rf "$work"
+
+# 6. one database failing does not stop the others; the run fails and names it
+setup
+export FAKE_DATABASES="saiflow saiflow_sync saiflow_sync_b"
+out="$(FAKE_DUMP_FAIL_DB=saiflow_sync_b bash "$backup" 2>&1)"; code=$?
+check "one dump failing exits 1" test "$code" -eq 1
+check "failed database named" grep -q 'saiflow_sync_b' <<<"$(grep 'failed' <<<"$out")"
+check "other two uploaded" test "$(grep -c 'gcloud storage cp' "$FAKE_LOG")" -eq 2
+check "no dump left for the failed database" bash -c "! ls '$work'/backups/saiflow_sync_b-* >/dev/null 2>&1"
+rm -rf "$work"
+
+# 7. a database name that is not a plain identifier is never put in a command
+setup
+export FAKE_DATABASES="saiflow bad;name"
+out="$(bash "$backup" 2>&1)"; code=$?
+check "unsafe name: run fails" test "$code" -eq 1
+check "unsafe name: not dumped" bash -c "! grep -q 'bad;name' <<<\"\$(grep pg_dump '$FAKE_LOG')\""
+check "unsafe name: business database still uploaded" test "$(grep -c 'gcloud storage cp' "$FAKE_LOG")" -eq 1
+unset FAKE_DATABASES
 rm -rf "$work"
 
 finish

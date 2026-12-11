@@ -1,4 +1,5 @@
 // Ported from apps/line-mini/src/i18n/th.ts (web-pc-account plan: copied, not shared).
+import { paymentsTh } from "./payments.th";
 import { reportsTh } from "./reports.th";
 import { templatesTh } from "./templates.th";
 import type { MessageKey } from "./en";
@@ -127,6 +128,7 @@ export const th: Record<MessageKey, string> = {
   "usage.noPlan": "ไม่มีแพ็กเกจ",
   "usage.validUntil": "แพ็กเกจใช้ได้ถึง {date}",
   "usage.expiredOn": "หมดอายุเมื่อ {date}",
+  "usage.planExpiredNotice": "แพ็กเกจ {plan} ของคุณหมดอายุเมื่อ {date}",
   "usage.remainingHint": "จำนวนสแกนที่เหลือเดือนนี้",
   "usage.free": "สแกนฟรี: {n}",
   "usage.paused": "หยุดชั่วคราว",
@@ -229,7 +231,7 @@ export const th: Record<MessageKey, string> = {
   "plans.quota": "{n} สแกน / เดือน",
   "plans.members": "สมาชิกสูงสุด {n} คน",
   "plans.membersUnlimited": "สมาชิกไม่จำกัด",
-  "plans.apply": "สมัคร",
+  "plans.apply": "เริ่มแพ็กเกจ",
   "plans.renew": "ต่ออายุ",
   "plans.choosePeriod": "เลือกระยะเวลา",
   "plans.monthly": "รายเดือน",
@@ -241,7 +243,7 @@ export const th: Record<MessageKey, string> = {
   "plans.pending": "{plan} ({period}) · กำลังพิจารณา · ส่งเมื่อ {date}",
   "plans.guestNote": "เข้าสู่ระบบเพื่อสมัคร ชำระเงินแบบออฟไลน์ ทีมงานจะติดต่อคุณ",
   "plans.choose": "เลือกแพ็กเกจ",
-  "plans.subtitle": "ชำระเงินแบบออฟไลน์ ส่งคำขอที่นี่ แล้วทีมงานจะติดต่อกลับเพื่อยืนยัน",
+  "plans.subtitle": "รอบที่กำหนดราคาแล้วชำระออนไลน์ครั้งเดียวโดยไม่ต่ออายุอัตโนมัติ หากยังไม่กำหนดราคา ให้ส่งคำขอแบบออฟไลน์แล้วทีมงานจะติดต่อกลับ",
   "plans.kindPersonal": "พื้นที่ทำงานส่วนตัว",
   "plans.kindOrganization": "พื้นที่ทำงานองค์กร",
   "plans.unavailable": "ไม่สามารถใช้กับพื้นที่ทำงานนี้",
@@ -442,6 +444,7 @@ export const th: Record<MessageKey, string> = {
   "err.version_conflict": "มีผู้อื่นแก้ไขผลลัพธ์นี้",
   "err.result_confirmed": "ผลลัพธ์นี้ยืนยันแล้ว",
   "err.required_missing": "กรุณากรอกช่องที่จำเป็น",
+  "err.field_format_invalid": "โปรดแก้ไขค่าในช่องที่ทำเครื่องหมายก่อนยืนยัน",
   "err.job_not_terminal": "การจดจำยังทำงานอยู่",
   "err.mapping_in_progress": "กำลังแปลงตามแม่แบบอยู่",
   "err.mapping_limit": "แปลงแม่แบบครบจำนวนแล้ว",
@@ -600,6 +603,10 @@ export const th: Record<MessageKey, string> = {
   "library.dateFrom": "วันที่เริ่ม",
   "library.dateTo": "วันที่สิ้นสุด",
   "library.total": "เอกสาร {n} รายการ · หน้าละ {size}",
+  "library.deleteTitle": "ลบ {name} หรือไม่?",
+  "library.deleteNotice": "รายการนี้จะถูกนำออกจากคลังเอกสาร โดยเก็บไฟล์ต้นฉบับและยอดใช้สแกนเดิมไว้",
+  "library.deleted": "ลบรายการแล้ว",
+  "err.job_state_changed": "สถานะงานเปลี่ยนแล้ว รายการได้รับการอัปเดตแล้ว",
   "library.notice": "เอกสารที่รอตรวจสอบแก้ไขได้ ผลลัพธ์จะถูกล็อกระหว่างรอทบทวน และส่งออกได้เฉพาะข้อมูลที่ยืนยันแล้ว",
   "wb.queue": "คิวรอตรวจสอบ",
   "wb.queueNote": "ยืนยันหลังตรวจกับต้นฉบับ ทุกการแก้ไขตรวจสอบย้อนหลังได้",
@@ -631,5 +638,6 @@ export const th: Record<MessageKey, string> = {
   "upload.choose": "เลือกไฟล์",
   "upload.processing": "กำลังดำเนินการ {n} งาน",
   ...templatesTh,
+  ...paymentsTh,
   ...reportsTh,
 };

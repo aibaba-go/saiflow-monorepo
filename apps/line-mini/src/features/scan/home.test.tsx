@@ -21,6 +21,7 @@ const userEvent = userEventLib.setup({ pointerEventsCheck: 0 });
 const usage = (over: Record<string, unknown> = {}) => ({
   active: true,
   plan: { code: "starter", period: "month", starts_at: "2026-11-01T00:00:00Z", ends_at: "2027-06-01T00:00:00Z" },
+  final_ends_at: "2027-06-01T00:00:00Z",
   month: { month: "2026-11-01", quota: 5000, used: 120, remaining: 4880 },
   free: { remaining: 0, expires_at: null, paused: false },
   ...over,
@@ -50,6 +51,7 @@ const job = (n: number, stage: JobOut["stage"] = "VERIFYING"): JobOut => ({
   template_name: null,
   created_at: "2026-11-06T00:00:00Z",
   confirmed_at: null,
+  library_delete_eligible: false,
   returned: false,
 });
 
@@ -168,16 +170,17 @@ describe("scan home copied from main (FR-SYS-056, 057, 058, 109, 110, 111)", () 
     const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
     const api = homeApi();
     api.set("GET /api/v1/billing/usage", () =>
-      json(200, usage({ plan: { code: "starter", period: "month", starts_at: "2026-11-01T00:00:00Z", ends_at: soon } })),
+      json(200, usage({ final_ends_at: soon, plan: { code: "starter", period: "month", starts_at: "2026-11-01T00:00:00Z", ends_at: soon } })),
     );
     signedIn(USER, [PERSONAL]);
     const view = page();
     expect(await screen.findByText("Expiring soon")).toBeInTheDocument();
     expect(screen.getByText(/3 days left/)).toBeInTheDocument();
     view.unmount();
-    api.set("GET /api/v1/billing/usage", () => json(200, usage({ active: false })));
+    api.set("GET /api/v1/billing/usage", () => json(200, usage({ active: false, final_ends_at: null })));
     page();
     expect(await screen.findByText("Your plan has expired")).toBeInTheDocument();
+    expect(screen.getByText(/valid until 2027-06-01/i)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "See renewal options" }));
     expect(await screen.findByText("plans page")).toBeInTheDocument();
   });
@@ -363,10 +366,16 @@ describe("home manual refresh (FR-SYS-109)", () => {
     const start = Date.parse("2026-11-10T00:00:00Z");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(start);
-    const ends = new Date(start + 10 * DAY).toISOString();
+    const boundary = start + 3 * DAY;
+    const currentEnd = new Date(boundary).toISOString();
+    const finalEnd = new Date(start + 10 * DAY).toISOString();
     homeApi([], {
-      "GET /api/v1/billing/usage": () =>
-        json(200, usage({ plan: { code: "starter", period: "month", starts_at: "2026-11-01T00:00:00Z", ends_at: ends } })),
+      "GET /api/v1/billing/usage": () => json(200, usage({
+        final_ends_at: finalEnd,
+        plan: Date.now() < boundary
+          ? { code: "starter", period: "month", starts_at: "2026-11-01T00:00:00Z", ends_at: currentEnd }
+          : { code: "starter", period: "month", starts_at: currentEnd, ends_at: finalEnd },
+      })),
     });
     signedIn(USER, [PERSONAL]);
     page();

@@ -157,3 +157,4 @@ from tests.integration.db_fixtures import (  # noqa: E402,F401  (shared DB fixtu
     migrated_db,
     store,
 )
+from tests.integration.sync_fixtures import sync_conn, sync_db  # noqa: E402,F401

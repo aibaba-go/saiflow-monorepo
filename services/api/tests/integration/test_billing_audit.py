@@ -14,7 +14,7 @@ async def test_billing_operations_audited(api, db, line, mail):  # AC-FR-SYS-034
     app_id = (
         await owner.post(
             "/api/v1/billing/applications",
-            json={"plan_code": "starter", "period": "month"},
+            json={"plan_code": "intermediate", "period": "month"},
             headers=tenant(org),
         )
     ).json()["id"]
@@ -44,7 +44,7 @@ async def test_every_billing_action_is_logged(api, db, line, mail):
     first = (
         await owner.post(
             "/api/v1/billing/applications",
-            json={"plan_code": "starter", "period": "month"},
+            json={"plan_code": "intermediate", "period": "month"},
             headers=tenant(org),
         )
     ).json()["id"]

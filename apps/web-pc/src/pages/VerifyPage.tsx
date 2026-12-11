@@ -108,10 +108,12 @@ function Workspace({ job, queue }: { job: JobOut; queue: JobOut[] }) {
       if (!confirm) loaded(body);
       return body;
     } catch (e) {
-      if (e instanceof ApiError && e.code === "required_missing") {
+      if (e instanceof ApiError && (e.code === "required_missing" || e.code === "field_format_invalid")) {
         const paths = e.fields.map((f) => f.replace(/^structured\./, ""));
-        setMissing({ paths, at: value });
-        setTimeout(() => document.querySelector(`[data-path="${paths[0]}"]`)?.scrollIntoView?.({ block: "center" }), 0);
+        if (e.code === "required_missing") setMissing({ paths, at: value });
+        else setError(e);
+        const first = paths[0];
+        if (first) setTimeout(() => document.querySelector(`[data-path="${CSS.escape(first)}"]`)?.scrollIntoView?.({ block: "center" }), 0);
       } else if (e instanceof ApiError && e.code === "plan_expired") {
         setExpired(true);
       } else if (e instanceof ApiError && e.code === "version_conflict") {
@@ -197,6 +199,11 @@ function Workspace({ job, queue }: { job: JobOut; queue: JobOut[] }) {
     lastApplied ??
     (mapping?.template_version_id ? { kind: "template", versionId: mapping.template_version_id, name: "" } : null);
   const editable = !data.confirmed && !busy && !converting;
+  const formatError = error instanceof ApiError && error.code === "field_format_invalid" ? error : null;
+  const warnings = new Set([
+    ...(data.warnings ?? []).map((w) => w.path),
+    ...(formatError?.fields ?? []).map((f) => f.replace(/^structured\./, "")),
+  ]);
 
   return (
     <div className="pc-editor">
@@ -249,7 +256,7 @@ function Workspace({ job, queue }: { job: JobOut; queue: JobOut[] }) {
             }
           />
         )}
-        {(data.warnings ?? []).length > 0 && <Alert type="warning" showIcon message={t("ocr.typeWarnings")} />}
+        {!formatError && warnings.size > 0 && <Alert type="warning" showIcon message={t("ocr.typeWarnings")} />}
         {(data.amount_issues ?? []).length > 0 && (
           <Alert type="warning" showIcon message={t("ocr.amountIssues", { n: data.amount_issues!.length })} />
         )}
@@ -266,7 +273,7 @@ function Workspace({ job, queue }: { job: JobOut; queue: JobOut[] }) {
               ...missing.paths.filter((p) => stillMissing(p, missing.at)),
             ])
           }
-          warnings={new Set((data.warnings ?? []).map((w) => w.path))}
+          warnings={warnings}
           amountIssues={new Map((data.amount_issues ?? []).map((a) => [a.path, a.computed]))}
           editable={editable}
           onChange={(next) => setDraft({ jobId: job.id, base: data.version, value: next })}

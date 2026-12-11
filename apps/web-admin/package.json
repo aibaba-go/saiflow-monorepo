@@ -11,9 +11,11 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@codemirror/lang-sql": "^6.10.0",
     "@saiflow/api-client": "workspace:*",
     "@saiflow/ui": "workspace:*",
     "@tanstack/react-query": "^5.105.1",
+    "@uiw/react-codemirror": "^4.25.14",
     "antd": "^5.29.3",
     "dayjs": "^1.11.23",
     "react": "~18.3.1",

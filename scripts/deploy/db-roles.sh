@@ -27,8 +27,35 @@ case "$report_value" in
   \'*\') report_value="${report_value#\'}"; report_value="${report_value%\'}" ;;
 esac
 export REPORT_DB_PASSWORD="$report_value"
+query_value="$(sed -n 's/^QUERY_DB_PASSWORD=//p' "$DEPLOY_DIR/.env" | tail -n 1)"
+case "$query_value" in
+  \"*\") query_value="${query_value#\"}"; query_value="${query_value%\"}" ;;
+  \'*\') query_value="${query_value#\'}"; query_value="${query_value%\'}" ;;
+esac
+export QUERY_DB_PASSWORD="$query_value"
+reader_value="$(sed -n 's/^SYNC_READER_PASSWORD=//p' "$DEPLOY_DIR/.env" | tail -n 1)"
+case "$reader_value" in
+  \"*\") reader_value="${reader_value#\"}"; reader_value="${reader_value%\"}" ;;
+  \'*\') reader_value="${reader_value#\'}"; reader_value="${reader_value%\'}" ;;
+esac
+export SYNC_READER_PASSWORD="$reader_value"
+sync_value="$(sed -n 's/^SYNC_DB_PASSWORD=//p' "$DEPLOY_DIR/.env" | tail -n 1)"
+case "$sync_value" in
+  \"*\") sync_value="${sync_value#\"}"; sync_value="${sync_value%\"}" ;;
+  \'*\') sync_value="${sync_value#\'}"; sync_value="${sync_value%\'}" ;;
+esac
+export SYNC_DB_PASSWORD="$sync_value"
 
 docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yaml" \
-  exec -T -e DB_MIGRATE_PASSWORD -e REPORT_DB_PASSWORD postgres \
+  exec -T -e QUERY_DB_PASSWORD -e SYNC_DB_PASSWORD -e DB_MIGRATE_PASSWORD -e REPORT_DB_PASSWORD postgres \
   sh -c 'psql -q -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d saiflow' <"$here/db-roles.sql"
+# The default sync database and its writer (result-sync-db D1); the app never reads this password.
+if [ -n "$sync_value" ]; then
+  docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yaml" \
+    exec -T -e SYNC_DB_PASSWORD -e SYNC_READER_PASSWORD postgres \
+    sh -c 'psql -q -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d saiflow -v sync_db=saiflow_sync -v sync_user=saiflow_sync_writer' \
+    <"$here/sync-db.sql"
+else
+  echo "db-roles: SYNC_DB_PASSWORD not set, default sync database skipped (docs/deployment/README.md)"
+fi
 echo "db-roles: accounts ready"

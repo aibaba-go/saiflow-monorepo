@@ -23,6 +23,7 @@ export function OrganizationsPage() {
   }, [list.data, query]);
 
   const columns: ColumnsType<Organization> = [
+    { title: t("sync.tenantId"), dataIndex: "tenant_id" },
     { title: t("col.name"), key: "name", render: (_, o) => <Link to={`/organizations/${o.tenant_id}`}>{o.name}</Link> },
     { title: t("col.status"), key: "status", render: (_, o) => <OrgStatusTag status={o.status} /> },
     { title: t("col.verification"), key: "verification", render: (_, o) => <VerificationTag status={o.verification_status} /> },

@@ -3,10 +3,10 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.12.0
-updated: 2026-11-17
+version: 1.20.0
+updated: 2026-12-10
 owner: Product Engineering
-related: [ADR-008, FR-PLAT-005, FR-PLAT-006]
+related: [ADR-008, ADR-012, ADR-013, FR-PLAT-005, FR-PLAT-006, FR-ENTRY-025]
 doc_source: manual
 ---
 
@@ -28,7 +28,7 @@ doc_source: manual
 | production | `130.94.24.117` | `saiflow-app.aibaba.asia` | `saiflow-admin.aibaba.asia` | `saiflow-line2.aibaba.asia` |
 | test | `38.60.156.234` | `dev-saiflow-app.aibaba.asia` | `dev-saiflow-admin.aibaba.asia` | `dev-saiflow-line.aibaba.asia` |
 
-公网只开放 80、443（Caddy）与 SSH 11022；数据库端口不对外。测试域名需要负责人配置 DNS 后才能取得公网 HTTPS 证书。
+公网只开放 80、443（Caddy）与 SSH 11022；数据库端口不对公网开放，只在本环境专用内网上可以访问（§2.11，ADR-012）。测试域名需要负责人配置 DNS 后才能取得公网 HTTPS 证书。
 
 迁移过渡期 DNS 仍指向旧服务器时，旧机 Caddy 将原生产域名经 HTTPS/SNI 转发到新机，旧机测试域名仍访问本地测试服务；生产只有新机数据库可写。负责人将三个生产 A 记录切到新机并确认生效后，才能移除转发规则。过渡期间不要部署 test：工作流会复制标准 Caddyfile，替换转发配置。
 
@@ -206,14 +206,49 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 - **暂停识别：** `.env` 设 `OCR_WORKER_ENABLED=false`，然后 `docker compose up -d saiflow-be-ocr`。暂停期间新任务停在“识别中”，恢复后继续处理；预占的扫描次数不会丢失。
 - 服务重启时，正在识别或转换的任务会自动恢复或标为失败并退还扫描次数，不需要手工处理。
 
+### 2.11 内网访问与 Archery（ADR-012）
+
+开发/测试环境有两台服务器，经独享的 VLAN 互连：`dev-saiflow-01`（公网 `38.60.156.234`，内网 `172.16.1.151`）运行 SaiFlow；`dev-saiflow-02`（公网 `38.60.254.45`，内网 `172.16.1.185`）运行 Archery。生产环境尚未部署，以后按同样方式配置。
+
+1. 以 `deploy` 在运行 SaiFlow 的服务器上编辑 `/opt/saiflow/.env`（保持权限 600），开发/测试环境的值如下：
+
+   ```bash
+   DB_BIND_IP=172.16.1.151                   # 本机内网 IPv4；数据库只发布在这个地址上
+   ARCHERY_HOST=dev-archery.aibaba.asia      # DNS 须指向本机公网 IP；与下一行同时设置或同时留空
+   ARCHERY_UPSTREAM=172.16.1.185:9123        # Archery 的内网 IPv4:端口
+   ```
+
+   部署会校验：`DB_BIND_IP` 和 `ARCHERY_UPSTREAM` 必须是内网（私有）IPv4，否则在改动任何服务之前停止。
+2. 运行一次 `Deploy`。部署会把要加载的 Compose 文件写入 `.env` 的 `COMPOSE_FILE`，所以本文其他章节中在 `/opt/saiflow` 执行的 `docker compose` 命令会加载同样的配置。不要手动修改这一行；不要用 `-f compose.yaml` 单独启动服务，否则数据库端口和 Archery 入口会被收回。
+3. 在 Archery 中添加 PostgreSQL 实例：主机为运行 SaiFlow 的服务器的内网 IP（开发/测试为 `172.16.1.151`），端口 `5432`，账号和口令为 `.env` 中的 `POSTGRES_USER`、`POSTGRES_PASSWORD`。权限与审计在 Archery 内部配置。轮换管理员口令时，要同时更新 `.env` 和 Archery。
+4. Archery 放在 Caddy 后面，需要在 Archery 自己的配置里把 `https://dev-archery.aibaba.asia` 设为可信来源，否则登录时可能报 CSRF 错误（Archery 的配置不在本仓库内）。
+5. 验证：在 `dev-saiflow-02` 上执行 `nc -z -w 5 172.16.1.151 5432` 应成功；从公网执行 `nc -z -w 5 38.60.156.234 5432` 应失败；`https://dev-archery.aibaba.asia` 应显示 Archery 登录页。
+
+### 2.12 Stripe 一次性支付（ADR-014）
+
+- 本环境服务器 `/opt/saiflow/.env` 只配置 `STRIPE_SECRET_KEY` 与 `STRIPE_WEBHOOK_SECRET`（权限 600），仅 API 容器接收；不设置 `STRIPE_MODE`，不把密钥放到前端变量、日志或仓库。改后由授权维护者重新创建 API 容器。任一项缺失时在线入口隐藏，配置、下单与通知返回 503，线下申请照常可用。
+- Stripe 通知目标为本环境 API 域名下的 `/api/v1/payments/stripe/webhook`，订阅 `checkout.session.completed`、`checkout.session.async_payment_succeeded`、`checkout.session.async_payment_failed`、`checkout.session.expired`、`charge.refunded`、`charge.dispute.created`；使用该通知目标的签名密钥，不能把测试与正式目标的密钥混用。
+- 每个 Payment Link 只含一项一次性价格、固定数量 1，关闭可变数量。支付完成后选择跳转到本环境 PC 域名下的 `/billing/return?session_id={CHECKOUT_SESSION_ID}`，占位符保留原样；服务器检查此设置，不正确时后台显示警告，但通知仍可开通。
+- 后台“套餐目录”分别配置四档的月 / 年链接，可替换或清空。测试链接可以共用且金额、币种不限；正式链接须为 THB 且与对应周期价格一致，改价后应替换链接。订单保存旧快照，不能用换链接改变已有订单。
+- 后台“支付订单”核对通知遗漏、延迟到账或异常；处理说明必填。退款与争议不自动撤销套餐，需要管理员按实际收款结果处理。返回页查询不会开通订阅。
+- 本地模拟与验签测试不等于真实 Stripe TEST 已交付；真实测试付款、外部配置修改及 TEST / Production 发布须另行授权。迁移 0030 在存在在线支付订阅时拒绝降级，通常回滚镜像而不回退数据库。
+
 ## 3. 部署
 
+部署方式（branch-deploy-flow）：
+
+- **测试环境（自动）：** 功能分支或 worktree 分支合并到 `develop` 并推送后，`CI` 的全部检查通过、且该提交仍是 `develop` 的最新提交时，`CI` 的最后一个 job `deploy-test` 自动把它部署到 `test`。`develop` 上 CI 未通过，或已有更新的提交，就不部署。
+- **测试环境（手动重新部署）：** Actions → `Deploy` → Run workflow，选择分支 `develop`、目标 `test`。部署的是 `develop` 的最新提交；要回滚测试环境，在 `develop` 上回退（`git revert`）后推送，由自动部署完成。
+- **生产环境（只能手动）：** 把 `develop` 合并到 `release` 并推送（只运行 CI，不部署）；CI 通过后，Actions → `Deploy` → Run workflow，选择分支 `release`、目标 `production`。热修复也先修 `develop`，再合并到 `release`。
+
+手动部署的步骤：
+
 1. 确认要部署的提交在 GitHub Actions 的 `CI` 中已通过。
-2. 双环境 workflow 发布后，Actions → `Deploy` → Run workflow，选择分支 `chore/ai-workflow-v2` 和目标 `test` / `production`。默认 `test`；正式发布须显式选择 `production`。发布前的旧 workflow 没有目标选项，只部署仓库级配置所指的新生产。
-3. 工作流依次：检查分支（只允许 `chore/ai-workflow-v2`，选了别的分支即停止）→ 检查 CI 结果（未通过即停止）→ 构建并推送所选目标的 4 个镜像 → 复制 Compose 与脚本到目标服务器 `/opt/saiflow` → 拉取镜像、数据库迁移、重启服务 → 检查所选环境三个地址的健康检查与版本 → 确认 5432 端口从外部不可连。
+2. Actions → `Deploy` → Run workflow，选择分支和目标：`develop` → `test`，或 `release` → `production`。默认 `test`；正式发布须显式选择 `production`。
+3. 工作流依次：检查分支（`test` 只允许 `develop`，`production` 只允许 `release`，不符即停止）→ 检查 CI 结果（未通过即停止）→ 构建并推送所选目标的 4 个镜像 → 复制 Compose 与脚本到目标服务器 `/opt/saiflow` → 拉取镜像、数据库迁移、重启服务 → 核对数据库端口只发布在 `.env` 的 `DB_BIND_IP` 上（未配置时不发布）→ 检查所选环境三个地址的健康检查与版本 → 确认 5432 端口从公网不可连。
 4. 结果见该次运行的 Summary；任何一步失败，工作流即为失败。不同环境分别串行部署，互不更新另一环境的服务。
 
-推送代码或合并 PR **不会**触发部署。
+推送到 `develop` 以外的分支、推送到 `release`、开 PR 或在 PR 上推送提交，都**不会**触发部署；自动部署只部署到 `test`，从不部署到 `production`。
 
 ### 3.1 数据库账号
 
@@ -222,6 +257,7 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 | `POSTGRES_USER`（`saiflow_admin`） | 数据库超级账号：建账号、备份 | `POSTGRES_PASSWORD` |
 | `saiflow_v3_migrator` | 拥有 schema `saiflow_v3` 中的全部表，只用于执行数据库迁移 | `DB_MIGRATE_PASSWORD` |
 | `saiflow_v3_app` | 后端运行时使用；只能读写数据，不能改表结构，操作日志只能读取与追加 | `DB_PASSWORD` |
+| `saiflow_v3_query` | 两个独立查询服务；读取接入配置，只能写配额、调用记录及心跳，不能修改业务表；连接上限 20 | 可选 `QUERY_DB_PASSWORD`；未配置/留空使用 `SYNC_DB_PASSWORD` |
 
 每次部署在迁移前运行 `db-roles.sh`：建立或更新迁移账号，并把表的所有者转给它（可重复执行）。`.env` 缺少 `DB_MIGRATE_PASSWORD` 时部署在任何改动之前失败，正在运行的版本不受影响。
 
@@ -230,6 +266,66 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 ```bash
 cd /opt/saiflow && echo "DB_MIGRATE_PASSWORD=$(openssl rand -hex 24)" >> .env
 ```
+
+### 3.2 同步库与专用账号（FR-ENTRY-010/011/012）
+
+默认同步库为 `saiflow_sync`，写入账号为 `saiflow_sync_writer`。部署前由环境维护者生成独立口令，将 `SYNC_DB_PASSWORD` 设置在对应 TEST / Production 环境的 GitHub Secrets 与服务器 `/opt/saiflow/.env` 中；工作流不会自行覆盖服务器口令。此变量只供 `db-roles.sh` 建立账号，不注入应用容器。未设置时部署跳过默认同步库；需要使用数据同步时必须先配置它。
+
+部署后，平台管理员在“数据同步 › 同步库”中点击“使用默认同步库”，填写同一口令，测试连接并保存。应用以 `DATA_SOURCE_KEY` 加密保存连接口令；密钥不得随意更换。之后选择模板、目标表及预设，完成字段映射或 SQL 配置、试运行后启用规则。没有启用的同步库时确认流程仍正常运行。
+
+**增加同服务中的同步库：** 以服务器数据库管理员执行以下命令，替换示例库名、账号名；使用小写字母、数字与下划线命名，且不要复用其他同步库的账号。口令从交互输入经环境传入，不放进命令参数或 shell 历史。
+
+```bash
+cd /opt/saiflow
+read -r -s -p '同步库口令: ' SYNC_DB_PASSWORD
+export SYNC_DB_PASSWORD
+docker compose exec -T -e SYNC_DB_PASSWORD postgres sh -c \
+  'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d saiflow -v sync_db=invoice_export -v sync_user=invoice_export_writer' < sync-db.sql
+unset SYNC_DB_PASSWORD
+```
+
+也可在具备 `psql` 的服务器管理环境中，以同样的 `SYNC_DB_PASSWORD` 环境变量运行 `psql -v sync_db=invoice_export -v sync_user=invoice_export_writer -f sync-db.sql`，明确指定超级账号与管理库。账号只允许连接自己的库，允许 TEMP 与表的 DML，不允许 CREATE；业务库和其他同步库均禁止 PUBLIC 连接。
+
+**目标表：** 由 DBA 以 `POSTGRES_USER` 在对应库执行建表 SQL。界面“生成建表 SQL 建议”仅生成文本，不执行 SQL。默认放在 `public`；模板脚本会授权现有表及以后由该 DBA 账号创建的表。其他 schema 需额外授权，例如（在目标库执行，替换实际账号名）：
+
+```sql
+CREATE SCHEMA export_data;
+REVOKE CREATE ON SCHEMA export_data FROM PUBLIC;
+GRANT USAGE ON SCHEMA export_data TO invoice_export_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA export_data TO invoice_export_writer;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA export_data TO invoice_export_writer;
+ALTER DEFAULT PRIVILEGES FOR ROLE saiflow_admin IN SCHEMA export_data
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO invoice_export_writer;
+ALTER DEFAULT PRIVILEGES FOR ROLE saiflow_admin IN SCHEMA export_data
+  GRANT USAGE, SELECT ON SEQUENCES TO invoice_export_writer;
+```
+
+**下游只读账号：** 供下游直接连库的场景，由 DBA 单独创建 LOGIN 账号并安全设置口令，再授予目标库 CONNECT、schema USAGE 和表 SELECT；下游直连不要复用同步写入账号。SaiFlow 自身的查询 API 默认使用同步写入账号的只读会话，不需要此账号（见 §3.3）。示例（在 `invoice_export` 中执行）：
+
+```sql
+CREATE ROLE invoice_export_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+  NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 3;
+GRANT CONNECT ON DATABASE invoice_export TO invoice_export_reader;
+GRANT USAGE ON SCHEMA public TO invoice_export_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO invoice_export_reader;
+ALTER DEFAULT PRIVILEGES FOR ROLE saiflow_admin IN SCHEMA public
+  GRANT SELECT ON TABLES TO invoice_export_reader;
+ALTER ROLE invoice_export_reader SET default_transaction_read_only = on;
+ALTER ROLE invoice_export_reader SET statement_timeout = '10s';
+```
+
+`saiflow_admin` 应替换成实际 `POSTGRES_USER`。各库共享 PostgreSQL 实例的 CPU、内存与磁盘；下游必须限制连接数和查询耗时。同步库不发布端口。其他服务器的同步库须先加入 `DATA_SOURCE_ALLOWED_HOSTS`，使用 SSL，且由该服务器所有者备份。
+
+### 3.3 同步数据查询 API（FR-ENTRY-016～027，ADR-013）
+
+1. `QUERY_DB_PASSWORD` 无需另行配置：对应服务器的 `/opt/saiflow/.env`（权限 600）已有 `SYNC_DB_PASSWORD` 时，部署自动将其作为受限业务库查询角色 `saiflow_v3_query` 的口令，并通过 `DB_PASSWORD` 注入两个查询服务。同步库目标查询仍默认使用界面保存的同步写入账号；writer 本身仍不能连接业务库。需凭据隔离时可显式配置 `QUERY_DB_PASSWORD`，其优先于同步库口令；两者均为空才设为 NOLOGIN 并返回不健康。共用口令泄露也可用于登录查询角色；轮换同步库口令后须重新部署查询副本。`SYNC_READER_PASSWORD` 可选，只在需要独立只读账号时用于建账号，不注入任何应用容器。应用管理密钥与同步库口令均使用既有 `DATA_SOURCE_KEY` 加密；不可随意更换该主密钥。
+2. 部署时 `db-roles.sh` 建立业务查询角色 `saiflow_v3_query`。查询默认使用同步库的同步写入账号：连接设为默认事务只读，每次查询在只读事务内执行，SQL 只由已校验的查询配置生成 SELECT。写入账号连接上限为 17（同步 5，两个查询副本 12）。同时为默认同步库建立可选的 `saiflow_sync_reader`（连接上限 12，默认事务只读，语句超时 15 秒，只授予 CONNECT、schema USAGE 与表 SELECT）；未设 `SYNC_READER_PASSWORD` 时为 NOLOGIN。
+3. 同步库无需另配只读账号即可发布与查询。如需由数据库权限而非只读会话保证查询不写数据，平台管理员可在“数据同步 › 同步库”填写独立只读账号（如 `saiflow_sync_reader` 与同一 `SYNC_READER_PASSWORD`），执行检查后保存；口令留空表示保留原值，不回显明文。填写为写入账号本身时视同未配置。使用 `sync-db.sql` 时账号名为 `<同步库名>_reader`。非 `public` schema 由 DBA 另外授予 USAGE、现有及未来表 SELECT。
+4. 在同步规则页完成查询配置并发布，再到“接入应用”按“租户 + 规则”成对授权。下游请求 `APP_HOST` 下的 `POST /api/integration/v1/query`，Header 为 `appid`、`appSecret`；调用的是目标表当前存量，不触发重新抽取或同步。
+5. `saiflow-be-query-1`、`saiflow-be-query-2` 使用同一后端镜像，通过业务 PostgreSQL 共享限流与并发租约；Caddy 按轮询转发并主动检查 `/api/integration/healthz`。单副本失效后，健康检查剔除该副本，另一副本继续服务；在剔除前少量请求可能失败。两个副本仍在同一台 VPS，**不属于主机级高可用**；业务库或目标库故障仍影响查询。
+6. “查询监控”分别查看副本心跳、目标库可达性与同步积压。同步积压不代表查询失败，也不表示数据已追平。调用元数据默认保留 30 天，查询服务自动分批清理；查询结果、凭据、连接串不写调用日志。Caddy 访问日志删除 `appid`、`appSecret` Header。
+
+上述配置与代码需经过授权的 TEST 发布验证后再交付生产；不能把本地验证视为已部署。
 
 ## 4. 回滚
 
@@ -244,16 +340,16 @@ cd /opt/saiflow && echo "DB_MIGRATE_PASSWORD=$(openssl rand -hex 24)" >> .env
 
 ## 5. 备份与恢复
 
-- **自动：** 每天 03:00（曼谷时间）运行；本地 `/opt/saiflow/backups/` 保留 7 天，同时复制到备份桶（30 天）。查看结果：`journalctl -u saiflow-backup.service`。
+- **自动：** 每天 03:00（曼谷时间）导出实例中的业务库和全部同步库（排除 `postgres` 与模板库），每库一份 `<库名>-<UTC>.dump`；本地 `/opt/saiflow/backups/` 保留 7 天，同时复制到备份桶（30 天）。单库导出失败仍继续其他库，整个运行以失败结束并列出失败库。查看结果：`journalctl -u saiflow-backup.service`。
 - **手动运行：** `sudo systemctl start saiflow-backup.service`。
-- **恢复演练：** `bash /opt/saiflow/restore-check.sh /opt/saiflow/backups/<文件>.dump`（恢复到一个临时数据库并检查 schema，不影响正在运行的数据库）。
+- **恢复演练：** `bash /opt/saiflow/restore-check.sh /opt/saiflow/backups/<文件>.dump`，也可一次传入同一批次的多份 dump。恢复到隔离容器中的临时数据库；业务库检查迁移版本，同步库检查完整恢复成功，不影响正在运行的数据库。同步库演练跳过原账号 ACL，真实恢复时应保留 ACL 并先创建相应账号。
 - **真正恢复（数据丢失时）：** 以 `deploy` 在 `/opt/saiflow` 中执行：
 
   ```bash
-  docker compose stop saiflow-be-api saiflow-be-reminders
+  docker compose stop saiflow-be-api saiflow-be-ocr saiflow-be-reminders saiflow-be-sync
   # 用户名在容器内展开（单引号），文件从宿主机经标准输入传入
   docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d saiflow --clean --if-exists --exit-on-error' < backups/<文件>.dump
-  docker compose start saiflow-be-api saiflow-be-reminders
+  docker compose start saiflow-be-api saiflow-be-ocr saiflow-be-reminders saiflow-be-sync
   curl -s https://saiflow-app.aibaba.asia/api/v1/health
   ```
 
@@ -289,6 +385,13 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.20.0 | 2026-12-10 | Product Engineering | 增加 Stripe 双密钥、通知事件、返回占位符、逐档配置及迁移降级边界（ADR-014） |
+| 1.19.0 | 2026-12-06 | Product Engineering | QUERY_DB_PASSWORD 改为可选，未配置时复用同步库口令；保留业务查询角色最小权限并说明共享口令风险 |
+| 1.17.0 | 2026-12-06 | Product Engineering | 查询默认使用写入账号的只读会话，独立 reader 可选；写入账号连接预算覆盖两个查询副本 |
+| 1.16.0 | 2026-12-05 | Product Engineering | `sync-query-api`：独立查询角色与同步库 reader、双副本路由、界面配置与日志保留说明；非主机级高可用 |
+| 1.15.0 | 2026-12-04 | Product Engineering | `branch-deploy-flow`：§3 写明 develop 自动部署 test、手动部署按目标限制分支（test←develop，production←release）与测试回滚方式 |
+| 1.14.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：§2.11 内网访问与 Archery 入口；部署核对数据库发布地址；`COMPOSE_FILE` 由部署写入；发布分支改为 `develop`（`chore/ai-workflow-v2` 已废弃） |
+| 1.13.0 | 2026-12-03 | Product Engineering | `result-sync-db`：同步库账号模板、配置步骤、下游只读授权、全库备份与多库恢复演练 |
 | 1.12.0 | 2026-11-17 | Product Engineering | `promote-new-production`：测试域名由 `test-saiflow-*` 改为 `dev-saiflow-*`（旧机 `.env`、Caddy 路由与 GitHub test Environment 变量同步），生产域名与转发桥不变 |
 | 1.11.0 | 2026-11-17 | Product Engineering | `promote-new-production`：生产/测试目标、Environment 凭据、目标隔离镜像标签、独立测试卷及共用桶限制、DNS 过渡转发说明；测试域名统一使用 `test-saiflow-*` 命名 |
 | 1.10.0 | 2026-11-15 | Product Engineering | `docai-backup-engine`：§2.8 以 Document AI OCR 的四个变量取代 `GOOGLE_VISION_API_KEY`，补充 `asia-southeast1` 处理器与服务账号角色的一次性配置；§4 0020 的回退 |

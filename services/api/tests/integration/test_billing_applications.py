@@ -28,15 +28,18 @@ async def test_apply_and_approve(api, db, line, mail):  # AC-FR-SYS-032-01
     owner, _, org, admin = await approved_org(api, db, line, mail)
     r = await owner.post(
         APPS,
-        json={"plan_code": "starter", "period": "month", "note": "paid by transfer"},
+        json={"plan_code": "intermediate", "period": "month", "note": "paid by transfer"},
         headers=tenant(org),
     )
     assert r.status_code == 201 and r.json()["status"] == "pending"
     app_id = r.json()["id"]
+    assert (
+        await admin.patch("/api/v1/admin/plans/intermediate", json={"monthly_price": "999"})
+    ).status_code == 200
     r = await admin.post(f"{ADMIN_APPS}/{app_id}/approve")
-    assert r.status_code == 200 and r.json()["plan_code"] == "starter"
+    assert r.status_code == 200 and r.json()["plan_code"] == "intermediate"
     usage = (await owner.get("/api/v1/billing/usage", headers=tenant(org))).json()
-    assert usage["active"] is True and usage["plan"]["code"] == "starter"
+    assert usage["active"] is True and usage["plan"]["code"] == "intermediate"
     [mine] = (await owner.get(APPS, headers=tenant(org))).json()
     assert mine["status"] == "approved" and mine["subscription_id"] is not None
     source = (
@@ -77,7 +80,7 @@ async def test_application_validation(api, db, line, mail):
 
 async def test_second_pending_409(api, db, line, mail):  # AC-FR-SYS-032-03
     owner, _, org, _ = await approved_org(api, db, line, mail)
-    body = {"plan_code": "starter", "period": "month"}
+    body = {"plan_code": "intermediate", "period": "month"}
     assert (await owner.post(APPS, json=body, headers=tenant(org))).status_code == 201
     r = await owner.post(APPS, json=body, headers=tenant(org))
     assert r.status_code == 409 and r.json()["code"] == "application_pending"
@@ -85,7 +88,7 @@ async def test_second_pending_409(api, db, line, mail):  # AC-FR-SYS-032-03
 
 async def test_reject_requires_reason_then_resubmit(api, db, line, mail):  # AC-FR-SYS-032-04
     owner, _, org, admin = await approved_org(api, db, line, mail)
-    body = {"plan_code": "starter", "period": "month"}
+    body = {"plan_code": "intermediate", "period": "month"}
     app_id = (await owner.post(APPS, json=body, headers=tenant(org))).json()["id"]
     r = await admin.post(f"{ADMIN_APPS}/{app_id}/reject", json={})
     assert r.status_code == 400 and r.json()["fields"] == ["reason"]
@@ -102,7 +105,7 @@ async def test_no_permission_403_guest_401(api, db, line, mail):  # AC-FR-SYS-03
     _, _, org, _ = await approved_org(api, db, line, mail)
     cm, m = await registered_client(api, line, mail, "M")
     await add_member(db, org, m, await _default_role(db, org))
-    body = {"plan_code": "starter", "period": "month"}
+    body = {"plan_code": "intermediate", "period": "month"}
     assert (await cm.post(APPS, json=body, headers=tenant(org))).status_code == 403
     guest = client_like(api)
     await guest.post("/api/v1/auth/guest")
@@ -127,15 +130,25 @@ async def test_member_with_plan_apply_can_apply(api, db, line, mail):
     assert r.status_code == 201
 
 
-async def test_personal_renews_kinder(api, db, line, mail):
-    c, _ = await registered_client(api, line, mail, "U")
-    r = await c.post(APPS, json={"plan_code": "kinder", "period": "year"})
-    assert r.status_code == 201 and r.json()["plan_code"] == "kinder"
+@pytest.mark.parametrize("yearly_price", ["888", "0"])
+async def test_priced_period_cannot_create_application(api, db, line, mail, yearly_price):
+    from tests.integration.tenancy_helpers import admin_client
+
+    user, _ = await registered_client(api, line, mail, "U")
+    admin = await admin_client(api, db)
+    assert (
+        await admin.patch("/api/v1/admin/plans/kinder", json={"yearly_price": yearly_price})
+    ).status_code == 200
+    priced = await user.post(APPS, json={"plan_code": "kinder", "period": "year"})
+    assert priced.status_code == 409 and priced.json()["code"] == "plan_period_priced"
+    assert (await user.get(APPS)).json() == []
+    unpriced = await user.post(APPS, json={"plan_code": "kinder", "period": "month"})
+    assert unpriced.status_code == 201 and unpriced.json()["status"] == "pending"
 
 
 async def test_decide_twice_409(api, db, line, mail):  # AC-FR-SYS-032-06
     owner, _, org, admin = await approved_org(api, db, line, mail)
-    body = {"plan_code": "starter", "period": "month"}
+    body = {"plan_code": "intermediate", "period": "month"}
     app_id = (await owner.post(APPS, json=body, headers=tenant(org))).json()["id"]
     assert (await admin.post(f"{ADMIN_APPS}/{app_id}/approve")).status_code == 200
     for path, extra in [("approve", None), ("reject", {"reason": "late"})]:
@@ -149,7 +162,7 @@ async def test_decide_twice_409(api, db, line, mail):  # AC-FR-SYS-032-06
 
 async def test_approve_with_custom_dates(api, db, line, mail):
     owner, _, org, admin = await approved_org(api, db, line, mail)
-    body = {"plan_code": "starter", "period": "month"}
+    body = {"plan_code": "intermediate", "period": "month"}
     app_id = (await owner.post(APPS, json=body, headers=tenant(org))).json()["id"]
     start = datetime.now(UTC) + timedelta(days=1)
     end = start + timedelta(days=45)
@@ -164,6 +177,9 @@ async def test_approve_with_custom_dates(api, db, line, mail):
 
 async def test_admin_lists_pending(api, db, line, mail):
     owner, _, org, admin = await approved_org(api, db, line, mail)
-    await owner.post(APPS, json={"plan_code": "starter", "period": "month"}, headers=tenant(org))
+    response = await owner.post(
+        APPS, json={"plan_code": "intermediate", "period": "month"}, headers=tenant(org)
+    )
+    assert response.status_code == 201, response.text
     pending = (await admin.get(ADMIN_APPS, params={"status": "pending"})).json()
     assert [p["tenant_id"] for p in pending] == [org]

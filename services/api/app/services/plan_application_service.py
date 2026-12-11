@@ -12,7 +12,7 @@ from app.clock import utcnow
 from app.errors import AppError
 from app.models import PlanApplication, Subscription
 from app.permissions import Permission
-from app.services import subscription_service
+from app.services import plan_service, subscription_service
 from app.services.audit_service import record
 from app.services.organization_service import Actor, fields_error
 from app.services.tenant_access import TenantContext, not_found, require
@@ -36,13 +36,18 @@ async def apply(
     if clean_note is not None and len(clean_note) > NOTE_MAX:
         bad.append("note")
     try:
-        await subscription_service.check_plan_rules(db, ctx.tenant_id, plan_code, utcnow())
+        _, plan, _ = await subscription_service.check_plan_rules(
+            db, ctx.tenant_id, plan_code, utcnow()
+        )
     except AppError as exc:
         if exc.fields is None:
             raise
         bad = list(exc.fields) + bad
     if bad:
         raise fields_error(bad)
+    await db.refresh(plan, with_for_update=True)
+    if plan_service.price_for_period(plan, period) is not None:
+        raise AppError(409, "plan_period_priced", "payments.plan_period_priced")
     application = PlanApplication(
         tenant_id=ctx.tenant_id,
         applicant_user_id=ctx.user_id,

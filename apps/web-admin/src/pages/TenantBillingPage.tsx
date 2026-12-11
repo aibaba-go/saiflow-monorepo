@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Card, DatePicker, Form, Result, Select, Space, Table, Typography } from "antd";
+import { Alert, App, Button, Card, DatePicker, Form, Result, Select, Space, Table, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { Dayjs } from "dayjs";
 import { useState } from "react";
@@ -9,8 +9,9 @@ import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorText } from "../components/ErrorText";
 import { fieldErrorText, formLevel, requireFields } from "../components/FieldError";
 import { Page } from "../components/Page";
-import { formatTime, PLAN_NAMES, toBangkokIso } from "../format";
+import { BANGKOK_DATE_TIME, bangkokDateTime, formatTime, PLAN_NAMES, toBangkokIso } from "../format";
 import { useT } from "../i18n";
+import { ApiError, hasField } from "../services/errors";
 import {
   idParam,
   orgKeys,
@@ -41,11 +42,101 @@ export function TenantBillingPage() {
       }
     >
       <Space direction="vertical" size="large" style={{ width: "100%" }}>
+        <SubscriptionExpiry key={id} id={id} />
         <SubscriptionForm id={id} />
         <History id={id} />
         <Reservations id={id} />
       </Space>
     </Page>
+  );
+}
+
+function SubscriptionExpiry({ id }: { id: number }) {
+  const t = useT();
+  const { message } = App.useApp();
+  const queryClient = useQueryClient();
+  const queryKey = orgKeys.subscriptionExpiry(id);
+  const expiry = useQuery({ queryKey, queryFn: () => organizations.subscriptionExpiry(id) });
+  const [original, setOriginal] = useState<{ endsAt: string; subscriptionId: number } | null>(null);
+  const [next, setNext] = useState<Dayjs | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const endsAt = expiry.data?.final_ends_at;
+  const subscriptionId = expiry.data?.subscription_id;
+  const oldDate = original && bangkokDateTime(original.endsAt).format(BANGKOK_DATE_TIME);
+  const nextDate = next?.format(BANGKOK_DATE_TIME);
+  const fieldError = hasField(error, "ends_at") ? t("billing.expiryInvalid") : undefined;
+  const conflict = error instanceof ApiError && (error.code === "expiry_changed" || error.code === "subscription_inactive")
+    ? error.code : null;
+
+  async function refresh() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey }),
+      queryClient.invalidateQueries({ queryKey: orgKeys.subscriptions(id) }),
+    ]);
+  }
+
+  async function save() {
+    if (!original || !next || oldDate === nextDate) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await organizations.setSubscriptionExpiry(id, {
+        expected_ends_at: original.endsAt,
+        expected_subscription_id: original.subscriptionId,
+        ends_at: toBangkokIso(next),
+      });
+      setOriginal(null);
+      queryClient.setQueryData(queryKey, updated);
+      void message.success(t("billing.expirySaved"));
+      await refresh();
+    } catch (e) {
+      setError(e);
+      if (e instanceof ApiError && e.status === 409) {
+        setOriginal(null);
+        await refresh();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card title={t("billing.expiry")} loading={expiry.isPending}>
+      <Space direction="vertical" style={{ width: "100%" }}>
+        <ErrorText error={expiry.error} />
+        {conflict ? <Alert type="warning" showIcon message={t(`billing.${conflict}`)} />
+          : <ErrorText error={fieldError ? null : error} />}
+        {!expiry.isError && (endsAt ? bangkokDateTime(endsAt).format(BANGKOK_DATE_TIME) : t("billing.expiryNone"))}
+        {original ? (
+          <Form layout="vertical" style={{ maxWidth: 480 }}>
+            <Form.Item label={t("billing.expiryNew")} htmlFor="subscription-expiry"
+              validateStatus={fieldError ? "error" : undefined} help={fieldError}>
+              <DatePicker id="subscription-expiry" showTime format={BANGKOK_DATE_TIME} value={next} disabled={saving}
+                status={fieldError ? "error" : undefined} style={{ width: "100%" }} onChange={(value) => {
+                  setNext(value);
+                  setError(null);
+                }} />
+            </Form.Item>
+            <Space>
+              <ConfirmButton type="primary" label={t("billing.expirySave")} title={t("billing.expiryConfirm")}
+                description={oldDate && nextDate && t("billing.expiryDates", { old: oldDate, next: nextDate })}
+                disabled={saving || !next || oldDate === nextDate} onConfirm={save} />
+              <Button autoInsertSpace={false} disabled={saving} onClick={() => {
+                setOriginal(null);
+                setError(null);
+              }}>{t("common.cancel")}</Button>
+            </Space>
+          </Form>
+        ) : endsAt && subscriptionId != null && !expiry.isError && (
+          <Button autoInsertSpace={false} disabled={saving || expiry.isFetching} onClick={() => {
+            setOriginal({ endsAt, subscriptionId });
+            setNext(bangkokDateTime(endsAt));
+            setError(null);
+          }}>{t("billing.expiryEdit")}</Button>
+        )}
+      </Space>
+    </Card>
   );
 }
 
@@ -73,7 +164,10 @@ function SubscriptionForm({ id }: { id: number }) {
     } catch (e) {
       setError(e);
     } finally {
-      await queryClient.invalidateQueries({ queryKey: orgKeys.subscriptions(id) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: orgKeys.subscriptions(id) }),
+        queryClient.invalidateQueries({ queryKey: orgKeys.subscriptionExpiry(id) }),
+      ]);
     }
   }
 
@@ -128,6 +222,14 @@ function History({ id }: { id: number }) {
     { title: t("col.startsAt"), key: "starts", render: (_, s) => formatTime(s.starts_at) },
     { title: t("col.endsAt"), key: "ends", render: (_, s) => formatTime(s.ends_at) },
     { title: t("col.source"), key: "source", render: (_, s) => t(`source.${s.source}`) },
+    {
+      title: t("billing.expiryHistory"), key: "expiryChanges", render: (_, s) => s.expiry_changes.map((change) => (
+        <div key={change.audit_log_id}>{t("billing.expiryDates", {
+          old: bangkokDateTime(change.old_ends_at).format(BANGKOK_DATE_TIME),
+          next: bangkokDateTime(change.new_ends_at).format(BANGKOK_DATE_TIME),
+        })}</div>
+      )),
+    },
   ];
   return (
     <Card title={t("billing.history")}>

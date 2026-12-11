@@ -16,6 +16,16 @@ def test_export_writes_sorted_spec_with_health(tmp_path):
     assert text.endswith("\n") and text == json.dumps(spec, indent=2, sort_keys=True) + "\n"
 
 
+def test_integration_export_has_only_query_service_routes(tmp_path):
+    out = tmp_path / "integration.json"
+    export(out, integration=True)
+    spec = json.loads(out.read_text(encoding="utf-8"))
+    assert spec["paths"]["/api/integration/v1/query"]["post"]["operationId"] == "integrationQuery"
+    assert "/api/integration/healthz" in spec["paths"]
+    assert "/api/v1/admin/integration/apps" not in spec["paths"]
+    assert "placeholder" not in out.read_text(encoding="utf-8")
+
+
 def test_export_is_deterministic(tmp_path):
     a, b = tmp_path / "a.json", tmp_path / "b.json"
     export(a)

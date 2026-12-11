@@ -3,11 +3,21 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ModelWrapValidatorHandler,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
+from app.errors import AppError
 from app.schemas.loose import LooseRequest
+from app.schemas.payment import PaymentOption
 
 PlanCode = Literal["kinder", "starter", "intermediate", "advance"]
 Period = Literal["month", "year"]
@@ -20,6 +30,7 @@ class PlanOut(BaseModel):
     tenant_kind: Literal["personal", "organization"]
     monthly_price: str | None  # THB as a decimal string ("599.00"); None = contact sales
     yearly_price: str | None
+    payments: list[PaymentOption] = []
 
     @field_validator("monthly_price", "yearly_price", mode="before")
     @classmethod
@@ -40,7 +51,7 @@ class SubscriptionOut(BaseModel):
     period: Period
     starts_at: datetime
     ends_at: datetime
-    source: Literal["auto", "admin", "application"]
+    source: Literal["auto", "admin", "application", "online_payment"]
     application_id: int | None
 
 
@@ -49,6 +60,38 @@ class SubscriptionIn(LooseRequest):
     period: str | None = None
     starts_at: str | None = None  # ISO 8601; omitted = default (FR-SYS-012)
     ends_at: str | None = None
+
+
+class SubscriptionExpiryIn(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    expected_ends_at: str
+    expected_subscription_id: int = Field(gt=0, le=2**63 - 1)
+    ends_at: str
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _validate_fields(cls, value: object, handler: ModelWrapValidatorHandler[Self]) -> Self:
+        try:
+            return handler(value)
+        except ValidationError as exc:
+            fields = [str(error["loc"][0]) for error in exc.errors() if error["loc"]]
+            raise AppError(400, "validation_error", "error.validation", fields) from None
+
+
+class SubscriptionExpiryOut(BaseModel):
+    final_ends_at: datetime | None
+    subscription_id: int | None
+
+
+class SubscriptionExpiryChangeOut(BaseModel):
+    audit_log_id: int
+    old_ends_at: datetime
+    new_ends_at: datetime
+
+
+class AdminSubscriptionOut(SubscriptionOut):
+    expiry_changes: list[SubscriptionExpiryChangeOut]
 
 
 class UsagePlan(BaseModel):
@@ -74,8 +117,10 @@ class UsageFree(BaseModel):
 class UsageOut(BaseModel):
     plan: UsagePlan | None
     active: bool
+    final_ends_at: datetime | None
     month: UsageMonth
     free: UsageFree
+    payments: list[PaymentOption] = []
 
 
 class ReservationOut(BaseModel):

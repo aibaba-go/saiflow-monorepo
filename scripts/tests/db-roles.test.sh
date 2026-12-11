@@ -18,4 +18,15 @@ check "reporting account defaults to read-only transactions" \
   grep -qF 'ALTER ROLE saiflow_v3_reporter SET default_transaction_read_only = on;' "$sql"
 check "reporting account cannot read source credentials" \
   grep -qF 'REVOKE ALL ON ALL TABLES IN SCHEMA saiflow_v3 FROM saiflow_v3_reporter;' "$sql"
+# result-sync-db D1: only the named accounts may connect to the business database
+check "PUBLIC cannot connect to the business database (FR-ENTRY-010)" \
+  grep -qF 'REVOKE CONNECT ON DATABASE saiflow FROM PUBLIC;' "$sql"
+check "reporting account connects explicitly" \
+  grep -qF 'GRANT CONNECT ON DATABASE saiflow TO saiflow_v3_reporter;' "$sql"
+sh_script="$here/../deploy/db-roles.sh"
+check "db-roles.sh creates the default sync database" \
+  grep -qF -- '-v sync_db=saiflow_sync -v sync_user=saiflow_sync_writer' "$sh_script"
+check "db-roles.sh passes the sync password by name" \
+  grep -qF -- '-e SYNC_DB_PASSWORD' "$sh_script"
+check "db-roles.sh applies sync-db.sql" grep -qF 'sync-db.sql' "$sh_script"
 finish

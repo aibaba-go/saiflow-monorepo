@@ -17,6 +17,7 @@ export const MENU: { path: string; label: MessageKey }[] = [
   { path: "/verification-applications", label: "nav.verification" },
   { path: "/plan-applications", label: "nav.planApplications" },
   { path: "/plans", label: "nav.plans" },
+  { path: "/payment-orders", label: "nav.payments" },
   { path: "/settings", label: "nav.settings" },
   { path: "/users", label: "nav.users" },
   { path: "/audit-log", label: "nav.auditLog" },
@@ -24,6 +25,14 @@ export const MENU: { path: string; label: MessageKey }[] = [
   { path: "/templates", label: "nav.templates" },
   { path: "/reports", label: "nav.reports" },
   { path: "/data-sources", label: "nav.dataSources" },
+  { path: "/sync/targets", label: "nav.syncTargets" },
+  { path: "/sync/settings", label: "nav.syncSettings" },
+  { path: "/sync/rules", label: "nav.syncRules" },
+  { path: "/sync/apps", label: "nav.integrationApps" },
+  { path: "/sync/monitor", label: "nav.queryMonitor" },
+  { path: "/sync/consumptions", label: "nav.consumptionRecords" },
+  { path: "/sync/consumption-monitor", label: "nav.consumptionMonitor" },
+  { path: "/sync/events", label: "nav.syncEvents" },
 ];
 
 /** The company behind SaiFlow, linked from the sidebar footer (FR-SYS-135). */
@@ -40,6 +49,7 @@ const ICONS: Record<string, IconName> = {
   "/verification-applications": "review",
   "/plan-applications": "receipt",
   "/plans": "plan",
+  "/payment-orders": "receipt",
   "/settings": "settings",
   "/users": "users",
   "/audit-log": "history",
@@ -47,6 +57,14 @@ const ICONS: Record<string, IconName> = {
   "/templates": "template",
   "/reports": "chart",
   "/data-sources": "template",
+  "/sync/targets": "template",
+  "/sync/settings": "settings",
+  "/sync/rules": "chart",
+  "/sync/apps": "users",
+  "/sync/monitor": "chart",
+  "/sync/consumptions": "history",
+  "/sync/consumption-monitor": "chart",
+  "/sync/events": "history",
 };
 
 function selected(pathname: string): string {
@@ -103,7 +121,8 @@ export function AdminLayout() {
   });
   const items = [
     { type: "group" as const, key: "g-ops", label: t("layout.navOperations"), children: MENU.filter((m) => OPERATIONS.has(m.path)).map(item) },
-    { type: "group" as const, key: "g-platform", label: t("layout.navPlatform"), children: MENU.filter((m) => !OPERATIONS.has(m.path)).map(item) },
+    { type: "group" as const, key: "g-platform", label: t("layout.navPlatform"), children: MENU.filter((m) => !OPERATIONS.has(m.path) && !m.path.startsWith("/sync/")).map(item) },
+    { type: "group" as const, key: "g-sync", label: t("nav.sync"), children: MENU.filter((m) => m.path.startsWith("/sync/")).map(item) },
   ];
   const title = pageTitle(location.pathname);
   const name = admin.data?.username ?? "";

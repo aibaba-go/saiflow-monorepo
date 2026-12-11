@@ -1,13 +1,13 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { App as AntApp, Result } from "antd";
 import { useEffect } from "react";
-import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet, Route, RouterProvider, Routes } from "react-router-dom";
 
 import { AppConfig } from "./AppConfig";
 import { ImpersonatePage } from "./auth/ImpersonatePage";
 import { RequireUser } from "./auth/RequireUser";
 import { RequireVisitor } from "./auth/RequireVisitor";
-import { forgetSession, ME_KEY, type Me, useSessionNotice } from "./auth/session";
+import { forgetSession, ME_KEY, type Me, useMe, useSessionNotice } from "./auth/session";
 import { useT } from "./i18n";
 import { AppLayout } from "./layout/AppLayout";
 import { ApplyOrgPage } from "./pages/ApplyOrgPage";
@@ -22,6 +22,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { PlansPage } from "./pages/PlansPage";
+import { PaymentReturnPage } from "./pages/PaymentReturnPage";
 import { RegisterGuidePage } from "./pages/RegisterGuidePage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { ReportBrowserPage } from "./pages/ReportBrowserPage";
@@ -69,6 +70,11 @@ function NotFound() {
   return <Result status="404" title={t("common.notFound")} />;
 }
 
+function PaymentReturnLayout() {
+  const me = useMe();
+  return me.data?.registered ? <AppLayout /> : <Outlet />;
+}
+
 export function AppRoutes() {
   const lang = useLanguage((s) => s.lang);
   return (
@@ -81,6 +87,9 @@ export function AppRoutes() {
           <Route path="/impersonate" element={<ImpersonatePage />} />
           <Route path="/register" element={<RegisterGuidePage />} />
           <Route path="/health" element={<HealthPage />} />
+          <Route element={<PaymentReturnLayout />}>
+            <Route path="/billing/return" element={<PaymentReturnPage />} />
+          </Route>
           <Route element={<RequireVisitor />}>
             {/* one layout for guest and user pages, so moving between them keeps it */}
             <Route element={<AppLayout />}>

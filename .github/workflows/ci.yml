@@ -1,9 +1,11 @@
-# CI for every push to chore/ai-workflow-v2 and every PR. Never deploys (FR-PLAT-005).
+# CI for every push to develop or release and every PR. Only a push to develop deploys: when
+# every CI job passed and the commit is still the develop head, the last job deploys it to test
+# (FR-PLAT-005, branch-deploy-flow). release and PRs never deploy; production is manual only.
 name: CI
 
 on:
   push:
-    branches: [chore/ai-workflow-v2]
+    branches: [develop, release]
   pull_request:
 
 permissions:
@@ -11,7 +13,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # On develop the run may be deploying: queue newer pushes instead of cancelling it
+  # (a queued older run is still replaced by a newer one).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
 
 jobs:
   backend:
@@ -124,6 +128,7 @@ jobs:
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
             echo "DB_PASSWORD=$(openssl rand -hex 16)"
             echo "DB_MIGRATE_PASSWORD=$(openssl rand -hex 16)"
+            echo "SYNC_DB_PASSWORD=$(openssl rand -hex 16)"
             echo "APP_HOST=app.localhost"
             echo "ADMIN_HOST=admin.localhost"
             echo "LINE_HOST=line.localhost"
@@ -153,6 +158,19 @@ jobs:
           for host in app.localhost admin.localhost line.localhost; do
             bash scripts/smoke-check.sh "https://$host" ci --timeout-seconds 90
           done
+      # The step above runs Caddy with no optional site (empty import glob); this one checks
+      # the same Caddyfile with the Archery site mounted the way compose.archery.yaml does.
+      - name: Caddyfile is valid with the Archery site (ADR-012)
+        working-directory: ${{ env.STACK_DIR }}
+        run: |
+          # Every site name must be set: an empty {$APP_HOST} turns the first site block into
+          # the global options block.
+          docker run --rm -e APP_HOST=app.localhost -e ADMIN_HOST=admin.localhost \
+            -e LINE_HOST=line.localhost \
+            -e ARCHERY_HOST=archery.localhost -e ARCHERY_UPSTREAM=10.0.0.1:9123 \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -v "$GITHUB_WORKSPACE/scripts/deploy/caddy-sites/archery.caddy:/etc/caddy/sites-enabled/archery.caddy:ro" \
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile
       - name: reminder process runs a pass (FR-SYS-037)
         working-directory: ${{ env.STACK_DIR }}
         run: |
@@ -178,3 +196,30 @@ jobs:
         if: failure()
         working-directory: ${{ env.STACK_DIR }}
         run: docker compose logs --no-color --tail 200
+
+  # Auto-deploy to test (AC-FR-PLAT-005-10..12): only pushes to develop, only after every job
+  # above passed, and only while the commit is still the develop head.
+  test-deploy-gate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: [backend, frontend, contract, scripts, stack]
+    runs-on: ubuntu-24.04
+    outputs:
+      current: ${{ steps.head.outputs.current }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/is-branch-head.sh "$GITHUB_SHA" develop >>"$GITHUB_OUTPUT"
+
+  deploy-test:
+    needs: [test-deploy-gate]
+    if: needs.test-deploy-gate.outputs.current == 'true'
+    permissions:
+      contents: read
+      packages: write
+      actions: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: test
+    secrets: inherit

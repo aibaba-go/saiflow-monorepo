@@ -4,7 +4,8 @@ import { api, call } from "./api";
 
 type Schemas = components["schemas"];
 export type Organization = Schemas["OrganizationOut"];
-export type Subscription = Schemas["SubscriptionOut"];
+export type Subscription = Schemas["AdminSubscriptionOut"];
+export type SubscriptionExpiryBody = Schemas["SubscriptionExpiryIn"];
 export type Reservation = Schemas["ReservationOut"];
 
 export interface SubscriptionBody {
@@ -20,6 +21,7 @@ export const orgKeys = {
   all: ["organizations"] as const,
   one: (id: number) => ["organizations", id] as const,
   subscriptions: (id: number) => ["tenants", id, "subscriptions"] as const,
+  subscriptionExpiry: (id: number) => ["tenants", id, "subscription-expiry"] as const,
   reservations: (id: number) => ["tenants", id, "reservations"] as const,
 };
 
@@ -36,6 +38,10 @@ export const organizations = {
     call(api.PUT("/api/v1/admin/organizations/{tenant_id}/verification", { params: tenant(id), body: { verified } })),
   subscriptions: (id: number) =>
     call(api.GET("/api/v1/admin/tenants/{tenant_id}/subscriptions", { params: tenant(id) })),
+  subscriptionExpiry: (id: number) =>
+    call(api.GET("/api/v1/admin/tenants/{tenant_id}/subscription/expiry", { params: tenant(id) })),
+  setSubscriptionExpiry: (id: number, body: SubscriptionExpiryBody) =>
+    call(api.PUT("/api/v1/admin/tenants/{tenant_id}/subscription/expiry", { params: tenant(id), body })),
   reservations: (id: number) =>
     call(api.GET("/api/v1/admin/tenants/{tenant_id}/reservations", { params: tenant(id) })),
   setSubscription: (id: number, body: SubscriptionBody) =>

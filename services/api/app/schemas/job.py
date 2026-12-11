@@ -35,6 +35,7 @@ class JobOut(BaseModel):
     created_at: datetime
     confirmed_at: datetime | None
     review_level: int | None = None  # 1 or 2 while waiting for review
+    library_delete_eligible: bool = False
     returned: bool = False  # sent back by a reviewer, waiting for a new confirm
     created_by_user_id: int | None = None  # None for a guest's job
 

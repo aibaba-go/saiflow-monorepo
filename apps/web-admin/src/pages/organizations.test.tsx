@@ -36,6 +36,43 @@ async function confirm(button: string) {
 }
 
 describe("organizations (FR-SYS-064)", () => {
+  it.each(["zh", "en"] as const)("shows real tenant IDs and zero members in %s (064-04)", async lang => {
+    useLanguage.getState().setLang(lang);
+    signedIn({
+      "GET /api/v1/admin/organizations": () => json(200, [org(9, "Siam Tools"), org(12, "Bangkok Trading", { member_count: 0 })]),
+    });
+    renderAt("/organizations");
+    const rowA = (await screen.findByText("Siam Tools")).closest("tr")!;
+    const rowB = screen.getByText("Bangkok Trading").closest("tr")!;
+    expect(screen.getByRole("columnheader", { name: lang === "zh" ? "租户 ID" : "Tenant ID" })).toBeInTheDocument();
+    expect(within(rowA).getAllByRole("cell")[0]).toHaveTextContent(/^9$/);
+    expect(within(rowA).getAllByRole("cell")[4]).toHaveTextContent(/^3$/);
+    expect(within(rowB).getAllByRole("cell")[0]).toHaveTextContent(/^12$/);
+    expect(within(rowB).getAllByRole("cell")[4]).toHaveTextContent(/^0$/);
+    expect(screen.getAllByRole("columnheader", { name: lang === "zh" ? "成员人数" : "Members" })).toHaveLength(1);
+  });
+
+  it("keeps IDs associated after searching, clearing and paging (064-05)", async () => {
+    const rows = [org(9, "Siam Tools"), org(12, "Bangkok Trading"), ...Array.from({ length: 49 }, (_, i) => org(100 + i, `Factory ${i + 1}`))];
+    signedIn({
+      "GET /api/v1/admin/organizations": () => json(200, rows),
+      "GET /api/v1/admin/organizations/148": () => json(200, rows[50]),
+    });
+    renderAt("/organizations");
+    await screen.findByText("Siam Tools");
+    const search = screen.getByPlaceholderText(zh("org.search"));
+    await userEvent.type(search, "siam");
+    expect(screen.queryByText("Bangkok Trading")).not.toBeInTheDocument();
+    expect(within(screen.getByText("Siam Tools").closest("tr")!).getAllByRole("cell")[0]).toHaveTextContent(/^9$/);
+    await userEvent.clear(search);
+    await userEvent.click(document.querySelector<HTMLButtonElement>(".ant-pagination-next button")!);
+    const link = await screen.findByRole("link", { name: "Factory 49" });
+    expect(link).toHaveAttribute("href", "/organizations/148");
+    expect(within(link.closest("tr")!).getAllByRole("cell")[0]).toHaveTextContent(/^148$/);
+    await userEvent.click(link);
+    expect(await screen.findByRole("heading", { name: "Factory 49" })).toBeInTheDocument();
+  });
+
   it("finds by name and opens the detail (064-01)", async () => {
     signedIn({
       "GET /api/v1/admin/organizations": () =>
@@ -120,6 +157,55 @@ describe("organizations (FR-SYS-064)", () => {
   });
 });
 
+describe("subscription expiry (FR-SYS-191)", () => {
+  it.each(["expiry_changed", "subscription_inactive", "validation_error"])("handles %s without retrying", async code => {
+    const path = "/api/v1/admin/tenants/5/subscription/expiry";
+    let current = { final_ends_at: "2027-01-21T00:12:34Z" as string | null, subscription_id: 9 as number | null };
+    const api = signedIn({
+      "GET /api/v1/admin/organizations/5": () => json(200, org(5, "Siam Tools")),
+      "GET /api/v1/admin/tenants/5/subscriptions": () => json(200, []),
+      "GET /api/v1/admin/tenants/5/reservations": () => json(200, []),
+      [`GET ${path}`]: () => json(200, current),
+      [`PUT ${path}`]: () => {
+        if (code === "validation_error") return json(400, { code, fields: ["ends_at"] });
+        current = code === "expiry_changed"
+          ? { final_ends_at: "2027-02-21T00:12:34Z", subscription_id: 10 }
+          : { final_ends_at: null, subscription_id: null };
+        return json(409, { code });
+      },
+    });
+    renderAt("/organizations/5");
+    await userEvent.click(await screen.findByRole("link", { name: /订阅与预占/ }));
+    const edit = "修改到期日";
+    await userEvent.click(await screen.findByRole("button", { name: edit }));
+    let input = screen.getByLabelText("新到期日（曼谷时间）");
+    expect(input).toHaveValue("2027-01-21 07:12:34");
+    await userEvent.click(screen.getByRole("button", { name: zh("common.cancel") }));
+    expect(api.count(`PUT ${path}`)).toBe(0);
+    await userEvent.click(screen.getByRole("button", { name: edit }));
+    input = screen.getByLabelText("新到期日（曼谷时间）");
+    await userEvent.clear(input);
+    await userEvent.type(input, "2027-02-10 07:12:34{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "保存到期日" }));
+    let dates = await screen.findByText(/2027-01-21 07:12:34.*2027-02-10 07:12:34/);
+    await userEvent.click(within(dates.closest<HTMLElement>(".ant-popconfirm")!).getByRole("button", { name: zh("common.cancel") }));
+    expect(api.count(`PUT ${path}`)).toBe(0);
+    await userEvent.click(screen.getByRole("button", { name: "保存到期日" }));
+    dates = await screen.findByText(/2027-01-21 07:12:34.*2027-02-10 07:12:34/);
+    await userEvent.click(within(dates.closest<HTMLElement>(".ant-popconfirm")!).getByRole("button", { name: zh("common.confirm") }));
+    if (code === "validation_error") {
+      expect(await screen.findByText("新到期日不符合连续订阅的日期限制。请检查最后一段和后续订阅。" )).toBeInTheDocument();
+    } else if (code === "expiry_changed") {
+      expect(await screen.findByText("到期日已变更，已刷新。请重新确认后再修改。" )).toBeInTheDocument();
+      expect(await screen.findByText("2027-02-21 07:12:34")).toBeInTheDocument();
+    } else {
+      expect(await screen.findByText("订阅已不再有效，无法修改到期日。" )).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("button", { name: edit })).not.toBeInTheDocument());
+    }
+    expect(api.count(`PUT ${path}`)).toBe(1);
+  });
+});
+
 describe("tenant subscriptions and reservations (FR-SYS-066)", () => {
   it("sets Starter monthly with empty dates (066-01)", async () => {
     const subs: unknown[] = [];
@@ -129,7 +215,7 @@ describe("tenant subscriptions and reservations (FR-SYS-066)", () => {
       "PUT /api/v1/admin/tenants/5/subscription": () => {
         const sub = {
           id: 1, plan_code: "starter", period: "month", starts_at: T0,
-          ends_at: "2026-12-01T03:00:00Z", source: "admin", application_id: null,
+          ends_at: "2026-12-01T03:00:00Z", source: "admin", application_id: null, expiry_changes: [],
         };
         subs.push(sub);
         return json(200, sub);

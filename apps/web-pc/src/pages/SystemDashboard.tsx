@@ -10,6 +10,7 @@ import { errorMessage } from "../services/errors";
 import { can } from "../tenants/permissions";
 import { useTenant } from "../tenants/useTenant";
 import { planName } from "../billing/UsageCard";
+import { useUsage } from "../billing/useUsage";
 
 const SYMBOLS: Record<string, IconName> = { VERIFYING: "verify", OCR_PROCESSING: "clock", PENDING_REVIEW: "review", CONFIRMED: "check" };
 
@@ -18,9 +19,11 @@ export function SystemDashboard() {
   const navigate = useNavigate();
   const { tenant } = useTenant();
   const dashboard = useDashboard();
+  const billing = useUsage(dashboard.data?.usage.plan_active === true);
   if (dashboard.error) return <Alert role="alert" type="error" showIcon message={t("rpt.loadFailed")} description={errorMessage(dashboard.error, t)} action={<Button onClick={() => void dashboard.refetch()}>{t("common.retry")}</Button>} />;
   if (!dashboard.data) return <Spin />;
   const { kind, counts, usage, recent } = dashboard.data;
+  const endsAt = usage.plan_active ? billing.data?.final_ends_at : usage.ends_at;
   const config = configOf(dashboard.data.config);
   const metrics = config.cards.filter((c) => SYMBOLS[c.id]);
   const progressCard = config.cards.find((c) => c.id === "progress")!;
@@ -53,7 +56,7 @@ export function SystemDashboard() {
             <div className="pc-usage__bottom"><span>{t("usage.free", { n: formatCount(usage.free_remaining) })}{usage.free_paused && ` · ${t("usage.paused")}`}</span>
               {usage.free_expires_at && <span>{t("usage.freeExpires", { date: formatBangkokDate(usage.free_expires_at) })}</span>}
             </div>
-            {usage.ends_at && <div className="pc-usage__expiry">{t(usage.plan_active ? "usage.validUntil" : "usage.expiredOn", { date: formatBangkokDate(usage.ends_at) })}</div>}
+            {endsAt && <div className="pc-usage__expiry">{t(usage.plan_active ? "usage.validUntil" : "usage.expiredOn", { date: formatBangkokDate(endsAt) })}</div>}
           </div>
         </section>
       </div>

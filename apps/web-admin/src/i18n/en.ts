@@ -1,4 +1,7 @@
+import { integrationEn } from "./integration.en";
+import { paymentsEn } from "./payments.en";
 import { reportsEn } from "./reports.en";
+import { syncEn } from "./sync.en";
 import type { MessageKey } from "./zh";
 
 export const en: Record<MessageKey, string> = {
@@ -137,6 +140,18 @@ export const en: Record<MessageKey, string> = {
   "billing.period": "Period",
   "billing.save": "Save subscription",
   "billing.saved": "Subscription set",
+  "billing.expiry": "Final plan expiry (Bangkok time)",
+  "billing.expiryNone": "No active subscription",
+  "billing.expiryEdit": "Change expiry",
+  "billing.expiryNew": "New expiry (Bangkok time)",
+  "billing.expirySave": "Save expiry",
+  "billing.expiryConfirm": "Change the final plan expiry?",
+  "billing.expiryDates": "{old} → {next}",
+  "billing.expirySaved": "Final plan expiry updated",
+  "billing.expiryHistory": "Expiry changes (Bangkok time)",
+  "billing.expiryInvalid": "The new date is outside the permitted range. Check the last and upcoming subscription periods.",
+  "billing.expiry_changed": "The expiry changed. Review the latest date before trying again.",
+  "billing.subscription_inactive": "This subscription is no longer active. Its expiry cannot be changed.",
   "billing.history": "Subscription history",
   "billing.reservations": "Reservations",
   "col.startsAt": "Start",
@@ -318,6 +333,7 @@ export const en: Record<MessageKey, string> = {
   "action.role.update": "Update role",
   "action.subscription.auto": "Automatic subscription",
   "action.subscription.set": "Set subscription",
+  "action.subscription.expiry_set": "Change subscription expiry",
   "action.template.apply": "Change template",
   "action.template.generic": "Use generic result",
   "action.user.change_email": "Change email",
@@ -549,5 +565,8 @@ export const en: Record<MessageKey, string> = {
   "field.organization_tenant_ids": "A chosen organization is not valid",
   "field.tenant_id": "Choose the customer tenant",
   "field.content": "The template must be a JSON object",
+  ...paymentsEn,
   ...reportsEn,
+  ...syncEn,
+  ...integrationEn,
 };

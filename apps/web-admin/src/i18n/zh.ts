@@ -1,4 +1,7 @@
+import { integrationZh } from "./integration.zh";
+import { paymentsZh } from "./payments.zh";
 import { reportsZh } from "./reports.zh";
+import { syncZh } from "./sync.zh";
 
 /** Chinese is the console's default language and the source of the keys (FR-SYS-062). */
 export const zh = {
@@ -137,6 +140,18 @@ export const zh = {
   "billing.period": "开通周期",
   "billing.save": "保存订阅",
   "billing.saved": "订阅已设定",
+  "billing.expiry": "套餐最终到期日（曼谷时间）",
+  "billing.expiryNone": "没有有效订阅",
+  "billing.expiryEdit": "修改到期日",
+  "billing.expiryNew": "新到期日（曼谷时间）",
+  "billing.expirySave": "保存到期日",
+  "billing.expiryConfirm": "确认修改最终到期日？",
+  "billing.expiryDates": "{old} → {next}",
+  "billing.expirySaved": "最终到期日已更新",
+  "billing.expiryHistory": "到期日调整（曼谷时间）",
+  "billing.expiryInvalid": "新到期日不符合连续订阅的日期限制。请检查最后一段和后续订阅。",
+  "billing.expiry_changed": "到期日已变更，已刷新。请重新确认后再修改。",
+  "billing.subscription_inactive": "订阅已不再有效，无法修改到期日。",
   "billing.history": "订阅历史",
   "billing.reservations": "预占记录",
   "col.startsAt": "开始时间",
@@ -318,6 +333,7 @@ export const zh = {
   "action.role.update": "修改角色",
   "action.subscription.auto": "自动开通订阅",
   "action.subscription.set": "设定订阅",
+  "action.subscription.expiry_set": "修改订阅到期日",
   "action.template.apply": "更换模板",
   "action.template.generic": "改用通用结果",
   "action.user.change_email": "修改邮箱",
@@ -549,7 +565,10 @@ export const zh = {
   "field.organization_tenant_ids": "所选组织无效",
   "field.tenant_id": "请选择客户租户",
   "field.content": "模板内容必须是 JSON 对象",
+  ...paymentsZh,
   ...reportsZh,
+  ...syncZh,
+  ...integrationZh,
 } as const;
 
 export type MessageKey = keyof typeof zh;

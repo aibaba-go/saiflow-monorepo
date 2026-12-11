@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     db_user: str
     db_password: SecretStr
     app_version: str = "dev"
+    query_replica: str = Field(default="query", min_length=1, max_length=40)
     # Optional integrations: when unset, the features that need them answer 503.
     line_channel_id: str | None = None
     line_channel_secret: SecretStr | None = None
@@ -34,6 +35,8 @@ class Settings(BaseSettings):
     # web-pc's public origin, e.g. https://saiflow-app.aibaba.asia: where an admin's
     # "log in as this user" link points (FR-SYS-145); unset = that link answers 503
     web_pc_origin: str | None = None
+    stripe_secret_key: SecretStr | None = None
+    stripe_webhook_secret: SecretStr | None = None
     report_embed_origins: str = ""
     data_source_key: SecretStr | None = None
     data_source_allowed_hosts: str = ""

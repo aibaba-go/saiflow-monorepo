@@ -3,11 +3,11 @@ doc_id: DES-001
 title: "SaiFlow — 系统架构"
 type: design
 status: active
-version: 3.11.0
-updated: 2026-11-22
+version: 3.17.0
+updated: 2026-12-10
 owner: Product Engineering
 source: "PRD-001 v3.3 §3.1, §3.2, §4, §4.9, §5; ADR-008"
-related: [DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, OCR-Pipeline, API-Spec, NFR-SEC, ADR-006, ADR-008]
+related: [DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, OCR-Pipeline, API-Spec, NFR-SEC, ADR-006, ADR-008, ADR-012]
 doc_source: manual
 ---
 
@@ -30,7 +30,7 @@ doc_source: manual
 | 数据库 | PostgreSQL（Docker 容器）：系统数据与表单数据；识别结果用 jsonb |
 | 对象存储 | 私有 Google Cloud Storage Bucket（签名 URL 下载） |
 | 密钥 | 服务器上的环境变量文件（仅管理员可读）；部署用值在 GitHub Secrets |
-| 镜像与部署 | GHCR；GitHub Actions 手动触发，经 SSH 部署 |
+| 镜像与部署 | GHCR；GitHub Actions 经 SSH 部署：`develop` 在 CI 通过后自动部署 test，生产只从 `release` 手动部署（`branch-deploy-flow`） |
 | 身份与消息入口 | LINE Login、LINE LIFF、LINE Official Account |
 | OCR 引擎 | TextIn、Google Document AI OCR（asia-southeast1 处理器；首选/备用，可配置） |
 | 大模型 | 可配置的大模型服务（地址与 AppKey 由平台 admin 配置） |
@@ -89,9 +89,10 @@ graph TB
 | web-pc admin 后台 | 平台运营：组织申请审批与停用、企业认证审核、续费与开通申请审批、套餐档位、价格与有效期、免费额度与成员人数上限、OCR 引擎与大模型配置、查询用户、查看操作日志、修改本人口令、模板配置与授权、组织报表配置与明确标识的合成预览（不读取客户真实统计）；界面中文（默认）/英文，history 路由，Cookie 会话，会话失效时回登录页并在登录后回到原页面 | §4.6、§4.9 |
 | 后端 API | 认证与会话、租户隔离与权限点校验、上传编排、建立识别任务（预占扫描次数）、表单状态流转、导出（代为读取私有 GCS 中的文件，LINE 内下载用 60 秒下载凭证）、计量与到期判断、用量提醒与到期提醒（站内通知、LINE OA 消息、邮件；Intermediate / Advance 另加短信）、操作日志 | §3–§4 |
 | 识别服务（`saiflow-be-ocr`） | 与后端 API 共用代码与数据库的独立进程：按顺序处理排队的识别任务（读原件、调用 OCR 引擎并按两层规则切换、保存原始识别载荷、结算或退还扫描次数），再做大模型模板匹配与结构化转换；重启时恢复或结束中断的任务；清理过期的上传。不对外开放端口 | §3.2、§4.2 |
+| 结果同步服务（`saiflow-be-sync`） | 独立串行进程，将确认 / 终审通过的模板结果写入同一 PostgreSQL 服务中的多个独立同步库；平台 admin 配置字段映射或受控 SQL，目标表预建；目标事务先提交，再登记业务同步状态，失败幂等重试，不调用 OCR / 大模型 | FR-ENTRY-010/011 |
 | OCR 引擎（首选/备用） | 对单据图像执行 OCR，返回原始 JSON | §3.2、§4.2、§4.6 |
 | 大模型 | 模板匹配；按模板结构化转换并给出字段置信度 | §3.2、§4.2 |
-| Caddy | HTTPS 入口；按域名或路径转发到前端与后端容器 | ADR-008 |
+| Caddy | HTTPS 入口；按域名或路径转发到前端与后端容器；开发/测试环境另经内网转发 Archery 入口 | ADR-008、ADR-012 |
 | PostgreSQL | 表单数据：原始识别载荷与结构化结果（jsonb）、单据的版本、状态、核验与复核记录；系统数据：用户与身份、租户与成员、角色、套餐与订阅、申请、通知、文件元数据、识别任务、模板、系统参数、操作日志、admin 账号 | ADR-008 |
 | 私有 GCS | 原件、导入与导出文件、头像等对象；单独的数据库备份桶 | §4.4、ADR-008 |
 | 服务器环境变量文件 | 数据库口令、OCR 引擎与大模型密钥、GCP 服务账号密钥 | §4.6、NFR-SEC-009 |
@@ -107,6 +108,28 @@ graph TB
 组织可配置 PostgreSQL 数据源：单条只读 SELECT 经 AST 正向语法校验，以 TLS verify-full 和已校验地址固定连接目标；私网主机须显式允许，拒绝元数据地址与系统数据库地址。连接密码以绑定租户 / 数据源 ID 的 AES-GCM 密文保存，主密钥仅在服务器环境变量中。查询使用只读事务、10 秒 statement timeout，最多 50,000 行 / 8 MiB；类型化结果可在后端有界聚合或明细分页，实际列与保存的字段快照不符时拒绝显示旧结果。外部 SQL 不能证明单据提交人归属，因此实时查询要求组织全量数据浏览权限；admin 报表配置预览仍只用合成数据。
 
 内置 `system-pg` 仅允许平台 admin 直接查询 `reporting` 安全视图；独立 `saiflow_v3_reporter` 账号无系统原始表及写入权限，不能绑定客户报表。个人 / 组织内置基础 Dashboard 由后端以固定 SQL 和服务端授权的租户 / 用户参数读取同一来源，保留原有套餐与单据权限，不受运营报表套餐门槛限制。所有路径均不建立统计缓存或预聚合实体。
+
+### 3.2 正式结果同步边界
+
+正式确认事务只追加同步事件并发送 PostgreSQL NOTIFY，不连接同步库；独立服务通过 LISTEN 与轮询对账当前确认结果，秒级或准实时写入。目标写入前先持久登记尝试规则版本与来源身份，再重新锁定任务与读取当前结果；目标事务先提交，成功状态随后登记，崩溃后仍能幂等重写或清理已删除结果的残留。业务库连接池为 2，同步连接按库与配置版本复用；任务级事务和语句均有超时，源视图仅存在于当前目标事务，参数绑定且不允许 DDL。专用同步账号只有指定同步库的连接、临时表及目标表 DML 权限，不能访问 SaiFlow 业务库；下游只读查询由独立查询服务承担，不改变现有同步写入机制。
+
+删除业务结果触发撤销；手动删除同步记录是顺序屏障，必须先按已同步规则版本删除目标数据，再删除对应记录与同步状态，不改变业务任务或结果。无自动记录清理。同步期间持有该任务行锁，防止首次写入与删除结果竞争导致遗漏撤销。
+
+连接口令由平台 admin 在界面输入，按同步库 ID 绑定 AES-GCM 加密后存业务 PostgreSQL；API、日志及审计不返回口令。解密主密钥 `DATA_SOURCE_KEY` 仅在服务器环境变量 / GitHub Secrets 中，见 [ADR-011](adr/ADR-011-ui-managed-connection-credentials.md)；其他平台凭据继续遵守环境变量边界。
+
+### 3.3 同步库查询边界
+
+按 [ADR-013](adr/ADR-013-integration-query-service.md)，独立查询应用以两个无状态副本运行，经 Caddy 健康路由；下游通过 Header 应用凭据直接 POST 查询已发布规则的当前存量。每次重新检查应用、配对租户授权与发布状态，目标数据仍须验证实际租户归属；共表允许同租户其他规则的行，不放宽租户隔离。
+
+目标查询默认使用同步写入账号的只读会话、一致只读事务与有界连接池；独立只读账号可选，配置后以其数据库权限进一步隔离。查询只生成 SELECT，不能承担写入；复用写入账号时，目标数据只读由会话与事务保证，而非账号本身的权限。系统配置读取、配额与心跳使用独立低权限业务库角色；跨副本配额由 PostgreSQL 分钟计数与有期限租约协调。查询失败不影响确认与同步事件登记，也不承担任何同步写入。两个副本不消除 VPS、Caddy 与 PostgreSQL 单点。
+
+下游普通查询、重试查询、成功确认与失败报告共用应用认证、成对授权和配额。下游处理记录按应用、租户、保留规则编号、单据身份与完整内容版本隔离，系统角色仅在专用处理表登记状态、尝试和仅追加历史；目标库仍只读。首次普通尝试编号 0，失败进入独立重试集合；每应用上限首次下发时快照，重试接受结果仅计次一次，耗尽由平台管理员核对。成功或管理删除只抑制该版本；内容改变重新处理，不恢复旧记录，不修改同步数据。
+
+目标主子记录在同一一致只读事务计算版本，系统状态另取快照，不承诺跨库原子快照或 exactly-once。候选按批扫描且上限 5000，先过滤状态再按有效页取偏移及下一页标记；最终页面在短系统事务重新检查、加锁和完整响应字节校验后下发，竞争整页冲突，不持久化候选和探路记录。
+
+下游监控按实际持久化下发的版本记录计数，与 HTTP 成功数、同步积压独立；当前版本重新解密最小身份并只读探测目标，最多 5000 个主体、两个目标连接和有界超时，不能完整核验时返回未知而非零。平台管理员的状态修改、受控备注及版本屏蔽在同一事务追加变更与审计；不开放自由业务 JSON 编辑、重置或恢复。
+
+仅平台管理员可持续查看应用密钥，绑定应用身份与版本的 AES-GCM 密文存库，主密钥复用服务端 `DATA_SOURCE_KEY`；响应禁止缓存、查看写审计，不扩展数据库、OCR 或大模型口令回显。调用记录只保留白名单元数据，默认 30 天后自动清理；不删除业务数据、同步记录、下游处理记录、处理尝试、屏蔽状态或操作审计。
 
 ## 4. 端到端数据流
 
@@ -133,12 +156,12 @@ graph TB
 
 | 方面 | 选择 |
 |------|------|
-| 服务器 | 一台 LightNode VPS（曼谷机房），唯一的 dev 环境；公网只开放 80/443 与 SSH（11022） |
-| 后端 | 后端 API 容器，以及同一镜像的两个后台进程：提醒服务 `saiflow-be-reminders` 与识别服务 `saiflow-be-ocr` |
+| 服务器 | 生产与开发/测试两个独立环境，各自的服务器经本环境独享的 VLAN 互连；公网只开放 80/443 与 SSH（11022）。服务器清单见 ADR-008 |
+| 后端 | 后端 API 容器，以及同一镜像的三个后台进程：提醒服务 `saiflow-be-reminders`、识别服务 `saiflow-be-ocr` 与结果同步服务 `saiflow-be-sync` |
 | 前端 | 三个前端容器，各用一个子域名：`saiflow-app.aibaba.asia`（web-pc 企业版）、`saiflow-admin.aibaba.asia`（admin 后台）、`saiflow-line2.aibaba.asia`（LINE 小程序）；每个子域名下的 `/api` 由 Caddy 转给后端，前后端同源 |
-| 服务命名 | `saiflow-<be 或 fe>-<目录名>`：`saiflow-be-api`（后台进程为 `saiflow-be-reminders`、`saiflow-be-ocr`）、`saiflow-fe-web-pc`、`saiflow-fe-web-admin`、`saiflow-fe-line-mini`；镜像与 Compose 服务同名 |
+| 服务命名 | `saiflow-<be 或 fe>-<目录名>`：`saiflow-be-api`（后台进程为 `saiflow-be-reminders`、`saiflow-be-ocr`、`saiflow-be-sync`）、`saiflow-fe-web-pc`、`saiflow-fe-web-admin`、`saiflow-fe-line-mini`；镜像与 Compose 服务同名 |
 | 入口 | Caddy 容器，自动申请 HTTPS 证书 |
-| 数据 | PostgreSQL 容器（数据在 Docker 数据卷，只在内部网络可达）；私有 GCS Bucket |
+| 数据 | PostgreSQL 容器（数据在 Docker 数据卷）：只接受本机 Docker 内部网络与本环境专用内网的连接，不对公网开放；数据库管理工具 Archery 经内网连接（ADR-012）。私有 GCS Bucket |
 | 备份 | 每天导出数据库，本地保留 7 天，并立即复制到 GCS 备份桶（保留 30 天） |
 | 密钥 | 服务器环境变量文件在运行时注入，不写入源码或镜像 |
 | 发布 | GitHub Actions 手动触发：构建镜像推到 GHCR → SSH 登录 VPS → 数据库迁移 → `docker compose` 更新 → 健康检查（ADR-006 §6、ADR-008）；发布记录写入对应 change 的 `verification.md`，不写入本文件 |
@@ -149,7 +172,7 @@ graph TB
 - **身份模型：** 内部以唯一用户 ID 标识用户；LINE 身份 ID、邮箱、手机号及将来的 OAuth 为指向它的关联身份。LINE OA、LIFF 小程序与 web-pc 的 LINE 登录属于同一个 LINE Provider（NFR-COMPAT-008）。
 - **认证方式：** LINE 小程序与 web-pc 企业版使用 LINE 登录，游客可免登录试用；web-pc admin 后台使用与客户账号隔离的独立账号（NFR-SEC-011）。
 - **租户隔离与授权：** 每次访问都在服务端按当前租户与权限点校验；没有“数据浏览”权限的成员只能访问本人提交的单据；平台 admin 能力不能分配给租户角色（PRD §4.9）。
-- **密钥与外部服务：** 数据库、OCR、大模型与 GCP 服务账号凭据只在服务器环境变量文件与服务端；单据内容只由服务端发送给外部服务（NFR-SEC-009、NFR-SEC-012）。
+- **密钥与外部服务：** 平台数据库、OCR、大模型与 GCP 服务账号凭据只在服务器环境变量文件与服务端；界面管理的连接口令按 ADR-011 以绑定连接 ID 的密文存储，主密钥仅在服务器环境变量中；单据内容只由服务端发送给外部服务（NFR-SEC-009、NFR-SEC-012）。
 - **存储：** 私有 Bucket，GCS 静态加密；原始载荷按版本不可变；VPS 上数据库与备份的加密方式待 OQ-30（NFR-SEC-001/002/010）。
 - **审计：** 改变状态的操作（含 admin 写操作）写入仅追加的操作日志（NFR-SEC-004/005）。
 - **可靠性：** 单份单据失败相互隔离且可重试；OCR 两层切换（NFR-REL-005）；单据结果与识别任务在同一事务中写入，重试按幂等键不产生重复结果（NFR-REL-003/004）。
@@ -164,6 +187,7 @@ graph TB
 | ADR-006 | AI Native 开发模式；代码按模块重建，旧代码移入 `legacy/` | accepted |
 | ADR-007 | v3 存储边界：表单数据存 Firestore，系统数据存 Cloud SQL；取消 Cloud Functions 关系投影 | superseded（ADR-008） |
 | ADR-008 | 运行环境改为 VPS + Docker；表单数据存 PostgreSQL jsonb；对象保持私有 GCS | accepted |
+| ADR-011 | 界面输入连接口令，按连接 ID 加密存 PostgreSQL；主密钥仅服务端环境变量 | accepted |
 
 v2 中列为 proposed 的 ADR-002（可插拔 OCR 引擎）已由 PRD §4.6 的首选/备用引擎配置覆盖；ADR-004（Cloud Functions 模板转换）已由 ADR-007 取代；ADR-003（ERP 适配器）随 V2.0 再议。
 
@@ -178,6 +202,12 @@ v2 中列为 proposed 的 ADR-002（可插拔 OCR 引擎）已由 PRD §4.6 的�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 3.17.0 | 2026-12-10 | Product Engineering | 增加版本级下游处理、系统状态限定写入、有效分页与独立实时监控边界（FR-ENTRY-030..041，ADR-013） |
+| 3.16.0 | 2026-12-06 | Product Engineering | ADR-013 §4 修订：同步库查询默认复用写入账号的只读会话，独立只读账号可选 |
+| 3.15.0 | 2026-12-05 | Product Engineering | ADR-013：独立双副本只读查询、配对租户授权、PostgreSQL 配额与应用密钥查看边界 |
+| 3.14.0 | 2026-12-04 | Product Engineering | §镜像与部署：develop 自动部署 test、生产从 release 手动部署（`branch-deploy-flow`） |
+| 3.13.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：数据库只接受本机 Docker 内部网络与本环境专用内网的连接；部署模型的服务器描述改为两个环境（ADR-012） |
+| 3.12.0 | 2026-12-03 | Product Engineering | 独立正式结果同步进程、多同步库与事务对账 / 删除屏障；连接口令按 ADR-011 加密存储 |
 | 3.11.0 | 2026-11-22 | Product Engineering | PostgreSQL 数据源 TLS / 只读 / 有界查询边界、明细分页与固定系统来源 Dashboard |
 | 3.10.0 | 2026-11-15 | Product Engineering | `docai-backup-engine`：OCR 引擎改为 TextIn、Google Document AI OCR（asia-southeast1） |
 | 3.9.0 | 2026-11-11 | Product Engineering | 补充三端报表与模板管理职责、共享组件边界、配置持久化/实时 numeric 查询和 admin 合成预览隔离 |

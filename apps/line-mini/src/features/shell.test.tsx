@@ -17,7 +17,8 @@ const USER = {
 const GUEST = { ...USER, kind: "guest", user_id: null, tenant_id: 90, display_name: null, email: null, registered: false };
 const USAGE = {
   active: true,
-  plan: { code: "starter", period: "month", starts_at: "2026-11-01T00:00:00Z", ends_at: "2026-12-10T03:00:00Z" },
+  final_ends_at: "2027-01-21T03:00:00Z",
+  plan: { code: "starter", period: "month", starts_at: "2026-11-01T00:00:00Z", ends_at: "2026-12-17T03:00:00Z" },
   month: { month: "2026-11-01", quota: 5000, used: 120, remaining: 4880 },
   free: { remaining: 40, expires_at: "2026-12-01T03:00:00Z", paused: false },
 };
@@ -55,7 +56,8 @@ describe("shell (FR-SYS-056)", () => {
   it("home shows the usage in main's quota banner (053-01)", async () => {
     boot(USER);
     expect(await screen.findByText("Starter · 4,880 / 5,000 pages left this month")).toBeInTheDocument();
-    expect(screen.getByText(/Valid until 2026-12-10/)).toBeInTheDocument();
+    expect(screen.getByText(/Valid until 2027-01-21/)).toBeInTheDocument();
+    expect(screen.queryByText(/Valid until 2026-12-17/)).not.toBeInTheDocument();
     expect(screen.getAllByText(/40/).length).toBeGreaterThan(0); // free scans
   });
 

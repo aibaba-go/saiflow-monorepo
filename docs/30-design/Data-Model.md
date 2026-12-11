@@ -3,8 +3,8 @@ doc_id: DES-002
 title: "SaiFlow — 数据模型"
 type: data-model
 status: active
-version: 2.19.0
-updated: 2026-11-22
+version: 2.27.0
+updated: 2026-12-11
 owner: Product Engineering
 source: "PRD-001 v3.3 §3, §4, §4.9; ADR-008"
 related: [ADR-008, DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, DM-DocumentTemplate, DM-Tenant, DM-Subscription]
@@ -29,7 +29,14 @@ erDiagram
     DM-Membership }o--|| DM-Role : "分配（每个成员一个）"
     DM-Tenant ||--o{ DM-Invitation : "邀请"
     DM-Plan ||--o{ DM-Subscription : "档位"
-    DM-Tenant ||--o| DM-Subscription : "订阅"
+    DM-Tenant ||--o{ DM-Subscription : "订阅段"
+    DM-Subscription ||--o{ DM-SubscriptionExpiryChange : "到期日调整"
+    DM-OperationLog ||--o| DM-SubscriptionExpiryChange : "审计关联"
+    DM-Plan ||--o{ DM-PaymentLink : "周期支付链接"
+    DM-Tenant |o--o{ DM-PaymentOrder : "支付记录或未知付款"
+    DM-User |o--o{ DM-PaymentOrder : "发起"
+    DM-Plan |o--o{ DM-PaymentOrder : "档位快照"
+    DM-Subscription |o--o| DM-PaymentOrder : "开通一次"
     DM-Tenant ||--o{ DM-Application : "申请"
     DM-Tenant ||--o{ DM-PlanReminder : "提醒"
     DM-Tenant ||--o| DM-FreeQuota : "免费额度"
@@ -57,7 +64,7 @@ erDiagram
     DM-AdminAccount ||--o{ DM-OperationLog : "admin 操作"
 ```
 
-`DM-SystemSetting` 为全系统配置，不与租户关联，图中省略。
+`DM-SystemSetting` 为全系统配置，不与租户关联，图中省略。`DM-StripeEvent` 按 Stripe 标识核对付款，没有实体外键，图中省略。
 
 ## 2. 实体清单
 
@@ -71,13 +78,17 @@ erDiagram
 | `DM-Role` | 角色：owner、默认角色与 owner 自定义角色，由权限点组合 | PostgreSQL | 租户 | N:M 成员关系 | 创建 → 修改权限点 → 删除（owner 与默认角色不可删除） |
 | `DM-Invitation` | 组织的一次性成员邀请（7 天有效，凭据只存摘要；受成员人数上限约束） | PostgreSQL | 租户 | N:1 组织 | 待接受 → 已接受 / 已过期 / 已撤销 |
 | `DM-Plan` | 套餐目录：四档、每月扫描配额与成员人数上限（Kinder 固定 1）、按月价与按年价（泰铢，未设定 = 联系我们）、适用的租户类型 | PostgreSQL | 全局 | 1:N 订阅 | 四档固定；数值由平台 admin 修改，立即对已有订阅生效 |
-| `DM-Subscription` | 订阅：档位、开通周期（按月 / 按年）、开始与结束时间、来源（自动开通 / admin 设定 / 批准申请）；每次变化留一段记录，当前订阅为正在生效或最近的一段 | PostgreSQL | 租户 | N:1 套餐；0..1 申请 | 个人与游客：建立时自动开通一个月 Kinder；组织：admin 开通；到期即停 |
+| `DM-Subscription` | 订阅段：档位、开通周期（按月 / 按年）、开始与结束时间、来源（自动开通 / admin 设定 / 批准申请 / 在线支付）；开通留存独立的段，最终到期日按连续覆盖计算 | PostgreSQL | 租户 | N:1 套餐；0..1 申请；1:N 到期日变更记录 | 个人与游客建立时自动开通一个月 Kinder；组织由 admin 开通、批准申请或核对在线支付后开通；调整最终到期日只修改最后一段的结束时间 |
+| `DM-SubscriptionExpiryChange` | 到期日变更记录：原结束时间、新结束时间；由关联操作日志提供操作者、时间与结果 | PostgreSQL | 租户 | N:1 订阅段；1:1 对应的操作日志 | 与订阅段修改及操作日志同事务提交；仅追加，不修改、不删除（FR-SYS-190） |
+| `DM-PaymentLink` | 套餐 × 周期的 Stripe 一次性支付链接与验证元数据 | PostgreSQL | 平台 | N:1 套餐；复合键为档位与周期 | 配置 → 替换 / 清除；不改变旧订单快照 |
+| `DM-PaymentOrder` | 支付订单与不可变金额、币种、链接、测试属性快照；唯一随机引用与 Stripe 会话标识 | PostgreSQL | 租户或平台（未知付款） | N:0..1 租户 / 发起人；1:0..1 订阅，唯一关联 | 待支付 → 确认中 / 已开通 / 支付失败 / 已过期；核实未付款后可取消并保留取消时间、管理员与已关闭会话 ID；取消不改变订阅和额度；异常、退款、争议及取消后付款 → 待人工处理 → 已处理，订阅不自动撤销 |
+| `DM-StripeEvent` | 已验签的 Stripe 通知收据，仅保存事件类型与 Session / PaymentIntent 标识，不保存客户资料或完整载荷 | PostgreSQL（jsonb） | 平台 | Stripe 事件 ID 唯一；按标识核对付款 | 先持久化 → 处理成功；失败保留并可重试，不丢失通知 |
 | `DM-Application` | 续费与开通申请、建组织申请、企业认证申请（各有自己的记录） | PostgreSQL | 租户或用户 | N:1 目标租户 | 待审批 → 已批准 / 已驳回（同一对象同时最多一条待审批） |
 | `DM-PlanReminder` | 提醒的发送记录：到期提醒、用量提醒、组织免费额度到期提醒；记录租户、类型与节点、对应的到期时间或自然月、收件人、时间与邮件结果（同一租户、类型、周期、节点只一次） | PostgreSQL | 租户 | N:1 租户、收件用户；1:1 站内通知 | 发送时写入；只回写邮件结果 |
 | `DM-FreeQuota` | 一次性免费额度及其余量（OCR 扫描次数） | PostgreSQL | 租户（每个租户至多一份，个人租户在用户注册时发放；数量取系统参数；识别时先于月扫描配额扣减，PRD OQ-28） | 1:1 租户 | 个人：注册时发放，不过期，订阅到期期间暂停；组织：成立时发放，1 个月后作废 |
 | `DM-Notification` | 站内通知：收件用户、所属租户、类型、相关数据、生成时间、已读时间 | PostgreSQL | 用户 | N:1 用户、N:1 租户 | 未读 → 已读；不删除 |
 | `DM-File` | 文件元数据：原件、导入、导出、头像 | PostgreSQL | 租户 | 1:1 GCS 对象；1:N 识别任务 | 上传 → 删除（按保留策略） |
-| `DM-OcrJob` | 识别任务：状态、页数、所用引擎；月扫描配额计量与调用观测的依据 | PostgreSQL | 租户 | N:1 文件；1:N 原始载荷；0..1 表单文档 | 排队 → 识别中 → 完成 / 失败 / 取消 |
+| `DM-OcrJob` | 识别任务：状态、页数、所用引擎；月扫描配额计量与调用观测的依据 | PostgreSQL | 租户 | N:1 文件；1:N 原始载荷；0..1 表单文档 | 排队 → 识别中 → 完成 / 失败 / 取消；从未成功提交确认的待核验任务可按 FR-OCR-017 从单据库逻辑移除，保留原件、结果、占用与已计用量，不可复活；确认审计保留其提交历史 |
 | `DM-DocumentTemplate` | 文档格式模板及其版本；系统模板的可用范围由授权对象（套餐档位或点名租户/用户）决定 | PostgreSQL | 系统（平台 admin）、个人租户或组织租户 | 1:N 表单文档；1:N 授权对象；N:M 报表（引用） | 可编辑草稿（修订号）→ 生效为新的不可变版本 → 停用；被报表或识别结果引用时不可删除 |
 | `DM-SystemSetting` | 系统参数：OCR 首选/备用引擎与切换参数、大模型配置引用、免费额度、各档成员人数上限、置信度阈值 | PostgreSQL | 全局（平台 admin 配置） | — | 修改时写操作日志；密钥本体在服务器环境变量文件中 |
 | `DM-OperationLog` | 操作日志（审计） | PostgreSQL | 租户或平台 | N:1 操作者（用户或 admin 账号） | 仅追加 |
@@ -96,7 +107,25 @@ erDiagram
 | `DM-HomepagePreference` | 用户在当前租户的自选报表首页；无记录时使用个人或组织内置基础首页 | PostgreSQL | 用户 × 租户 | N:1 用户、租户；0..1 报表 | 设置 → 替换 / 恢复默认（删除偏好）；所选报表失效只回退显示，不删除偏好；每次读取重新检查授权与发布状态 |
 | `DM-DataSource` | 组织 PostgreSQL 数据源的连接配置；密码用绑定租户与数据源 ID 的 AES-GCM 密文保存，主密钥只在服务器环境变量中 | PostgreSQL | 组织租户 | N:1 租户；1:N 报表引用 | 创建 → 修改 / 停用 → 删除；有草稿或发布引用时禁止删除 |
 | `DM-ReportSourceRef` | 报表草稿与发布配置对 SQL 数据源的引用；与模板引用分开保护删除 | PostgreSQL | 组织租户（随报表） | N:1 报表、数据源 | 随保存 / 发布重写；撤销发布或删除报表时移除对应引用 |
+| `DM-SyncTarget` | 同步库连接配置与最近检查；口令按同步库 ID 绑定加密 | PostgreSQL | 平台 | 1:N 同步规则 | 创建 → 修改 / 停用 → 删除；被规则引用时不可删除 |
+| `DM-SyncRule` | 模板到同步库的当前写入规则，可限定租户；保存生成版本 | PostgreSQL（配置为 jsonb） | 平台 | N:1 同步库、模板；0..1 租户；1:N 规则版本、同步记录 | 启用 ↔ 暂停 / 停用 → 删除中（清理同步库数据后连同版本、同步记录删除）；同步库绑定创建后不可改 |
+| `DM-SyncRuleVersion` | 每次保存的不可变规则配置 | PostgreSQL（jsonb） | 平台 | N:1 同步规则；被同步记录与当前状态引用 | 保存时追加，不修改 |
+| `DM-SyncEvent` | 确认、撤销、重试、补数与手动删除的持久同步记录；也是事务发件箱；`write_intents jsonb` 保存去重的尝试规则版本与来源身份，覆盖目标提交后业务状态未提交的崩溃恢复 | PostgreSQL | 平台 | N:1 任务、租户、同步库、规则；0..1 规则版本 | 待处理 → 重试中 → 成功 / 失败；不自动删除，手动删除须先删除目标数据 |
+| `DM-SyncState` | 当前已同步事实与来源摘要，供撤销及删除目标数据使用 | PostgreSQL | 平台 | 任务 × 同步规则；N:1 同步库、规则版本、租户 | 写入成功时建立 / 更新，撤销或手动删除成功后移除 |
 
+| `DM-SyncRuleCode` | 发布规则的永久编号登记 | PostgreSQL | 平台 | 0..1 同步规则 | 首次发布分配；规则删除后保留且不复用 |
+| `DM-IntegrationApp` | 接入应用、加密密钥、启停、配额与每应用额外重试上限 | PostgreSQL | 平台 | 1:N 配对授权、调用记录与下游处理记录 | 创建 → 编辑 / 轮换 / 启停；明文仅供独立平台管理员查看；上限修改仅影响新下发版本 |
+| `DM-IntegrationAppGrant` | 应用对租户与规则的成对授权 | PostgreSQL | 平台 | N:1 应用、租户、规则 | 授予 → 收回；不做租户与规则的笛卡尔授权 |
+| `DM-IntegrationQueryLog` | 普通查询、重试查询、成功确认与失败报告的白名单调用元数据与结果分类 | PostgreSQL | 平台 | 0..1 可认证应用 | 请求结束登记；默认 30 天后清理，不含凭据或业务 JSON，不清理下游处理状态 |
+| `DM-IntegrationConsumption` | 下游处理记录及重试上限快照、受控备注、最小加密身份；不保存业务载荷副本 | PostgreSQL | 应用 × 租户 × 保留规则编号 × 单据身份 × 内容版本 | N:1 应用、租户；0..1 当前规则；1:N 处理尝试、变更记录 | 待处理 → 待重试 → 成功 / 耗尽；管理删除为不可恢复的版本屏蔽，不自动清理，不修改目标数据；后续新版本独立 |
+| `DM-IntegrationConsumptionAttempt` | 一次普通或追加重试下发及首个接受的结果 | PostgreSQL | 随下游处理记录 | N:1 下游处理记录；记录内尝试编号唯一 | 首次编号 0，重试从 1 起；未报告复用身份，接受结果后不可改写；重复结果不重复计次 |
+| `DM-IntegrationConsumptionChange` | 下发、结果与人工操作的受控变更历史及相邻校验链 | PostgreSQL | 随下游处理记录 | N:1 下游处理记录、操作者；0..1 处理尝试 | 仅追加；与状态及人工审计同事务提交；分页核验只覆盖本页和相邻边界，不代表全历史核验 |
+| `DM-IntegrationRateWindow` | 跨副本分钟调用计数 | PostgreSQL | 应用 | N:1 应用 | 按数据库分钟更新；过期窗口回收 |
+| `DM-IntegrationLease` | 有期限的跨副本并发占用 | PostgreSQL | 应用 | N:1 应用 | 获取 → 完成释放 / 到期回收 |
+| `DM-IntegrationNode` | 查询副本与依赖心跳 | PostgreSQL | 平台 | 副本标识 | 周期更新；超时标记不可用 |
+
+- **`sync-query-api`：** 同步规则增加独立发布身份和查询配置；同步库增加加密只读连接凭据。应用密钥与连接口令的权限边界见 [ADR-013](adr/ADR-013-integration-query-service.md)，字段与迁移以代码为准。
+- **`result-sync-db`（迁移 0026）：** 五个同步实体由平台管理员管理，不随游客归集。`DM-SystemSetting` 的 `sync.runtime` 保存运行开关、重试、超时与补数限制。目标数据写入同一 PostgreSQL 服务中的独立同步库，不进入业务 schema；目标表由 DBA 预建。业务库事务仅登记发件箱，目标库写入失败不回滚确认；具体字段与配置结构以 ORM、迁移和服务端模型为准。
 - **`report-designer-v2`（迁移 0024、0025）：** 模板作为现有模板实体的虚拟数据源，不复制连接记录；内置 `system-pg` 也是虚拟来源，只允许平台 admin 通过受限 `reporting` 视图查询，不可绑定客户报表。个人与组织基础 Dashboard 使用固定 SQL，并由服务端绑定租户及提交人范围；不新增统计缓存或报表实体。明细表仅分页投影选定字段，页码为请求状态，不保存到草稿或发布配置。
 - **`report-designer-v2`（迁移 0022）：** 新增 `DM-ReportAsset`、`DM-HomepagePreference`；`DM-Report` 草稿和 `DM-ReportSnapshot` 配置支持类型化卡片筛选、显式映射的页面筛选、静态图片/安全 HTML 与页面/卡片外观。静态内容不查询正式数据、不产生 CSV；图片经后端鉴权读取，外部页面默认拒绝，仅允许服务端配置的 HTTPS 来源；不执行 HTML 脚本。基础首页不受运营报表套餐门槛限制，数据仍走原有授权接口。
 - 登录会话、邮箱验证码等短期技术数据不作为实体登记，设计见 B-2a 的 `openspec/changes/archive/2026-11-03-rebuild-identity/plan.md`。
@@ -161,6 +190,7 @@ erDiagram
 ## 链接
 
 - 存储边界：[`adr/ADR-008-vps-docker-hosting.md`](./adr/ADR-008-vps-docker-hosting.md)（取代 [`ADR-007`](./adr/ADR-007-v3-storage-boundary.md)）
+- 在线支付：[`ADR-014`](adr/ADR-014-stripe-one-time-payments.md)，迁移 0030 / 0031；PaymentOrder 增加 nullable `cancelled_at`、nullable `cancelled_by_admin_id`（AdminAccount 外键）与 non-null JSONB `closed_session_ids`（默认空数组），保留部分关闭失败证据；客户 DTO 只增加取消时间，取消管理员仅后台可见，关闭会话列表不对外返回；有取消或关闭证据时拒绝降级 0031。金额按货币最小单位用整数保存，付款与通知不保存卡信息、客户邮箱或完整通知载荷；存在在线支付订阅时拒绝降级。
 - 架构：[`Architecture.md`](./Architecture.md)
 - PRD：[`../10-product/PRD-SaiFlow.md`](../10-product/PRD-SaiFlow.md)
 - 术语：[`../10-product/Glossary.md`](../10-product/Glossary.md)
@@ -169,6 +199,14 @@ erDiagram
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.27.0 | 2026-12-11 | Product Engineering | 新增订阅到期日变更记录，关联订阅段与原有操作日志（迁移 0033，FR-SYS-188..190） |
+| 2.26.0 | 2026-12-10 | Product Engineering | 新增下游处理记录、处理尝试与仅追加变更历史；接入应用增加重试上限快照来源（迁移 0032，FR-ENTRY-030..041） |
+| 2.25.0 | 2026-12-10 | Product Engineering | 支付订单取消来源与关闭会话证据、保留订单和订阅边界（迁移 0031） |
+| 2.24.0 | 2026-12-10 | Product Engineering | 新增 PaymentLink、PaymentOrder、StripeEvent 与在线支付订阅来源（迁移 0030，ADR-014） |
+| 2.23.0 | 2026-12-05 | Product Engineering | 登记查询应用、配对授权、永久规则编号、查询记录、共享配额、租约与节点实体（ADR-013） |
+| 2.22.0 | 2026-12-04 | Product Engineering | FR-ENTRY-010：同步规则增加 `DELETING` 状态与删除流程（迁移 0028） |
+| 2.21.0 | 2026-12-03 | Product Engineering | FR-OCR-017：单据库逻辑移除与确认历史边界（迁移 0027），保留原件、结果、占用及用量，禁止降级复活已移除记录 |
+| 2.20.0 | 2026-12-03 | Product Engineering | 新增同步库、规则、不可变版本、发件箱记录与当前同步状态（迁移 0026），说明独立目标库与手动删除生命周期 |
 | 2.19.0 | 2026-11-22 | Product Engineering | PostgreSQL 数据源、报表数据源引用与固定 SQL 基础 Dashboard（迁移 0024、0025）；明细表分页不持久化页码 |
 | 2.18.0 | 2026-11-21 | Product Engineering | 管理端邮箱账号与显式 LINE 双重验证绑定：LINE 身份可空且唯一（迁移 0023），空账号安全硬删除与审计保留 |
 | 2.17.0 | 2026-11-21 | Product Engineering | `report-designer-v2`：新增私有图片 `DM-ReportAsset`、用户 × 租户首页偏好 `DM-HomepagePreference`（迁移 0022）；报表配置增加类型化筛选、静态内容和外观，静态内容不参与统计与 CSV |

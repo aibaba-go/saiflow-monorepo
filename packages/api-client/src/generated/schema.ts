@@ -146,6 +146,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/integration/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Apps */
+        get: operations["adminIntegrationListApps"];
+        put?: never;
+        /** Create App */
+        post: operations["adminIntegrationCreateApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/apps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get App */
+        get: operations["adminIntegrationGetApp"];
+        /** Update App */
+        put: operations["adminIntegrationUpdateApp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/apps/{id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate Secret */
+        post: operations["adminIntegrationRotateSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/apps/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set App Status */
+        post: operations["adminIntegrationSetAppStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/consumption-monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consumption Monitor */
+        get: operations["adminIntegrationConsumptionMonitor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/consumptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Consumptions */
+        get: operations["adminIntegrationListConsumptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/consumptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Consumption */
+        get: operations["adminIntegrationGetConsumption"];
+        /** Update Consumption */
+        put: operations["adminIntegrationUpdateConsumption"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/consumptions/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Consumption */
+        post: operations["adminIntegrationDeleteConsumption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/consumptions/{id}/fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fail Consumption */
+        post: operations["adminIntegrationFailConsumption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Logs */
+        get: operations["adminIntegrationListLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monitor */
+        get: operations["adminIntegrationMonitor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integration/settings/runtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Runtime */
+        get: operations["adminIntegrationGetRuntime"];
+        /** Put Runtime */
+        put: operations["adminIntegrationSaveRuntime"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/me": {
         parameters: {
             query?: never;
@@ -338,6 +546,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payment-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Links */
+        get: operations["adminPaymentLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["adminPaymentOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Order */
+        post: operations["adminCancelPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-orders/{order_id}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recheck Order */
+        post: operations["adminRecheckPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-orders/{order_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Order */
+        post: operations["adminResolvePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/plan-applications": {
         parameters: {
             query?: never;
@@ -421,6 +714,23 @@ export interface paths {
         head?: never;
         /** Update Plan */
         patch: operations["adminUpdatePlan"];
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{code}/payment-links/{period}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Configure Link */
+        put: operations["adminConfigurePaymentLink"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/reports": {
@@ -660,6 +970,507 @@ export interface paths {
         get: operations["adminGetOrgMemberLimit"];
         /** Set Member Limit */
         put: operations["adminSetOrgMemberLimit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Events */
+        get: operations["adminSyncListEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/events/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Events */
+        post: operations["adminSyncDeleteEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/events/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Events */
+        post: operations["adminSyncRetryEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["adminSyncOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["adminSyncListRules"];
+        put?: never;
+        /** Create Rule */
+        post: operations["adminSyncCreateRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dry Run Rule */
+        post: operations["adminSyncDryRunRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Preset */
+        post: operations["adminSyncPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Rule */
+        post: operations["adminSyncPreviewRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/sql-example": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Sql Example */
+        post: operations["adminSyncSqlExample"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Rule */
+        post: operations["adminSyncValidateRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rule */
+        get: operations["adminSyncGetRule"];
+        /** Update Rule */
+        put: operations["adminSyncUpdateRule"];
+        post?: never;
+        /** Delete Rule */
+        delete: operations["adminSyncDeleteRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Backfill */
+        post: operations["adminSyncBackfillRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy Rule */
+        post: operations["adminSyncCopyRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Rule */
+        post: operations["adminSyncPublishRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/query-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Query Config */
+        get: operations["adminSyncGetQueryConfig"];
+        /** Save Query Config */
+        put: operations["adminSyncSaveQueryConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Rule Status */
+        post: operations["adminSyncSetRuleStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/rules/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rule Versions */
+        get: operations["adminSyncListRuleVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/settings/runtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Runtime */
+        get: operations["adminSyncGetRuntime"];
+        /** Put Runtime */
+        put: operations["adminSyncSaveRuntime"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Targets */
+        get: operations["adminSyncListTargets"];
+        put?: never;
+        /** Create Target */
+        post: operations["adminSyncCreateTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Target Defaults */
+        get: operations["adminSyncGetTargetDefaults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Target */
+        post: operations["adminSyncTestTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Target */
+        get: operations["adminSyncGetTarget"];
+        /** Update Target */
+        put: operations["adminSyncUpdateTarget"];
+        post?: never;
+        /** Delete Target */
+        delete: operations["adminSyncDeleteTarget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Target Status */
+        post: operations["adminSyncSetTargetStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/{id}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Target Tables */
+        get: operations["adminSyncListTargetTables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/targets/{id}/tables/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Target Table */
+        get: operations["adminSyncGetTargetTable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/templates/{id}/ddl-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest Ddl */
+        get: operations["adminSyncSuggestDdl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/templates/{id}/sample-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sample Jobs */
+        get: operations["adminSyncListSampleJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/templates/{id}/sample-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sample Job */
+        get: operations["adminSyncGetSampleJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/templates/{id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sources */
+        get: operations["adminSyncGetSources"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1012,6 +1823,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/tenants/{tenant_id}/subscription/expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Subscription Expiry */
+        get: operations["adminGetSubscriptionExpiry"];
+        /** Set Subscription Expiry */
+        put: operations["adminSetSubscriptionExpiry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/tenants/{tenant_id}/subscriptions": {
         parameters: {
             query?: never;
@@ -1322,6 +2151,41 @@ export interface paths {
         put?: never;
         /** Apply For Plan */
         post: operations["applyForPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["listPayments"];
+        put?: never;
+        /** Create Payment */
+        post: operations["createPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/payments/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment Result */
+        get: operations["paymentResult"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2013,7 +2877,8 @@ export interface paths {
         get: operations["getOcrJob"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Unconfirmed */
+        delete: operations["deleteUnconfirmedOcrJob"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2379,6 +3244,23 @@ export interface paths {
         put?: never;
         /** Submit Verification */
         post: operations["submitVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/stripe/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stripe Webhook */
+        post: operations["stripeWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3060,6 +3942,93 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** AdminPaymentOrderOut */
+        AdminPaymentOrderOut: {
+            /** Activated At */
+            activated_at: string | null;
+            /** Amount */
+            amount: number;
+            /** Applicant User Id */
+            applicant_user_id: number | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /** Cancelled By Admin Id */
+            cancelled_by_admin_id?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Livemode */
+            livemode: boolean;
+            /** Paid At */
+            paid_at: string | null;
+            /** Payment Intent Id */
+            payment_intent_id: string | null;
+            /** Period */
+            period: string | null;
+            /** Plan Code */
+            plan_code: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "confirming" | "activated" | "failed" | "expired" | "cancelled" | "needs_attention" | "resolved";
+            /** Stripe Session Id */
+            stripe_session_id: string | null;
+            /** Subscription Ends At */
+            subscription_ends_at: string | null;
+            /** Subscription Id */
+            subscription_id: number | null;
+            /** Subscription Starts At */
+            subscription_starts_at: string | null;
+            /** Tenant Id */
+            tenant_id: number | null;
+        };
+        /** AdminSubscriptionOut */
+        AdminSubscriptionOut: {
+            /** Application Id */
+            application_id: number | null;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Expiry Changes */
+            expiry_changes: components["schemas"]["SubscriptionExpiryChangeOut"][];
+            /** Id */
+            id: number;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "year";
+            /**
+             * Plan Code
+             * @enum {string}
+             */
+            plan_code: "kinder" | "starter" | "intermediate" | "advance";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "auto" | "admin" | "application" | "online_payment";
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+        };
         /** AdminTemplateListOut */
         AdminTemplateListOut: {
             /** Items */
@@ -3331,6 +4300,17 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** CellPreviewOut */
+        CellPreviewOut: {
+            /** Column */
+            column: string;
+            /** Error */
+            error: string | null;
+            /** Raw */
+            raw: unknown;
+            /** Value */
+            value: unknown;
+        };
         /** ChangeOut */
         ChangeOut: {
             /** After */
@@ -3362,6 +4342,46 @@ export interface components {
             /** New Password */
             new_password?: string | null;
         };
+        /** ChildSpec */
+        ChildSpec: {
+            /** Columns */
+            columns: components["schemas"]["OutputColumn"][];
+            /** Link Column */
+            link_column: string;
+            /** Name */
+            name: string;
+            /** Order Columns */
+            order_columns?: string[];
+            /** Parent Column */
+            parent_column: string;
+            /**
+             * Shape
+             * @default array
+             * @enum {string}
+             */
+            shape: "array" | "object";
+            /** Table */
+            table: string;
+            /** Tenant Column */
+            tenant_column?: string | null;
+        };
+        /** ColumnInfoOut */
+        ColumnInfoOut: {
+            /** Char Max */
+            char_max?: number | null;
+            /** Data Type */
+            data_type: string;
+            /** Has Default */
+            has_default: boolean;
+            /** Name */
+            name: string;
+            /** Nullable */
+            nullable: boolean;
+            /** Precision */
+            precision?: number | null;
+            /** Scale */
+            scale?: number | null;
+        };
         /** ConfigError */
         ConfigError: {
             /** Message */
@@ -3373,6 +4393,195 @@ export interface components {
         ConnectionTestOut: {
             /** Ok */
             ok: boolean;
+        };
+        /** ConsumptionChainCheck */
+        ConsumptionChainCheck: {
+            /**
+             * Scope
+             * @default page_and_boundaries
+             * @constant
+             */
+            scope: "page_and_boundaries";
+            /** Valid */
+            valid: boolean;
+        };
+        /** ConsumptionChangeOut */
+        ConsumptionChangeOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "ISSUED" | "RESULT_SUCCESS" | "RESULT_FAILURE" | "ADMIN_UPDATE" | "ADMIN_FAIL" | "DELETED";
+            /** Actor Id */
+            actor_id: string | null;
+            /**
+             * Actor Type
+             * @enum {string}
+             */
+            actor_type: "application" | "admin" | "system";
+            /**
+             * After Note Code
+             * @enum {string}
+             */
+            after_note_code: "NONE" | "MANUAL_CHECK_REQUIRED" | "MANUAL_CHECK_COMPLETED";
+            /** After Retry Count */
+            after_retry_count: number;
+            /**
+             * After Status
+             * @enum {string}
+             */
+            after_status: "PENDING" | "RETRY_PENDING" | "SUCCEEDED" | "EXHAUSTED" | "DELETED";
+            /** Attempt Id */
+            attempt_id: string | null;
+            /** Before Note Code */
+            before_note_code: ("NONE" | "MANUAL_CHECK_REQUIRED" | "MANUAL_CHECK_COMPLETED") | null;
+            /** Before Retry Count */
+            before_retry_count: number | null;
+            /** Before Status */
+            before_status: ("PENDING" | "RETRY_PENDING" | "SUCCEEDED" | "EXHAUSTED" | "DELETED") | null;
+            /** Error Code */
+            error_code: ("CLIENT_PROCESSING_FAILED" | "EXTERNAL_DEPENDENCY_FAILED" | "INVALID_CLIENT_RESULT") | null;
+            /** Id */
+            id: number;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Record Revision */
+            record_revision: number;
+        };
+        /** ConsumptionDetailOut */
+        ConsumptionDetailOut: {
+            chain_check: components["schemas"]["ConsumptionChainCheck"];
+            /** Change Page */
+            change_page: number;
+            /** Change Total */
+            change_total: number;
+            /** Changes */
+            changes: components["schemas"]["ConsumptionChangeOut"][];
+            /** Checked At */
+            checked_at: string | null;
+            /** Current Version */
+            current_version: boolean | null;
+            record: components["schemas"]["ConsumptionRecordOut"];
+        };
+        /** ConsumptionFailIn */
+        ConsumptionFailIn: {
+            /**
+             * Error Code
+             * @default CLIENT_PROCESSING_FAILED
+             * @enum {string}
+             */
+            error_code: "CLIENT_PROCESSING_FAILED" | "EXTERNAL_DEPENDENCY_FAILED" | "INVALID_CLIENT_RESULT";
+            /** Revision */
+            revision: number;
+        };
+        /** ConsumptionMonitorOut */
+        ConsumptionMonitorOut: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Checked At */
+            checked_at: string | null;
+            /** Current Retry Count */
+            current_retry_count: number | null;
+            /** Exhausted Count */
+            exhausted_count: number;
+            /** Observed Retry Count */
+            observed_retry_count: number;
+            /** Observed Total */
+            observed_total: number;
+            /**
+             * Verification
+             * @enum {string}
+             */
+            verification: "complete" | "unavailable";
+        };
+        /** ConsumptionRecordOut */
+        ConsumptionRecordOut: {
+            /** App Id */
+            app_id: number;
+            /** App Name */
+            app_name: string;
+            /** Document Id */
+            document_id: string;
+            /** Error Code */
+            error_code: ("CLIENT_PROCESSING_FAILED" | "EXTERNAL_DEPENDENCY_FAILED" | "INVALID_CLIENT_RESULT") | null;
+            /**
+             * First Issued At
+             * Format: date-time
+             */
+            first_issued_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Issued At
+             * Format: date-time
+             */
+            last_issued_at: string;
+            /** Last Reported At */
+            last_reported_at: string | null;
+            /**
+             * Note Code
+             * @enum {string}
+             */
+            note_code: "NONE" | "MANUAL_CHECK_REQUIRED" | "MANUAL_CHECK_COMPLETED";
+            /** Retry Count */
+            retry_count: number;
+            /** Retry Limit */
+            retry_limit: number;
+            /** Revision */
+            revision: number;
+            /** Rule Code */
+            rule_code: string;
+            /** Rule Name */
+            rule_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "RETRY_PENDING" | "SUCCEEDED" | "EXHAUSTED" | "DELETED";
+            /** Tenant Id */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: string;
+        };
+        /** ConsumptionRecordsOut */
+        ConsumptionRecordsOut: {
+            /** Items */
+            items: components["schemas"]["ConsumptionRecordOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** ConsumptionRevisionIn */
+        ConsumptionRevisionIn: {
+            /** Revision */
+            revision: number;
+        };
+        /** ConsumptionUpdateIn */
+        ConsumptionUpdateIn: {
+            /** Note Code */
+            note_code?: ("NONE" | "MANUAL_CHECK_REQUIRED" | "MANUAL_CHECK_COMPLETED") | null;
+            /** Revision */
+            revision: number;
+            /** Status */
+            status?: ("PENDING" | "RETRY_PENDING" | "SUCCEEDED") | null;
         };
         /** CreateReportIn */
         CreateReportIn: {
@@ -3527,6 +4736,14 @@ export interface components {
              * @default 0
              */
             items: number;
+        };
+        /** DryRunOut */
+        DryRunOut: {
+            error: components["schemas"]["SyncErrorOut"] | null;
+            /** Ok */
+            ok: boolean;
+            /** Steps */
+            steps: components["schemas"]["SyncDryRunStepOut"][];
         };
         /**
          * EmailAuthCodeRequest
@@ -3790,6 +5007,413 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** IntegrationAppCreateIn */
+        IntegrationAppCreateIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Grants */
+            grants?: components["schemas"]["IntegrationGrantIn"][];
+            /**
+             * Max Concurrency
+             * @default 2
+             */
+            max_concurrency: number;
+            /** Name */
+            name: string;
+            /**
+             * Rate Per Minute
+             * @default 60
+             */
+            rate_per_minute: number;
+            /**
+             * Retry Limit
+             * @default 3
+             */
+            retry_limit: number;
+        };
+        /** IntegrationAppOut */
+        IntegrationAppOut: {
+            /** App Secret */
+            app_secret: string;
+            /** Appid */
+            appid: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Grants */
+            grants: components["schemas"]["IntegrationGrantOut"][];
+            /** Id */
+            id: number;
+            /** Last Called At */
+            last_called_at: string | null;
+            /** Max Concurrency */
+            max_concurrency: number;
+            /** Name */
+            name: string;
+            /** Previous Secret Expires At */
+            previous_secret_expires_at: string | null;
+            /** Rate Per Minute */
+            rate_per_minute: number;
+            /** Retry Limit */
+            retry_limit: number;
+            /** Revision */
+            revision: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** IntegrationAppRotateIn */
+        IntegrationAppRotateIn: {
+            /** Previous Expires At */
+            previous_expires_at: string | null;
+            /** Revision */
+            revision: number;
+        };
+        /** IntegrationAppStats */
+        IntegrationAppStats: {
+            /** App Id */
+            app_id: number | null;
+            /** App Name */
+            app_name: string | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Rate Limited */
+            rate_limited: number;
+            /** Success */
+            success: number;
+            /** Total */
+            total: number;
+        };
+        /** IntegrationAppStatusIn */
+        IntegrationAppStatusIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Revision */
+            revision: number;
+        };
+        /** IntegrationAppUpdateIn */
+        IntegrationAppUpdateIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Grants */
+            grants?: components["schemas"]["IntegrationGrantIn"][];
+            /**
+             * Max Concurrency
+             * @default 2
+             */
+            max_concurrency: number;
+            /** Name */
+            name: string;
+            /**
+             * Rate Per Minute
+             * @default 60
+             */
+            rate_per_minute: number;
+            /**
+             * Retry Limit
+             * @default 3
+             */
+            retry_limit: number;
+            /** Revision */
+            revision: number;
+        };
+        /** IntegrationAppsOut */
+        IntegrationAppsOut: {
+            /** Items */
+            items: components["schemas"]["IntegrationAppOut"][];
+        };
+        /** IntegrationBacklog */
+        IntegrationBacklog: {
+            /** Count */
+            count: number;
+            /** Oldest Age Seconds */
+            oldest_age_seconds: number | null;
+            /** Oldest At */
+            oldest_at: string | null;
+        };
+        /** IntegrationGrantIn */
+        IntegrationGrantIn: {
+            /** Rule Id */
+            rule_id: number;
+            /** Tenant Id */
+            tenant_id: number;
+        };
+        /** IntegrationGrantOut */
+        IntegrationGrantOut: {
+            /** Rule Code */
+            rule_code: string;
+            /** Rule Id */
+            rule_id: number;
+            /** Rule Name */
+            rule_name: string;
+            tenant: components["schemas"]["OwnerItem"];
+            /** Tenant Id */
+            tenant_id: number;
+        };
+        /** IntegrationHealth */
+        IntegrationHealth: {
+            backlog: components["schemas"]["IntegrationBacklog"];
+            /** Nodes */
+            nodes: components["schemas"]["IntegrationNodeHealth"][];
+            /** Targets */
+            targets: components["schemas"]["IntegrationTargetHealth"][];
+        };
+        /** IntegrationLogOut */
+        IntegrationLogOut: {
+            /** App Id */
+            app_id: number | null;
+            /** App Name */
+            app_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Error Code */
+            error_code: string | null;
+            /** Id */
+            id: number;
+            /** Item Count */
+            item_count: number | null;
+            /**
+             * Operation
+             * @default query
+             * @enum {string}
+             */
+            operation: "query" | "retry_query" | "confirm" | "fail";
+            /** Page */
+            page: number | null;
+            /** Page Size */
+            page_size: number | null;
+            /** Replica */
+            replica: string;
+            /** Request Id */
+            request_id: string;
+            /** Rule Code */
+            rule_code: string | null;
+            /** Status Code */
+            status_code: number;
+            /** Tenant Id */
+            tenant_id: number | null;
+            /** Time From */
+            time_from: string | null;
+        };
+        /** IntegrationLogsOut */
+        IntegrationLogsOut: {
+            /** Items */
+            items: components["schemas"]["IntegrationLogOut"][];
+            /** Total */
+            total: number;
+        };
+        /** IntegrationMonitorOut */
+        IntegrationMonitorOut: {
+            /** By App */
+            by_app: components["schemas"]["IntegrationAppStats"][];
+            /** By Rule */
+            by_rule: components["schemas"]["IntegrationRuleStats"][];
+            health: components["schemas"]["IntegrationHealth"];
+            /** Non Success By Code */
+            non_success_by_code: {
+                [key: string]: number;
+            };
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Rate Limited */
+            rate_limited: number;
+            /** Success */
+            success: number;
+            /** Success Rate */
+            success_rate: number;
+            /** Total */
+            total: number;
+            /** Trend */
+            trend: components["schemas"]["IntegrationTrendPoint"][];
+        };
+        /** IntegrationNodeHealth */
+        IntegrationNodeHealth: {
+            /** Alive */
+            alive: boolean;
+            /** Db Ok */
+            db_ok: boolean;
+            /**
+             * Heartbeat At
+             * Format: date-time
+             */
+            heartbeat_at: string;
+            /** Replica */
+            replica: string;
+            /** Version */
+            version: string;
+        };
+        /** IntegrationRuleStats */
+        IntegrationRuleStats: {
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Rate Limited */
+            rate_limited: number;
+            /** Rule Code */
+            rule_code: string | null;
+            /** Rule Name */
+            rule_name: string | null;
+            /** Success */
+            success: number;
+            /** Total */
+            total: number;
+        };
+        /** IntegrationRuntime */
+        IntegrationRuntime: {
+            /**
+             * Default Page Size
+             * @default 100
+             */
+            default_page_size: number;
+            /**
+             * Log Retention Days
+             * @default 30
+             */
+            log_retention_days: number;
+            /**
+             * Max Child Rows Per Document
+             * @default 1000
+             */
+            max_child_rows_per_document: number;
+            /**
+             * Max Page Size
+             * @default 500
+             */
+            max_page_size: number;
+            /**
+             * Max Response Bytes
+             * @default 5000000
+             */
+            max_response_bytes: number;
+            /**
+             * Pool Max Per Target
+             * @default 5
+             */
+            pool_max_per_target: number;
+            /**
+             * Pool Wait Seconds
+             * @default 2
+             */
+            pool_wait_seconds: number;
+            /**
+             * Query Timeout Seconds
+             * @default 10
+             */
+            query_timeout_seconds: number;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Updated By Admin Id */
+            updated_by_admin_id?: number | null;
+        };
+        /** IntegrationRuntimeOut */
+        IntegrationRuntimeOut: {
+            /**
+             * Default Page Size
+             * @default 100
+             */
+            default_page_size: number;
+            /** Limits */
+            limits: {
+                [key: string]: components["schemas"]["RuntimeLimit"];
+            };
+            /**
+             * Log Retention Days
+             * @default 30
+             */
+            log_retention_days: number;
+            /**
+             * Max Child Rows Per Document
+             * @default 1000
+             */
+            max_child_rows_per_document: number;
+            /**
+             * Max Page Size
+             * @default 500
+             */
+            max_page_size: number;
+            /**
+             * Max Response Bytes
+             * @default 5000000
+             */
+            max_response_bytes: number;
+            /**
+             * Pool Max Per Target
+             * @default 5
+             */
+            pool_max_per_target: number;
+            /**
+             * Pool Wait Seconds
+             * @default 2
+             */
+            pool_wait_seconds: number;
+            /**
+             * Query Timeout Seconds
+             * @default 10
+             */
+            query_timeout_seconds: number;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /** Updated By Admin Id */
+            updated_by_admin_id?: number | null;
+        };
+        /** IntegrationTargetHealth */
+        IntegrationTargetHealth: {
+            /** Checked At */
+            checked_at: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Reachable */
+            reachable: boolean | null;
+            /** Status */
+            status: string;
+        };
+        /** IntegrationTrendPoint */
+        IntegrationTrendPoint: {
+            /**
+             * Bucket
+             * Format: date-time
+             */
+            bucket: string;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Rate Limited */
+            rate_limited: number;
+            /** Success */
+            success: number;
+            /** Total */
+            total: number;
+        };
         /** InvitationCreatedOut */
         InvitationCreatedOut: {
             /**
@@ -3860,6 +5484,11 @@ export interface components {
             file_name: string;
             /** Id */
             id: string;
+            /**
+             * Library Delete Eligible
+             * @default false
+             */
+            library_delete_eligible: boolean;
             /** Page Count */
             page_count: number;
             /**
@@ -3936,6 +5565,27 @@ export interface components {
             id_token?: string | null;
             /** Redirect Uri */
             redirect_uri?: string | null;
+        };
+        /** MainSpec */
+        MainSpec: {
+            /** Columns */
+            columns: components["schemas"]["OutputColumn"][];
+            /** Identity Columns */
+            identity_columns: string[];
+            /** Job Column */
+            job_column?: string | null;
+            /**
+             * Mode
+             * @default DOCUMENT
+             * @enum {string}
+             */
+            mode: "DOCUMENT" | "LINE_GROUP";
+            /** Synced At Column */
+            synced_at_column?: string | null;
+            /** Table */
+            table: string;
+            /** Tenant Column */
+            tenant_column?: string | null;
         };
         /** MappingOut */
         MappingOut: {
@@ -4171,6 +5821,18 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** OutputColumn */
+        OutputColumn: {
+            /** Column */
+            column: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /** Name */
+            name: string;
+        };
         /** OwnerItem */
         OwnerItem: {
             /** Email */
@@ -4210,6 +5872,138 @@ export interface components {
             email?: string | null;
             /** Password */
             password?: string | null;
+        };
+        /** PaymentConfigOut */
+        PaymentConfigOut: {
+            /** Configured */
+            configured: boolean;
+            /** Links */
+            links: components["schemas"]["PaymentLinkOut"][];
+            /** Secret Key Configured */
+            secret_key_configured: boolean;
+            /** Webhook Secret Configured */
+            webhook_secret_configured: boolean;
+        };
+        /** PaymentCreatedOut */
+        PaymentCreatedOut: {
+            order: components["schemas"]["PaymentOrderOut"];
+            /** Payment Url */
+            payment_url: string;
+        };
+        /** PaymentLinkIn */
+        PaymentLinkIn: {
+            /** Url */
+            url?: string | null;
+        };
+        /** PaymentLinkOut */
+        PaymentLinkOut: {
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /** Livemode */
+            livemode: boolean;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "year";
+            /** Plan Code */
+            plan_code: string;
+            /** Return Url Ok */
+            return_url_ok: boolean;
+            /** Stripe Link Id */
+            stripe_link_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Url */
+            url: string;
+        };
+        /** PaymentLinkResult */
+        PaymentLinkResult: {
+            link: components["schemas"]["PaymentLinkOut"] | null;
+        };
+        /** PaymentOption */
+        PaymentOption: {
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /** Livemode */
+            livemode: boolean;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "year";
+            /** Plan Code */
+            plan_code: string;
+        };
+        /** PaymentOrderIn */
+        PaymentOrderIn: {
+            /** Period */
+            period?: string | null;
+            /** Plan Code */
+            plan_code?: string | null;
+        };
+        /** PaymentOrderOut */
+        PaymentOrderOut: {
+            /** Activated At */
+            activated_at: string | null;
+            /** Amount */
+            amount: number;
+            /** Applicant User Id */
+            applicant_user_id: number | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Livemode */
+            livemode: boolean;
+            /** Paid At */
+            paid_at: string | null;
+            /** Payment Intent Id */
+            payment_intent_id: string | null;
+            /** Period */
+            period: string | null;
+            /** Plan Code */
+            plan_code: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "confirming" | "activated" | "failed" | "expired" | "cancelled" | "needs_attention" | "resolved";
+            /** Stripe Session Id */
+            stripe_session_id: string | null;
+            /** Subscription Ends At */
+            subscription_ends_at: string | null;
+            /** Subscription Id */
+            subscription_id: number | null;
+            /** Subscription Starts At */
+            subscription_starts_at: string | null;
+            /** Tenant Id */
+            tenant_id: number | null;
+        };
+        /** PaymentResolveIn */
+        PaymentResolveIn: {
+            /** Note */
+            note?: string | null;
         };
         /**
          * PendingConfirmation
@@ -4294,6 +6088,11 @@ export interface components {
             /** Monthly Quota */
             monthly_quota: number;
             /**
+             * Payments
+             * @default []
+             */
+            payments: components["schemas"]["PaymentOption"][];
+            /**
              * Tenant Kind
              * @enum {string}
              */
@@ -4369,6 +6168,12 @@ export interface components {
              */
             status: "ok" | "error" | "not_applicable" | "empty";
             table?: components["schemas"]["TableResult"] | null;
+        };
+        /** QueryConfig */
+        QueryConfig: {
+            /** Children */
+            children?: components["schemas"]["ChildSpec"][];
+            main: components["schemas"]["MainSpec"];
         };
         /** QueryPeriod */
         QueryPeriod: {
@@ -4737,6 +6542,70 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** RuntimeLimit */
+        RuntimeLimit: {
+            /** Default */
+            default: number;
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+        };
+        /** RuntimeSettings */
+        RuntimeSettings: {
+            /**
+             * Backfill Max Days
+             * @default 31
+             */
+            backfill_max_days: number;
+            /**
+             * Backfill Max Jobs
+             * @default 10000
+             */
+            backfill_max_jobs: number;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Job Timeout Seconds
+             * @default 30
+             */
+            job_timeout_seconds: number;
+            /**
+             * Max Retries
+             * @default 8
+             */
+            max_retries: number;
+            /**
+             * Poll Seconds
+             * @default 5
+             */
+            poll_seconds: number;
+            /**
+             * Retry First Seconds
+             * @default 10
+             */
+            retry_first_seconds: number;
+            /**
+             * Retry Max Seconds
+             * @default 7200
+             */
+            retry_max_seconds: number;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
+             * Statement Timeout Seconds
+             * @default 10
+             */
+            statement_timeout_seconds: number;
+            /** Updated By Admin Id */
+            updated_by_admin_id?: number | null;
+        };
         /** SampleCandidate */
         SampleCandidate: {
             /** Content */
@@ -4968,6 +6837,37 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** SubscriptionExpiryChangeOut */
+        SubscriptionExpiryChangeOut: {
+            /** Audit Log Id */
+            audit_log_id: number;
+            /**
+             * New Ends At
+             * Format: date-time
+             */
+            new_ends_at: string;
+            /**
+             * Old Ends At
+             * Format: date-time
+             */
+            old_ends_at: string;
+        };
+        /** SubscriptionExpiryIn */
+        SubscriptionExpiryIn: {
+            /** Ends At */
+            ends_at: string;
+            /** Expected Ends At */
+            expected_ends_at: string;
+            /** Expected Subscription Id */
+            expected_subscription_id: number;
+        };
+        /** SubscriptionExpiryOut */
+        SubscriptionExpiryOut: {
+            /** Final Ends At */
+            final_ends_at: string | null;
+            /** Subscription Id */
+            subscription_id: number | null;
+        };
         /** SubscriptionIn */
         SubscriptionIn: {
             /** Ends At */
@@ -5004,12 +6904,832 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "auto" | "admin" | "application";
+            source: "auto" | "admin" | "application" | "online_payment";
             /**
              * Starts At
              * Format: date-time
              */
             starts_at: string;
+        };
+        /** SyncBackfillIn */
+        SyncBackfillIn: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+        };
+        /** SyncBackfillOut */
+        SyncBackfillOut: {
+            /** Registered */
+            registered: number;
+        };
+        /** SyncCheckItemOut */
+        SyncCheckItemOut: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /** Fix */
+            fix?: string | null;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Skipped
+             * @default false
+             */
+            skipped: boolean;
+        };
+        /** SyncCheckOut */
+        SyncCheckOut: {
+            /** Current User */
+            current_user?: string | null;
+            /** Items */
+            items?: components["schemas"]["SyncCheckItemOut"][];
+            /** Ok */
+            ok: boolean;
+            /** Server Version */
+            server_version?: string | null;
+        };
+        /** SyncDeleteTargetOut */
+        SyncDeleteTargetOut: {
+            /** Id */
+            id: number;
+            /** Jobs */
+            jobs: number;
+            /** Name */
+            name: string;
+        };
+        /** SyncDetailTableOut */
+        SyncDetailTableOut: {
+            /** Columns */
+            columns: components["schemas"]["SyncFieldOut"][];
+            /** Group */
+            group: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+        };
+        /** SyncDryRunIn */
+        SyncDryRunIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Job Id */
+            job_id: string;
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncDryRunStepOut */
+        SyncDryRunStepOut: {
+            /** Deleted */
+            deleted: number;
+            /** Key */
+            key: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            } | null;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Sql */
+            sql: string | null;
+            /** Views */
+            views: components["schemas"]["SyncDryRunViewOut"][] | null;
+            /** Written */
+            written: number;
+        };
+        /** SyncDryRunViewOut */
+        SyncDryRunViewOut: {
+            /** Columns */
+            columns: components["schemas"]["SyncViewColumnOut"][];
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** SyncErrorOut */
+        SyncErrorOut: {
+            /** Column */
+            column?: string | null;
+            /** Message */
+            message: string;
+            /** Row No */
+            row_no?: number | null;
+            /** Sqlstate */
+            sqlstate?: string | null;
+            /** Step */
+            step: string;
+        };
+        /** SyncEventDeleteFilter */
+        SyncEventDeleteFilter: {
+            /**
+             * Before
+             * Format: date
+             */
+            before: string;
+            /** Rule Id */
+            rule_id?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SUCCEEDED" | "FAILED" | "FINISHED";
+            /** Target Id */
+            target_id?: number | null;
+        };
+        /** SyncEventDeleteIn */
+        SyncEventDeleteIn: {
+            filter?: components["schemas"]["SyncEventDeleteFilter"] | null;
+            /** Ids */
+            ids?: number[] | null;
+            /**
+             * Preview
+             * @default true
+             */
+            preview: boolean;
+        };
+        /** SyncEventDeleteOut */
+        SyncEventDeleteOut: {
+            /** Jobs */
+            jobs: number;
+            /** Purge Event Ids */
+            purge_event_ids: number[];
+            /** Records */
+            records: number;
+        };
+        /** SyncEventDeletePreviewOut */
+        SyncEventDeletePreviewOut: {
+            /** Jobs */
+            jobs: number;
+            /** Records */
+            records: number;
+            /** Targets */
+            targets: components["schemas"]["SyncDeleteTargetOut"][];
+        };
+        /** SyncEventOut */
+        SyncEventOut: {
+            /** Action */
+            action: ("WRITE" | "REVOKE" | "PURGE" | "NONE") | null;
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Job Id */
+            job_id: string;
+            last_error: components["schemas"]["SyncErrorOut"] | null;
+            /**
+             * Next Attempt At
+             * Format: date-time
+             */
+            next_attempt_at: string;
+            /** Note */
+            note: string | null;
+            /** Rule Id */
+            rule_id: number;
+            /** Rule Name */
+            rule_name: string;
+            /** Rule Version */
+            rule_version: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "RETRYING" | "SUCCEEDED" | "FAILED";
+            /** Step Rows */
+            step_rows: {
+                [key: string]: unknown;
+            } | null;
+            /** Target Id */
+            target_id: number;
+            /** Target Name */
+            target_name: string;
+            /** Tenant Id */
+            tenant_id: number;
+            /** Tenant Name */
+            tenant_name: string;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "CONFIRM" | "RESULT_DELETED" | "RETRY" | "BACKFILL" | "RECORD_DELETE";
+        };
+        /** SyncEventRetryIn */
+        SyncEventRetryIn: {
+            /** Ids */
+            ids: number[];
+        };
+        /** SyncEventRetryOut */
+        SyncEventRetryOut: {
+            /** Event Ids */
+            event_ids: number[];
+            /** Retried */
+            retried: number;
+        };
+        /** SyncEventsOut */
+        SyncEventsOut: {
+            /** Items */
+            items: components["schemas"]["SyncEventOut"][];
+            /** Total */
+            total: number;
+        };
+        /** SyncFieldOut */
+        SyncFieldOut: {
+            /** Group */
+            group: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Type */
+            type: string;
+        };
+        /** SyncIssueOut */
+        SyncIssueOut: {
+            /** Code */
+            code: string;
+            /** Column */
+            column: number | null;
+            /** Fix */
+            fix: string | null;
+            /** Line */
+            line: number | null;
+            /** Location */
+            location: string;
+            /** Message */
+            message: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning";
+        };
+        /** SyncLastCheckOut */
+        SyncLastCheckOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Current User */
+            current_user?: string | null;
+            /** Items */
+            items?: components["schemas"]["SyncCheckItemOut"][];
+            /** Ok */
+            ok: boolean;
+            /** Server Version */
+            server_version?: string | null;
+        };
+        /** SyncOverviewOut */
+        SyncOverviewOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Failed */
+            failed: number;
+            /** Targets */
+            targets: components["schemas"]["SyncOverviewTargetOut"][];
+            /** Total Records */
+            total_records: number;
+        };
+        /** SyncOverviewTargetOut */
+        SyncOverviewTargetOut: {
+            /** Id */
+            id: number;
+            last_check: components["schemas"]["SyncLastCheckOut"] | null;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ENABLED" | "DISABLED";
+        };
+        /** SyncPresetIn */
+        SyncPresetIn: {
+            /** Detail Table */
+            detail_table?: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "FIELDS" | "SQL";
+            /**
+             * Preset
+             * @enum {string}
+             */
+            preset: "HEADER" | "HEADER_LINES" | "LINES" | "BLANK";
+            /** Step Tables */
+            step_tables?: string[];
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncPresetOut */
+        SyncPresetOut: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+        };
+        /** SyncPreviewIn */
+        SyncPreviewIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Job Id */
+            job_id: string;
+            /** Step Key */
+            step_key: string;
+            table_columns: components["schemas"]["TableInfoOut"];
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncPreviewOut */
+        SyncPreviewOut: {
+            /** Steps */
+            steps: components["schemas"]["SyncPreviewStepOut"][];
+        };
+        /** SyncPreviewStepOut */
+        SyncPreviewStepOut: {
+            /** Key */
+            key: string;
+            /** Rows */
+            rows: components["schemas"]["CellPreviewOut"][][];
+        };
+        /** SyncQueryConfigIn */
+        SyncQueryConfigIn: {
+            config: components["schemas"]["QueryConfig"];
+            /** Revision */
+            revision: number;
+        };
+        /** SyncQueryConfigOut */
+        SyncQueryConfigOut: {
+            config: components["schemas"]["QueryConfig"] | null;
+            /** Derived */
+            derived: boolean;
+            /** Issues */
+            issues: components["schemas"]["SyncIssueOut"][];
+            /** Tables */
+            tables: {
+                [key: string]: components["schemas"]["TableInfoOut"];
+            };
+        };
+        /** SyncRuleCopyIn */
+        SyncRuleCopyIn: {
+            /** Name */
+            name: string;
+            /** Target Id */
+            target_id?: number | null;
+            /** Tenant Id */
+            tenant_id?: number | null;
+        };
+        /** SyncRuleDeleteOut */
+        SyncRuleDeleteOut: {
+            /** Deleted */
+            deleted: boolean;
+            /** Jobs */
+            jobs: number;
+        };
+        /** SyncRuleIn */
+        SyncRuleIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status?: ("ACTIVE" | "PAUSED") | null;
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+            /** Tenant Id */
+            tenant_id?: number | null;
+        };
+        /** SyncRuleOut */
+        SyncRuleOut: {
+            /** Api Published */
+            api_published: boolean;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Admin Id */
+            created_by_admin_id: number;
+            /** Description */
+            description: string;
+            /** Failed Count */
+            failed_count: number;
+            /** Id */
+            id: number;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Rule Code */
+            rule_code: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ACTIVE" | "PAUSED" | "DISABLED" | "DELETING";
+            /** Step Count */
+            step_count: number;
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+            tenant: components["schemas"]["OwnerItem"] | null;
+            /** Tenant Id */
+            tenant_id: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By Admin Id */
+            updated_by_admin_id: number;
+            /** Version */
+            version: number;
+        };
+        /** SyncRulePublishIn */
+        SyncRulePublishIn: {
+            /** Published */
+            published: boolean;
+            /** Revision */
+            revision: number;
+        };
+        /** SyncRuleStatusIn */
+        SyncRuleStatusIn: {
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ACTIVE" | "PAUSED" | "DISABLED";
+        };
+        /** SyncRuleUpdateIn */
+        SyncRuleUpdateIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Status */
+            status?: ("ACTIVE" | "PAUSED") | null;
+            /** Target Id */
+            target_id?: number | null;
+            /** Template Id */
+            template_id: number;
+            /** Tenant Id */
+            tenant_id?: number | null;
+        };
+        /** SyncRuleVersionOut */
+        SyncRuleVersionOut: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Admin Id */
+            created_by_admin_id: number;
+            /** Version */
+            version: number;
+        };
+        /** SyncRuleVersionsOut */
+        SyncRuleVersionsOut: {
+            /** Items */
+            items: components["schemas"]["SyncRuleVersionOut"][];
+        };
+        /** SyncRulesOut */
+        SyncRulesOut: {
+            /** Items */
+            items: components["schemas"]["SyncRuleOut"][];
+        };
+        /** SyncSampleJobOut */
+        SyncSampleJobOut: {
+            /** File Name */
+            file_name: string;
+            /** Job Id */
+            job_id: string;
+            /**
+             * Official At
+             * Format: date-time
+             */
+            official_at: string;
+            /** Template Version */
+            template_version: number;
+            /** Tenant Name */
+            tenant_name: string;
+        };
+        /** SyncSampleJobsOut */
+        SyncSampleJobsOut: {
+            /** Items */
+            items: components["schemas"]["SyncSampleJobOut"][];
+        };
+        /** SyncSampleOut */
+        SyncSampleOut: {
+            /** Sys */
+            sys: {
+                [key: string]: unknown;
+            };
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            };
+            /** Views */
+            views: components["schemas"]["SyncSampleViewOut"][];
+        };
+        /** SyncSampleViewOut */
+        SyncSampleViewOut: {
+            /** Columns */
+            columns: components["schemas"]["SyncViewColumnOut"][];
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: unknown[][];
+        };
+        /** SyncSourcesOut */
+        SyncSourcesOut: {
+            /** Fields */
+            fields: components["schemas"]["SyncFieldOut"][];
+            /** Sys */
+            sys: components["schemas"]["SyncSystemOut"][];
+            /** Tables */
+            tables: components["schemas"]["SyncDetailTableOut"][];
+            /** Views */
+            views: components["schemas"]["SyncViewOut"][];
+        };
+        /** SyncSqlExampleIn */
+        SyncSqlExampleIn: {
+            /** Detail Table */
+            detail_table?: string | null;
+            /** Table */
+            table: string;
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncSqlExampleOut */
+        SyncSqlExampleOut: {
+            /** Delete */
+            delete: string;
+            /** Write */
+            write: string;
+        };
+        /** SyncSqlSuggestionOut */
+        SyncSqlSuggestionOut: {
+            /** Sql */
+            sql: string;
+        };
+        /** SyncSystemOut */
+        SyncSystemOut: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Type */
+            type: string;
+        };
+        /** SyncTableSummaryOut */
+        SyncTableSummaryOut: {
+            /** Column Count */
+            column_count: number;
+            /** Name */
+            name: string;
+        };
+        /** SyncTablesOut */
+        SyncTablesOut: {
+            /** Items */
+            items: components["schemas"]["SyncTableSummaryOut"][];
+        };
+        /** SyncTargetDefaultsOut */
+        SyncTargetDefaultsOut: {
+            /** Database */
+            database: string;
+            /** Host */
+            host: string;
+            /** Port */
+            port: number;
+            /** Schema */
+            schema: string;
+            /**
+             * Ssl Mode
+             * @enum {string}
+             */
+            ssl_mode: "disable" | "require" | "verify-full";
+            /** Username */
+            username: string;
+        };
+        /** SyncTargetIn */
+        SyncTargetIn: {
+            /** Database */
+            database: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Host */
+            host: string;
+            /** Id */
+            id?: number | null;
+            /** Name */
+            name: string;
+            /** Password */
+            password?: string | null;
+            /**
+             * Port
+             * @default 5432
+             */
+            port: number;
+            /** Reader Password */
+            reader_password?: string | null;
+            /** Reader Username */
+            reader_username?: string | null;
+            /** Revision */
+            revision?: number | null;
+            /**
+             * Schema
+             * @default public
+             */
+            schema: string;
+            /**
+             * Ssl Mode
+             * @default disable
+             * @enum {string}
+             */
+            ssl_mode: "disable" | "require" | "verify-full";
+            /** Username */
+            username: string;
+        };
+        /** SyncTargetOut */
+        SyncTargetOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Admin Id */
+            created_by_admin_id: number;
+            /** Database */
+            database: string;
+            /** Description */
+            description: string;
+            /** Host */
+            host: string;
+            /** Id */
+            id: number;
+            last_check?: components["schemas"]["SyncLastCheckOut"] | null;
+            /** Name */
+            name: string;
+            /** Password Configured */
+            password_configured: boolean;
+            /** Port */
+            port: number;
+            /** Reader Configured */
+            reader_configured: boolean;
+            /** Reader Username */
+            reader_username: string | null;
+            /** Revision */
+            revision: number;
+            /** Rule Count */
+            rule_count: number;
+            /** Schema */
+            schema: string;
+            /**
+             * Ssl Mode
+             * @enum {string}
+             */
+            ssl_mode: "disable" | "require" | "verify-full";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ENABLED" | "DISABLED";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By Admin Id */
+            updated_by_admin_id: number;
+            /** Username */
+            username: string;
+        };
+        /** SyncTargetStatusIn */
+        SyncTargetStatusIn: {
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ENABLED" | "DISABLED";
+        };
+        /** SyncTargetsOut */
+        SyncTargetsOut: {
+            /** Items */
+            items: components["schemas"]["SyncTargetOut"][];
+        };
+        /** SyncValidateIn */
+        SyncValidateIn: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Target Id */
+            target_id: number;
+            /** Template Id */
+            template_id: number;
+        };
+        /** SyncViewColumnOut */
+        SyncViewColumnOut: {
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Type */
+            type: string;
+        };
+        /** SyncViewOut */
+        SyncViewOut: {
+            /** Columns */
+            columns: components["schemas"]["SyncViewColumnOut"][];
+            /** Name */
+            name: string;
+        };
+        /** TableInfoOut */
+        TableInfoOut: {
+            /** Columns */
+            columns: components["schemas"]["ColumnInfoOut"][];
+            /** Indexes */
+            indexes?: string[][];
+            /** Name */
+            name: string;
+            /** Uniques */
+            uniques?: string[][];
         };
         /** TableResult */
         TableResult: {
@@ -5263,8 +7983,15 @@ export interface components {
         UsageOut: {
             /** Active */
             active: boolean;
+            /** Final Ends At */
+            final_ends_at: string | null;
             free: components["schemas"]["UsageFree"];
             month: components["schemas"]["UsageMonth"];
+            /**
+             * Payments
+             * @default []
+             */
+            payments: components["schemas"]["PaymentOption"][];
             plan: components["schemas"]["UsagePlan"] | null;
         };
         /** UsagePlan */
@@ -5326,6 +8053,13 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ValidationOut */
+        ValidationOut: {
+            /** Errors */
+            errors: components["schemas"]["SyncIssueOut"][];
+            /** Warnings */
+            warnings: components["schemas"]["SyncIssueOut"][];
         };
         /** VerificationIn */
         VerificationIn: {
@@ -5782,6 +8516,533 @@ export interface operations {
             };
         };
     };
+    adminIntegrationListApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationAppsOut"];
+                };
+            };
+        };
+    };
+    adminIntegrationCreateApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationAppCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationGetApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationUpdateApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationAppUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationRotateSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationAppRotateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationSetAppStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationAppStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationConsumptionMonitor: {
+        parameters: {
+            query?: {
+                app_id?: number | null;
+                tenant_id?: string | null;
+                rule_code?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionMonitorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationListConsumptions: {
+        parameters: {
+            query?: {
+                app_id?: number | null;
+                tenant_id?: string | null;
+                rule_code?: string | null;
+                document_id?: string | null;
+                version?: string | null;
+                status?: ("PENDING" | "RETRY_PENDING" | "SUCCEEDED" | "EXHAUSTED" | "DELETED") | null;
+                first_issued_from?: string | null;
+                first_issued_to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionRecordsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationGetConsumption: {
+        parameters: {
+            query?: {
+                change_page?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationUpdateConsumption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsumptionUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationDeleteConsumption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsumptionRevisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationFailConsumption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsumptionFailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationListLogs: {
+        parameters: {
+            query?: {
+                created_from?: string | null;
+                created_to?: string | null;
+                app_id?: number | null;
+                tenant_id?: number | null;
+                rule_code?: string | null;
+                outcome?: ("success" | "client_error" | "auth" | "rate_limited" | "server_error") | null;
+                status_code?: number | null;
+                request_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationLogsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationMonitor: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationMonitorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminIntegrationGetRuntime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationRuntimeOut"];
+                };
+            };
+        };
+    };
+    adminIntegrationSaveRuntime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationRuntime"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationRuntimeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     getAdminMe: {
         parameters: {
             query?: never;
@@ -6166,6 +9427,154 @@ export interface operations {
             };
         };
     };
+    adminPaymentLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentConfigOut"];
+                };
+            };
+        };
+    };
+    adminPaymentOrders: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "confirming" | "activated" | "failed" | "expired" | "cancelled" | "needs_attention" | "resolved") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentOrderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminCancelPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminRecheckPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminResolvePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     adminListPlanApplications: {
         parameters: {
             query?: {
@@ -6309,6 +9718,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminConfigurePaymentLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkResult"];
                 };
             };
             /** @description Validation Error */
@@ -6915,6 +10360,1177 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntSettingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListEvents: {
+        parameters: {
+            query?: {
+                ids?: number[] | null;
+                target_id?: number | null;
+                rule_id?: number | null;
+                status?: ("PENDING" | "RETRYING" | "SUCCEEDED" | "FAILED") | null;
+                job_id?: string | null;
+                tenant_id?: number | null;
+                created_from?: string | null;
+                created_to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncEventsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncDeleteEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncEventDeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncEventDeletePreviewOut"] | components["schemas"]["SyncEventDeleteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncRetryEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncEventRetryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncEventRetryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOverviewOut"];
+                };
+            };
+        };
+    };
+    adminSyncListRules: {
+        parameters: {
+            query?: {
+                target_id?: number | null;
+                template_id?: number | null;
+                status?: ("ACTIVE" | "PAUSED" | "DISABLED" | "DELETING") | null;
+                api_status?: ("PUBLISHED" | "UNPUBLISHED") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncCreateRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncDryRunRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncDryRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncPresetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPresetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncPreviewRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncSqlExample: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncSqlExampleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSqlExampleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncValidateRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncValidateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncUpdateRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRuleUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncDeleteRule: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleDeleteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncBackfillRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncBackfillIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncBackfillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncCopyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRuleCopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncPublishRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRulePublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetQueryConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncQueryConfigOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncSaveQueryConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncQueryConfigIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncQueryConfigOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncSetRuleStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRuleStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListRuleVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRuleVersionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetRuntime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeSettings"];
+                };
+            };
+        };
+    };
+    adminSyncSaveRuntime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuntimeSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListTargets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetsOut"];
+                };
+            };
+        };
+    };
+    adminSyncCreateTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetTargetDefaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetDefaultsOut"];
+                };
+            };
+        };
+    };
+    adminSyncTestTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncUpdateTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncDeleteTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncSetTargetStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncTargetStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListTargetTables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTablesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetTargetTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableInfoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncSuggestDdl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSqlSuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncListSampleJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSampleJobsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetSampleJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSampleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSyncGetSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncSourcesOut"];
                 };
             };
             /** @description Validation Error */
@@ -7715,6 +12331,72 @@ export interface operations {
             };
         };
     };
+    adminGetSubscriptionExpiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionExpiryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSetSubscriptionExpiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionExpiryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionExpiryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     adminListSubscriptions: {
         parameters: {
             query?: never;
@@ -7732,7 +12414,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SubscriptionOut"][];
+                    "application/json": components["schemas"]["AdminSubscriptionOut"][];
                 };
             };
             /** @description Validation Error */
@@ -8303,10 +12985,115 @@ export interface operations {
             };
         };
     };
+    listPayments: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paymentResult: {
+        parameters: {
+            query: {
+                session_id: string;
+            };
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listPlans: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -8319,6 +13106,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -9914,6 +14710,38 @@ export interface operations {
             };
         };
     };
+    deleteUnconfirmedOcrJob: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancelOcrJob: {
         parameters: {
             query?: never;
@@ -10810,6 +15638,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stripeWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Stripe-Signature"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

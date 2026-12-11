@@ -82,4 +82,36 @@ for var in DATA_SOURCE_KEY DATA_SOURCE_ALLOWED_HOSTS REPORT_DB_PASSWORD; do
   check "env.example lists $var" grep -q "^$var=" "$deploy/env.example"
 done
 check "backend pins the reporting account" grep -q 'REPORT_DB_USER: saiflow_v3_reporter' <<<"$backend"
+# result-sync-db: the sync worker (FR-ENTRY-011); it decrypts the sync database passwords
+# with DATA_SOURCE_KEY and never receives the default writer's password
+sync="$(awk '/^  saiflow-be-sync:/{p=1;next} /^  [a-z]/{p=0} p' "$deploy/compose.yaml")"
+check "sync worker service exists" test -n "$sync"
+check "sync worker runs the loop" grep -qF 'command: ["python", "-m", "app.cli", "sync-worker-loop"]' <<<"$sync"
+check "sync worker runs as the app role" grep -q 'DB_USER: saiflow_v3_app' <<<"$sync"
+check "sync worker publishes no ports" bash -c "! grep -v '^ *#' <<<\"\$1\" | grep -q 'ports:'" _ "$sync"
+for var in DATA_SOURCE_KEY DATA_SOURCE_ALLOWED_HOSTS; do
+  check "sync worker receives $var" grep -q "$var: \${$var:-" <<<"$sync"
+done
+check "sync worker never receives SYNC_DB_PASSWORD" bash -c "! grep -q SYNC_DB_PASSWORD <<<\"\$1\"" _ "$sync"
+check "no service receives SYNC_DB_PASSWORD as a separate variable" bash -c "! grep -qE '^ *SYNC_DB_PASSWORD:' '$deploy/compose.yaml'"
+check "env.example lists SYNC_DB_PASSWORD" grep -q '^SYNC_DB_PASSWORD=' "$deploy/env.example"
+# db-intranet-access: PostgreSQL is published only through the override, on DB_BIND_IP only
+intranet="$deploy/compose.db-intranet.yaml"
+check "intranet override publishes only DB_BIND_IP:5432" bash -c "[ \"\$(grep -v '^ *#' '$intranet' | grep -c ':5432')\" = 1 ] && grep -qF '\"\${DB_BIND_IP:?}:5432:5432\"' '$intranet'"
+check "intranet override changes only postgres ports" bash -c "[ \"\$(grep -v '^ *#' '$intranet' | grep -cE '^ {2}[a-z]')\" = 1 ] && grep -q '^  postgres:' '$intranet'"
+check "deploy copies the intranet override and compose-files.sh" bash -c "grep -q 'scripts/deploy/compose.db-intranet.yaml' '$wf/deploy.yml' && grep -q 'scripts/deploy/compose-files.sh' '$wf/deploy.yml'"
+check "env.example lists DB_BIND_IP" grep -q '^DB_BIND_IP=' "$deploy/env.example"
+# db-intranet-access: optional Archery site, mounted into Caddy only through its override
+archery="$deploy/compose.archery.yaml"
+check "Caddyfile imports optional sites" grep -qxF 'import /etc/caddy/sites-enabled/*.caddy' "$deploy/Caddyfile"
+check "Archery site proxies to ARCHERY_UPSTREAM" bash -c "grep -qF '{\$ARCHERY_HOST}' '$deploy/caddy-sites/archery.caddy' && grep -qF 'reverse_proxy {\$ARCHERY_UPSTREAM}' '$deploy/caddy-sites/archery.caddy'"
+check "Archery override mounts the site into Caddy" grep -qF './caddy-sites/archery.caddy:/etc/caddy/sites-enabled/archery.caddy:ro' "$archery"
+check "Archery override passes both variables" bash -c "grep -qF 'ARCHERY_HOST: \${ARCHERY_HOST:?}' '$archery' && grep -qF 'ARCHERY_UPSTREAM: \${ARCHERY_UPSTREAM:?}' '$archery'"
+check "Archery override publishes no ports" bash -c "! grep -v '^ *#' '$archery' | grep -q 'ports:'"
+check "base compose mounts no optional site" bash -c "! grep -q 'sites-enabled' '$deploy/compose.yaml'"
+check "deploy copies the Archery site and override" bash -c "grep -q 'scripts/deploy/compose.archery.yaml' '$wf/deploy.yml' && grep -q 'scripts/deploy/caddy-sites' '$wf/deploy.yml'"
+check "CI validates the Caddyfile with the Archery site" grep -q 'ARCHERY_UPSTREAM' "$wf/ci.yml"
+for var in ARCHERY_HOST ARCHERY_UPSTREAM; do
+  check "env.example lists $var" grep -q "^$var=" "$deploy/env.example"
+done
 finish

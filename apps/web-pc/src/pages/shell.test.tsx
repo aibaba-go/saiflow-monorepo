@@ -11,12 +11,14 @@ import { translate } from "../i18n";
 const USAGE = {
   plan: { code: "starter", period: "month", starts_at: "2026-11-01T03:00:00Z", ends_at: "2026-12-01T03:00:00Z" },
   active: true,
+  final_ends_at: "2026-12-01T03:00:00Z",
   month: { month: "2026-11-01", quota: 5000, used: 120, remaining: 4880 },
   free: { remaining: 40, expires_at: "2026-11-20T03:00:00Z", paused: false },
 };
 const PERSONAL_USAGE = {
   plan: { code: "kinder", period: "year", starts_at: "2026-01-01T00:00:00Z", ends_at: "2027-01-01T00:00:00Z" },
   active: true,
+  final_ends_at: "2027-01-01T00:00:00Z",
   month: { month: "2026-11-01", quota: 1000, used: 0, remaining: 1000 },
   free: { remaining: 100, expires_at: null, paused: false },
 };
@@ -101,7 +103,7 @@ describe("layout and home (FR-SYS-094)", () => {
     renderAt("/");
     const card = await screen.findByTestId("usage-card");
     expect(await within(card).findByText("Starter")).toBeInTheDocument();
-    expect(within(card).getByText(en("usage.validUntil", { date: "2026-12-01" }))).toBeInTheDocument();
+    expect(await within(card).findByText(en("usage.validUntil", { date: "2026-12-01" }))).toBeInTheDocument();
     // The prototype's usage card: used / quota as the figure, what is left next to the meter.
     expect(within(card).getByText(en("usage.ofQuota", { n: "5,000" })).parentElement).toHaveTextContent(/^120 /);
     expect(within(card).getByText(en("usage.left", { n: "4,880" }))).toBeInTheDocument();

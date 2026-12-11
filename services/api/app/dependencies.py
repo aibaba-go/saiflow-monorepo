@@ -23,6 +23,19 @@ def get_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
+def get_stripe_gateway(request: Request):
+    from app.integrations.stripe import StripeGateway
+
+    settings = get_settings(request)
+    if not settings.stripe_secret_key or not settings.stripe_webhook_secret:
+        raise AppError(503, "payments_not_configured", "payments.not_configured")
+    gateway = getattr(request.app.state, "stripe_gateway", None)
+    if gateway is None:
+        gateway = StripeGateway(settings.stripe_secret_key.get_secret_value())
+        request.app.state.stripe_gateway = gateway
+    return gateway
+
+
 def get_store(request: Request) -> ObjectStore:
     """The private object store; 503 storage_unavailable until GCS_BUCKET is configured.
     Tests put a MemoryStore on app.state.store."""

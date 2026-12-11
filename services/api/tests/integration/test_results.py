@@ -179,6 +179,38 @@ async def test_confirm_required_missing_422_writes_nothing(
     assert (await result(api, job["id"]))["version"] == body["version"]  # nothing written
 
 
+async def test_confirm_invalid_fields_422_keeps_latest_draft(
+    api, line, mail, store, sm, ai_settings, llm, db
+):
+    await registered(api, line, mail)
+    job_id = (await tax_job(api, store, sm, ai_settings, llm, db))["id"]
+    original = await result(api, job_id)
+    invalid = deepcopy(original["structured"])
+    invalid["document"]["invoice_date"] = "31/02/2026"
+    invalid["goods"]["line_items"][0]["quantity"] = "abc"
+    paths = ["structured.document.invoice_date", "structured.goods.line_items[0].quantity"]
+
+    refused = await save(api, job_id, original["version"], invalid, confirm=True)
+    assert (refused.status_code, refused.json()["code"]) == (422, "field_format_invalid")
+    assert refused.json()["fields"] == paths
+    assert (await result(api, job_id))["version"] == original["version"]
+
+    saved = await save(api, job_id, original["version"], invalid)
+    assert saved.status_code == 200, saved.text
+    draft = saved.json()
+    refused = await save(api, job_id, draft["version"], None, confirm=True)
+    assert refused.status_code == 422 and refused.json()["fields"] == paths
+    current = await result(api, job_id)
+    assert current["structured"] == draft["structured"] and current["version"] == draft["version"]
+    assert current["confirmed"] is False
+
+    fixed = deepcopy(original["structured"])
+    fixed["document"]["invoice_date"] = "2026-02-28"
+    done = await save(api, job_id, draft["version"], fixed, confirm=True)
+    assert done.status_code == 200, done.text
+    assert done.json()["confirmed"] is True and done.json()["warnings"] == []
+
+
 async def test_guest_confirm_401_draft_ok(api, store, sm, ai_settings, llm, db):  # AC-009-02
     await api.post("/api/v1/auth/guest")
     job = await tax_job(api, store, sm, ai_settings, llm, db)

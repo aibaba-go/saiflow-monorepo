@@ -3,6 +3,29 @@
 # *.localhost names (CI) get certificates from Caddy's internal CA automatically.
 
 {$APP_HOST} {
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>headers>Appsecret delete
+				request>headers>Appid delete
+			}
+		}
+	}
+	handle /api/integration/* {
+		reverse_proxy saiflow-be-query-1:8000 saiflow-be-query-2:8000 {
+			lb_policy round_robin
+			health_uri /api/integration/healthz
+			health_interval 10s
+			health_timeout 2s
+			fail_duration 10s
+			max_fails 1
+			lb_try_duration 2s
+			lb_retry_match {
+				method GET
+			}
+		}
+	}
 	handle /api/* {
 		reverse_proxy saiflow-be-api:8000
 	}
@@ -28,3 +51,7 @@
 		reverse_proxy saiflow-fe-line-mini:8080
 	}
 }
+
+# Optional sites of this environment (ADR-012), mounted by Compose overrides that
+# compose-files.sh loads from .env, e.g. Archery. None mounted: Caddy only warns.
+import /etc/caddy/sites-enabled/*.caddy

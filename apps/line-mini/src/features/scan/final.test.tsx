@@ -101,7 +101,7 @@ describe("confirm (FR-SYS-106)", () => {
     expect(draft!.structured.document.invoice_no).toBe("IV9");
     // back from login and registration: the page confirms by itself
     act(() => signedIn(USER, [PERSONAL]));
-    expect(await screen.findByText("Final result")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Final result" })).toBeInTheDocument();
     const bodies = (await api.bodies(`PATCH ${JOB}/result`)) as { confirm: boolean; structured: { document: { invoice_no: string } } }[];
     expect(bodies.at(-1)!.confirm).toBe(true);
     expect(bodies.at(-1)!.structured.document.invoice_no).toBe("IV9");
@@ -420,6 +420,48 @@ describe("confirm (FR-SYS-106)", () => {
     await waitFor(() => expect(scroll).toHaveBeenCalled());
     expect(scroll.mock.contexts[0]).toBe(document.querySelector('[data-path="document.invoice_date"]'));
     expect(screen.queryByText("This result is confirmed.")).toBeNull();
+  });
+
+  it("keeps an invalid draft, scrolls to the first format error, and confirms the correction (009-08)", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const invalid = { document: { invoice_no: "IV1", invoice_date: "31/02/2026" } };
+    const corrected = { document: { ...invalid.document, invoice_date: "2026-02-28" } };
+    let stored = result(1, corrected);
+    const path = "document.invoice_date";
+    const api = mockApi({
+      [`GET ${JOB}`]: () => json(200, job(stored.confirmed ? "CONFIRMED" : "VERIFYING")),
+      [`GET ${JOB}/result`]: () => json(200, stored),
+      [`PATCH ${JOB}/result`]: async (r) => {
+        const { confirm, structured } = (await r.json()) as { confirm: boolean; structured: typeof invalid };
+        if (confirm && structured.document.invoice_date === "31/02/2026") {
+          return json(422, { code: "field_format_invalid", fields: [`structured.${path}`] });
+        }
+        stored = result(stored.version + Number(!confirm), structured, confirm);
+        return json(200, stored);
+      },
+    });
+    signedIn(USER, [PERSONAL]);
+    pages("/scan/jobs/j1/result");
+    const date = await screen.findByRole("textbox", { name: "Date" });
+    fireEvent.change(date, { target: { value: invalid.document.invoice_date } });
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(scroll.mock.contexts).toContain(document.querySelector(`[data-path="${path}"]`)));
+    const savedDate = screen.getByRole("textbox", { name: "Date" });
+    expect(savedDate).toHaveValue("31/02/2026");
+    expect(savedDate.closest("[data-path]")).toHaveClass("type-warning");
+    expect(screen.queryByRole("heading", { name: "Final result" })).not.toBeInTheDocument();
+    expect(stored.structured).toEqual(invalid);
+
+    fireEvent.change(savedDate, { target: { value: corrected.document.invoice_date } });
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("heading", { name: "Final result" })).toBeInTheDocument();
+    expect(await api.bodies(`PATCH ${JOB}/result`)).toEqual([
+      { confirm: false, expected_version: 1, structured: invalid },
+      { confirm: true, expected_version: 2, structured: invalid },
+      { confirm: false, expected_version: 2, structured: corrected },
+      { confirm: true, expected_version: 3, structured: corrected },
+    ]);
   });
 
   it("an expired plan offers the plans page", async () => {

@@ -9,14 +9,14 @@ script="$here/../deploy/remote-deploy.sh"
 setup() {
   work="$(mktemp -d)"
   printf 'POSTGRES_USER=u\nIMAGE_TAG=oldsha\nAPP_HOST=a\nDB_MIGRATE_PASSWORD=mig-secret-9\n' >"$work/.env"
-  cp "$here/../deploy/db-roles.sh" "$here/../deploy/db-roles.sql" "$here/../deploy/secrets-perms.sh" \
-    "$here/../deploy/secrets-fix.sh" "$work/" 2>/dev/null || true
+  cp "$here/../deploy/db-roles.sh" "$here/../deploy/db-roles.sql" "$here/../deploy/sync-db.sql" "$here/../deploy/secrets-perms.sh" \
+    "$here/../deploy/secrets-fix.sh" "$here/../deploy/compose-files.sh" "$work/" 2>/dev/null || true
   # backup.sh has its own test; here a stand-in records the call (and can fail)
   # shellcheck disable=SC2016  # $FAKE_LOG and $FAKE_BACKUP_FAIL expand when the stand-in runs
   printf '#!/usr/bin/env bash\necho "backup.sh" >>"$FAKE_LOG"\n[ -z "${FAKE_BACKUP_FAIL:-}" ]\n' \
     >"$work/backup.sh"
   export DEPLOY_DIR="$work" FAKE_LOG="$work/calls.log" PATH="$here/fakes:$PATH"
-  unset FAKE_MIGRATE_FAIL FAKE_ROLES_FAIL FAKE_BACKUP_FAIL
+  unset FAKE_MIGRATE_FAIL FAKE_ROLES_FAIL FAKE_BACKUP_FAIL FAKE_DB_PORT
   : >"$FAKE_LOG"
 }
 order_of() { grep -n -- "$1" "$FAKE_LOG" | head -n1 | cut -d: -f1; }
@@ -37,7 +37,7 @@ s=$(order_of 'secrets-fix.sh')
 check "order pull<secrets fix<postgres" test -n "$s" -a "$p" -lt "$s" -a "$s" -lt "$pg"
 check "token not in call log" bash -c "! grep -q token-123 '$FAKE_LOG'"
 # harden-identity: roles set up, then migrations run as the migration account
-roles=$(order_of 'exec -T -e DB_MIGRATE_PASSWORD -e REPORT_DB_PASSWORD postgres')
+roles=$(order_of 'exec -T -e QUERY_DB_PASSWORD -e SYNC_DB_PASSWORD -e DB_MIGRATE_PASSWORD -e REPORT_DB_PASSWORD postgres')
 check "order postgres<roles<migrate" test -n "$roles" -a "$pg" -lt "$roles" -a "$roles" -lt "$m"
 check "migrations run in the migrate service" grep -q 'run --rm saiflow-be-migrate alembic upgrade head' "$FAKE_LOG"
 check "migration password not in call log" bash -c "! grep -q mig-secret-9 '$FAKE_LOG'"
@@ -102,5 +102,59 @@ setup
 bash "$script" >/dev/null 2>&1; code=$?
 check "missing image tag exits non-zero" test "$code" -ne 0
 check "missing image tag does nothing" test ! -s "$FAKE_LOG"
+rm -rf "$work"
+
+# db-intranet-access: DB_BIND_IP publishes PostgreSQL on the intranet IP only (AC-FR-PLAT-005-09)
+setup
+echo 'DB_BIND_IP=172.16.1.151' >>"$work/.env"
+printf 'bot
+token-123
+' | FAKE_DB_PORT='172.16.1.151:5432' bash "$script" newsha >/dev/null 2>&1; code=$?
+check "intranet deploy exits 0" test "$code" -eq 0
+check "intranet deploy pulls with the override" grep -q 'compose.db-intranet.yaml.* pull' "$FAKE_LOG"
+check "intranet deploy starts with the override" grep -q 'compose.db-intranet.yaml.* up -d --remove-orphans' "$FAKE_LOG"
+# plain `docker compose` in /opt/saiflow (README commands) must load the same files
+check "intranet deploy records COMPOSE_FILE" grep -qx 'COMPOSE_FILE=compose.yaml:compose.db-intranet.yaml' "$work/.env"
+printf 'bot
+token-123
+' | FAKE_DB_PORT='172.16.1.151:5432' bash "$script" newsha >/dev/null 2>&1
+check "COMPOSE_FILE written once on redeploy" test "$(grep -c '^COMPOSE_FILE=' "$work/.env")" -eq 1
+rm -rf "$work"
+
+setup
+echo 'DB_BIND_IP=172.16.1.151' >>"$work/.env"
+out="$(printf 'bot
+token-123
+' | FAKE_DB_PORT='0.0.0.0:5432' bash "$script" newsha 2>&1)"; code=$?
+check "published elsewhere fails the deploy" test "$code" -ne 0
+check "published elsewhere is reported" grep -qF '0.0.0.0:5432' <<<"$out"
+check "published elsewhere still logs out" grep -q 'logout ghcr.io' "$FAKE_LOG"
+rm -rf "$work"
+
+setup
+printf 'bot
+token-123
+' | FAKE_DB_PORT='127.0.0.1:5432' bash "$script" newsha >/dev/null 2>&1; code=$?
+check "published without DB_BIND_IP fails the deploy" test "$code" -ne 0
+rm -rf "$work"
+
+setup
+echo 'DB_BIND_IP=0.0.0.0' >>"$work/.env"
+out="$(printf 'bot
+token-123
+' | bash "$script" newsha 2>&1)"; code=$?
+check "public DB_BIND_IP exits non-zero" test "$code" -ne 0
+check "public DB_BIND_IP is named" grep -q DB_BIND_IP <<<"$out"
+check "public DB_BIND_IP changes nothing" test ! -s "$FAKE_LOG"
+check "public DB_BIND_IP keeps IMAGE_TAG" grep -qx 'IMAGE_TAG=oldsha' "$work/.env"
+rm -rf "$work"
+
+setup
+echo 'COMPOSE_FILE=compose.yaml:compose.db-intranet.yaml' >>"$work/.env"
+printf 'bot
+token-123
+' | bash "$script" newsha >/dev/null 2>&1; code=$?
+check "unconfigured deploy exits 0" test "$code" -eq 0
+check "unconfigured deploy drops a stale COMPOSE_FILE" bash -c "! grep -q '^COMPOSE_FILE=' '$work/.env'"
 rm -rf "$work"
 finish

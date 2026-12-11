@@ -25,7 +25,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
-    # No ports: reachable only on the internal network (FR-PLAT-005, AC-005-06).
+    # No ports here: only the Docker network reaches it (FR-PLAT-005, AC-005-06). Where .env sets
+    # DB_BIND_IP, compose.db-intranet.yaml publishes 5432 on that intranet IP only (ADR-012).
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d saiflow"]
       interval: 5s
@@ -54,6 +55,8 @@ services:
       LINE_WEB_CHANNEL_SECRET: ${LINE_WEB_CHANNEL_SECRET:-}
       # web-pc's public origin: the admin's "log in as this user" link points here (FR-SYS-145)
       WEB_PC_ORIGIN: https://${APP_HOST:?}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       REPORT_EMBED_ORIGINS: ${REPORT_EMBED_ORIGINS:-}
       DATA_SOURCE_KEY: ${DATA_SOURCE_KEY:-}
       DATA_SOURCE_ALLOWED_HOSTS: ${DATA_SOURCE_ALLOWED_HOSTS:-}
@@ -110,6 +113,66 @@ services:
       OCR_WORKER_ENABLED: ${OCR_WORKER_ENABLED:-true}
     volumes:
       - ./secrets:/run/secrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  saiflow-be-sync:
+    <<: *common
+    image: ${IMAGE_REGISTRY:-ghcr.io/aibaba-go}/saiflow-be-api:${IMAGE_TAG:?}
+    command: ["python", "-m", "app.cli", "sync-worker-loop"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: saiflow
+      DB_USER: saiflow_v3_app
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      DATA_SOURCE_KEY: ${DATA_SOURCE_KEY:-}
+      DATA_SOURCE_ALLOWED_HOSTS: ${DATA_SOURCE_ALLOWED_HOSTS:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  saiflow-be-query-1:
+    <<: *common
+    image: ${IMAGE_REGISTRY:-ghcr.io/aibaba-go}/saiflow-be-api:${IMAGE_TAG:?}
+    command: ["uvicorn", "app.query_main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: saiflow
+      DB_USER: saiflow_v3_query
+      DB_PASSWORD: ${QUERY_DB_PASSWORD:-${SYNC_DB_PASSWORD:-}}
+      DATA_SOURCE_KEY: ${DATA_SOURCE_KEY:-}
+      DATA_SOURCE_ALLOWED_HOSTS: ${DATA_SOURCE_ALLOWED_HOSTS:-}
+      QUERY_REPLICA: query-1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/integration/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  saiflow-be-query-2:
+    <<: *common
+    image: ${IMAGE_REGISTRY:-ghcr.io/aibaba-go}/saiflow-be-api:${IMAGE_TAG:?}
+    command: ["uvicorn", "app.query_main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: saiflow
+      DB_USER: saiflow_v3_query
+      DB_PASSWORD: ${QUERY_DB_PASSWORD:-${SYNC_DB_PASSWORD:-}}
+      DATA_SOURCE_KEY: ${DATA_SOURCE_KEY:-}
+      DATA_SOURCE_ALLOWED_HOSTS: ${DATA_SOURCE_ALLOWED_HOSTS:-}
+      QUERY_REPLICA: query-2
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/integration/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
     depends_on:
       postgres:
         condition: service_healthy
@@ -184,6 +247,8 @@ services:
       - caddy_config:/config
     depends_on:
       - saiflow-be-api
+      - saiflow-be-query-1
+      - saiflow-be-query-2
       - saiflow-fe-web-pc
       - saiflow-fe-web-admin
       - saiflow-fe-line-mini

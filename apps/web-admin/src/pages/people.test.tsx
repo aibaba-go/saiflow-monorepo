@@ -107,6 +107,37 @@ describe("user search (FR-SYS-070)", () => {
     expect(screen.getByText(zh("billing.kind.personal"))).toBeInTheDocument();
   });
 
+  it("changes personal expiry only after confirmation and shows the recorded dates (191)", async () => {
+    const path = "/api/v1/admin/tenants/41/subscription/expiry";
+    const original = "2027-01-21T00:12:34.450002Z";
+    const changed = "2027-02-10T07:12:34+07:00";
+    let end = original;
+    const api = signedIn({
+      [`GET ${path}`]: () => json(200, { final_ends_at: end, subscription_id: 12 }),
+      [`PUT ${path}`]: () => { end = changed; return json(200, { final_ends_at: end, subscription_id: 12 }); },
+      "GET /api/v1/admin/tenants/41/reservations": () => json(200, []),
+      "GET /api/v1/admin/tenants/41/subscriptions": () => json(200, [{
+        id: 12, plan_code: "kinder", period: "month", starts_at: "2026-12-21T00:12:34Z",
+        ends_at: end, source: "online_payment", application_id: null,
+        expiry_changes: end === original ? [] : [{ audit_log_id: 50, old_ends_at: original, new_ends_at: end }],
+      }]),
+    });
+    renderAt("/tenants/41/billing?kind=personal");
+    await userEvent.click(await screen.findByRole("button", { name: "修改到期日" }));
+    const input = screen.getByLabelText("新到期日（曼谷时间）");
+    expect(input).toHaveValue("2027-01-21 07:12:34");
+    await userEvent.clear(input);
+    await userEvent.type(input, "2027-02-10 07:12:34{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "保存到期日" }));
+    const dates = await screen.findByText(/2027-01-21 07:12:34.*2027-02-10 07:12:34/);
+    expect(api.count(`PUT ${path}`)).toBe(0);
+    await userEvent.click(within(dates.closest<HTMLElement>(".ant-popconfirm")!).getByRole("button", { name: zh("common.confirm") }));
+    await waitFor(() => expect(api.count(`PUT ${path}`)).toBe(1));
+    expect(await api.bodies(`PUT ${path}`)).toEqual([{ expected_ends_at: original, expected_subscription_id: 12, ends_at: changed }]);
+    const history = screen.getByTestId("subscription-history");
+    expect(await within(history).findByText(/2027-01-21 07:12:34.*2027-02-10 07:12:34/)).toBeInTheDocument();
+  });
+
   it("one character asks for more and sends nothing (070-02)", async () => {
     const api = signedIn({ "GET /api/v1/admin/users": () => json(200, { items: [], has_more: false }) });
     renderAt("/users");

@@ -17,17 +17,16 @@ export function UsageCard() {
   const usage = useUsage();
   if (usage.isPending) return <BrandLoading variant="inline" label={t("common.loading")} />;
   if (usage.isError) return <ErrorText error={usage.error} />;
-  const { plan, active, month, free } = usage.data;
+  const { plan, active, month, free, final_ends_at } = usage.data;
+  const endsAt = active ? final_ends_at : plan?.ends_at;
   return (
     <Card title={t("usage.title")}>
       <div className="usage__plan">
         {plan ? planName(plan.code, t) : t("usage.noPlan")}
-        {plan && (
+        {endsAt && (
           <span className="usage__validity">
             {" · "}
-            {active
-              ? t("usage.validUntil", { date: formatBangkokDate(plan.ends_at) })
-              : t("usage.expiredOn", { date: formatBangkokDate(plan.ends_at) })}
+            {t(active ? "usage.validUntil" : "usage.expiredOn", { date: formatBangkokDate(endsAt) })}
           </span>
         )}
       </div>

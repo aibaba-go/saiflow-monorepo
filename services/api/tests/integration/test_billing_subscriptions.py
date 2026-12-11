@@ -32,6 +32,23 @@ def _approx(a: datetime, b: datetime) -> bool:
     return abs((a - b).total_seconds()) < 120
 
 
+def test_final_coverage_selects_last_tied_period_deterministically():
+    from app.models import Subscription
+    from app.services.subscription_service import final_coverage
+
+    end = datetime(2026, 12, 21, tzinfo=UTC)
+    now = datetime(2026, 12, 11, tzinfo=UTC)
+    periods = [
+        Subscription(id=5, starts_at=now - timedelta(days=2), ends_at=end),
+        Subscription(id=2, starts_at=now - timedelta(days=1), ends_at=end),
+        Subscription(id=3, starts_at=now - timedelta(days=1), ends_at=end),
+    ]
+    coverage = final_coverage([periods[1], periods[2], periods[0]], now)
+    assert coverage is not None
+    assert coverage.last is periods[2]
+    assert coverage.other_ends_at == end
+
+
 async def test_personal_and_guest_auto_kinder(api, db, line):  # AC-FR-SYS-012-01
     me = await login(api, line, "U")
     now = datetime.now(UTC)

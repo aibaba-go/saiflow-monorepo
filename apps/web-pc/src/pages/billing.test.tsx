@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../i18n";
 import { useLanguage } from "../stores/language";
 import { useTenantChoice } from "../tenants/useCurrentTenant";
-import { en, renderAt, signedIn, userEvent } from "../test/app";
+import { dashboard, en, renderAt, signedIn, userEvent } from "../test/app";
 import { ORG, PERSONAL, type UsableTenant } from "../test/fixtures";
 import { json } from "../test/mockApi";
 
@@ -18,6 +18,7 @@ const CATALOG = [
 const INTERMEDIATE_USAGE = {
   plan: { code: "intermediate", period: "month", starts_at: T0, ends_at: "2026-12-01T03:00:00Z" },
   active: true,
+  final_ends_at: "2026-12-01T03:00:00Z",
   month: { month: "2026-11-01", quota: 10000, used: 0, remaining: 10000 },
   free: { remaining: 0, expires_at: null, paused: false },
 };
@@ -48,6 +49,24 @@ function plansBackend(tenant: UsableTenant = OWNER_ORG) {
 }
 const card = (code: string) => screen.getByTestId(`plan-${code}`);
 
+it.each(["/", "/plans"])("shows the continuous renewal expiry on %s", async path => {
+  const endsAt = "2026-12-17T03:00:00Z";
+  const extended = { ...INTERMEDIATE_USAGE, plan: { ...INTERMEDIATE_USAGE.plan, ends_at: endsAt }, final_ends_at: "2027-01-21T03:00:00Z" };
+  signedIn({
+    "GET /api/v1/billing/plans": () => json(200, CATALOG),
+    "GET /api/v1/billing/usage": () => json(200, extended),
+    "GET /api/v1/billing/applications": () => json(200, []),
+    "GET /api/v1/me/dashboard": () => {
+      const base = dashboard("organization");
+      return json(200, { ...base, usage: { ...base.usage, plan_code: "intermediate", plan_active: true, ends_at: endsAt } });
+    },
+  }, { tenants: [PERSONAL, OWNER_ORG] });
+  renderAt(path);
+  const usage = await screen.findByTestId("usage-card");
+  expect(await within(usage).findByText(en("usage.validUntil", { date: "2027-01-21" }))).toBeInTheDocument();
+  expect(usage).not.toHaveTextContent("2026-12-17");
+});
+
 describe("plans (FR-SYS-102)", () => {
   it("shows the prices in baht and Contact us (102-01)", async () => {
     plansBackend();
@@ -74,7 +93,7 @@ describe("plans (FR-SYS-102)", () => {
     await userEvent.click(within(card("intermediate")).getByRole("button", { name: en("plans.renew") }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(en("plans.confirmTitle", { plan: "Intermediate", period: en("plans.periodMonth") }))).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: en("common.confirm") }));
+    await userEvent.click(within(dialog).getByRole("button", { name: en("plans.submitApplication") }));
     expect(await screen.findByText(en("plans.received"))).toBeInTheDocument();
     expect(await screen.findByText(en("plans.pending", { plan: "Intermediate", period: en("plans.periodMonth"), date: "2026-11-06 10:00" }))).toBeInTheDocument();
     await waitFor(() => expect(within(card("advance")).getByRole("button", { name: en("plans.apply") })).toBeDisabled());
@@ -88,6 +107,73 @@ describe("plans (FR-SYS-102)", () => {
     expect(screen.getByTestId("usage-card")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: en("plans.apply") })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: en("plans.renew") })).not.toBeInTheDocument();
+  });
+});
+
+describe("plan expiry notice (FR-SYS-102-05–07)", () => {
+  const expired = {
+    ...INTERMEDIATE_USAGE,
+    plan: { ...INTERMEDIATE_USAGE.plan, code: "starter", ends_at: "2026-11-29T18:00:00Z" },
+    active: false,
+    final_ends_at: null,
+    month: { ...INTERMEDIATE_USAGE.month, quota: 0, remaining: 0 },
+    free: { remaining: 77, expires_at: "2026-12-12T18:00:00Z", paused: false },
+  };
+  function backend(usage: Omit<typeof expired, "plan" | "final_ends_at"> & {
+    plan: typeof expired.plan | null;
+    final_ends_at: string | null;
+  }) {
+    return signedIn({
+      "GET /api/v1/billing/plans": () => json(200, CATALOG),
+      "GET /api/v1/billing/usage": () => json(200, usage),
+      "GET /api/v1/billing/applications": () => json(200, []),
+      "GET /api/v1/me/dashboard": () => json(200, {
+        ...dashboard("organization"),
+        usage: { ...dashboard("organization").usage, plan_code: usage.plan?.code ?? null,
+          ends_at: usage.plan?.ends_at ?? null, plan_active: usage.active,
+          free_remaining: usage.free.remaining, free_expires_at: usage.free.expires_at, free_paused: usage.free.paused },
+      }),
+    }, { tenants: [PERSONAL, OWNER_ORG] });
+  }
+
+  it.each([
+    ["en", "expired"], ["th", "หมดอายุ"], ["zh", "到期"],
+  ] as const)("shows a single Bangkok expiry on plans only in %s", async (lang, wording) => {
+    backend(expired);
+    useLanguage.getState().setLang(lang);
+    const page = renderAt("/plans");
+    const usage = await screen.findByTestId("usage-card");
+    await within(usage).findByText("Starter");
+    const notice = within(usage).getByRole("alert");
+    expect(notice).toHaveTextContent("Starter");
+    expect(notice).toHaveTextContent(wording);
+    expect(notice).toHaveTextContent("2026-11-30");
+    expect(usage.textContent?.match(/2026-11-30/g)).toHaveLength(1);
+    expect(usage).not.toHaveTextContent("2026-12-13");
+    expect(usage).toHaveTextContent(translate(lang, "usage.free", { n: "77" }));
+    page.unmount();
+    renderAt("/");
+    expect(await screen.findByText(translate(lang, "usage.freeExpires", { date: "2026-12-13" }))).toBeInTheDocument();
+  });
+
+  it.each([true, false])("keeps dates for active=%s and never-subscribed plans", async (active) => {
+    backend({ ...expired, active, plan: active ? expired.plan : null, final_ends_at: active ? expired.plan.ends_at : null });
+    renderAt("/plans");
+    const usage = await screen.findByTestId("usage-card");
+    expect(await within(usage).findByText(en("usage.freeExpires", { date: "2026-12-13" }))).toBeInTheDocument();
+    expect(within(usage).queryByRole("alert")).not.toBeInTheDocument();
+    if (active) expect(within(usage).getByText(en("usage.validUntil", { date: "2026-11-30" }))).toBeInTheDocument();
+  });
+
+  it("keeps paused personal free scans on expired plans", async () => {
+    localStorage.setItem("saiflow.pc.tenant.7", "1");
+    backend({ ...expired, plan: { ...expired.plan, code: "kinder" }, free: { ...expired.free, paused: true } });
+    renderAt("/plans");
+    const usage = await screen.findByTestId("usage-card");
+    await within(usage).findByText("Kinder");
+    expect(within(usage).getByRole("alert")).toHaveTextContent("Kinder");
+    expect(usage).toHaveTextContent(en("usage.free", { n: "77" }));
+    expect(usage).toHaveTextContent(en("usage.paused"));
   });
 });
 

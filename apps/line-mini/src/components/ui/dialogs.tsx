@@ -32,8 +32,18 @@ function subscribe(l: () => void) {
     listeners.delete(l);
   };
 }
-function enqueue(r: Omit<Request, "id">) {
-  queue = [...queue, { ...r, id: ++seq }];
+function enqueue(r: Omit<Request, "id">, signal?: AbortSignal) {
+  if (signal?.aborted) {
+    r.resolve(false);
+    return;
+  }
+  const id = ++seq;
+  const cancel = () => settle(id, false);
+  signal?.addEventListener("abort", cancel, { once: true });
+  queue = [...queue, { ...r, id, resolve: (ok) => {
+    signal?.removeEventListener("abort", cancel);
+    r.resolve(ok);
+  } }];
   emit();
 }
 function settle(id: number, ok: boolean) {
@@ -50,12 +60,12 @@ export function confirmDialog(o: {
   confirmText: string;
   cancelText: string;
   danger?: boolean;
-}): Promise<boolean> {
-  return new Promise((resolve) => enqueue({ ...o, kind: "confirm", resolve }));
+}, signal?: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) => enqueue({ ...o, kind: "confirm", resolve }, signal));
 }
 
-export function alertDialog(o: { content: string; confirmText: string }): Promise<void> {
-  return new Promise((resolve) => enqueue({ ...o, kind: "alert", resolve: () => resolve() }));
+export function alertDialog(o: { content: string; confirmText: string }, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => enqueue({ ...o, kind: "alert", resolve: () => resolve() }, signal));
 }
 
 /** Close every open or waiting dialog as cancelled (between tests). */

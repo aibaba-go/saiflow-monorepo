@@ -1,4 +1,4 @@
-import { Button, Card, Spin } from "antd";
+import { Alert, Button, Card, Spin } from "antd";
 import { Link } from "react-router-dom";
 
 import { ErrorText } from "../components/ErrorText";
@@ -13,7 +13,9 @@ const percent = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionD
 
 /** Plan, validity, this month's scans and the free quota of the current tenant (FR-SYS-094, 053).
  * Every number is from GET /billing/usage; `plansLink` adds the way to the plans (home). */
-export function UsageCard({ plansLink = false, retry = false }: { plansLink?: boolean; retry?: boolean }) {
+type UsageCardProps = { plansLink?: boolean; retry?: boolean; showPlanExpiryAlert?: boolean };
+
+export function UsageCard({ plansLink = false, retry = false, showPlanExpiryAlert = false }: UsageCardProps) {
   const t = useT();
   const usage = useUsage();
   return (
@@ -23,7 +25,7 @@ export function UsageCard({ plansLink = false, retry = false }: { plansLink?: bo
       ) : usage.isError ? (
         <><ErrorText error={usage.error} />{retry && <Button onClick={() => void usage.refetch()}>{t("common.retry")}</Button>}</>
       ) : (
-        <UsageBody usage={usage.data} plansLink={plansLink} />
+        <UsageBody usage={usage.data} plansLink={plansLink} showPlanExpiryAlert={showPlanExpiryAlert} />
       )}
     </Card>
   );
@@ -31,9 +33,11 @@ export function UsageCard({ plansLink = false, retry = false }: { plansLink?: bo
 
 type Usage = NonNullable<ReturnType<typeof useUsage>["data"]>;
 
-function UsageBody({ usage, plansLink }: { usage: Usage; plansLink: boolean }) {
+function UsageBody({ usage, plansLink, showPlanExpiryAlert }: { usage: Usage; plansLink: boolean; showPlanExpiryAlert: boolean }) {
   const t = useT();
-  const { plan, active, month, free } = usage;
+  const { plan, active, month, free, final_ends_at } = usage;
+  const endsAt = active ? final_ends_at : plan?.ends_at;
+  const expiredNotice = showPlanExpiryAlert && plan !== null && !active;
   const freeText = [t("usage.free", { n: formatCount(free.remaining) }), free.paused ? t("usage.paused") : null]
     .filter(Boolean)
     .join(" · ");
@@ -68,15 +72,15 @@ function UsageBody({ usage, plansLink }: { usage: Usage; plansLink: boolean }) {
       </div>
       <div className="pc-usage__bottom">
         <span>{freeText}</span>
-        {free.expires_at && <span>{t("usage.freeExpires", { date: formatBangkokDate(free.expires_at) })}</span>}
+        {!expiredNotice && free.expires_at && <span>{t("usage.freeExpires", { date: formatBangkokDate(free.expires_at) })}</span>}
       </div>
-      {(plan || plansLink) && (
+      {expiredNotice && <Alert type="warning" showIcon role="alert"
+        message={t("usage.planExpiredNotice", { plan: planName(plan.code, t), date: formatBangkokDate(plan.ends_at) })} />}
+      {((plan && !expiredNotice) || plansLink) && (
         <div className="pc-usage__expiry">
           <span>
-            {plan &&
-              (active
-                ? t("usage.validUntil", { date: formatBangkokDate(plan.ends_at) })
-                : t("usage.expiredOn", { date: formatBangkokDate(plan.ends_at) }))}
+            {endsAt && !expiredNotice &&
+              t(active ? "usage.validUntil" : "usage.expiredOn", { date: formatBangkokDate(endsAt) })}
           </span>
           {plansLink && (
             <Link to="/plans" className="pc-text-link">

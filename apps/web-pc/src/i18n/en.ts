@@ -1,4 +1,5 @@
 // Ported from apps/line-mini/src/i18n/en.ts (web-pc-account plan: copied, not shared).
+import { paymentsEn } from "./payments.en";
 import { reportsEn } from "./reports.en";
 import { templatesEn } from "./templates.en";
 
@@ -126,6 +127,7 @@ export const en = {
   "usage.noPlan": "No plan",
   "usage.validUntil": "Plan valid until {date}",
   "usage.expiredOn": "expired on {date}",
+  "usage.planExpiredNotice": "Your {plan} plan expired on {date}.",
   "usage.remainingHint": "scans left this month",
   "usage.free": "Free scans: {n}",
   "usage.paused": "paused",
@@ -228,7 +230,7 @@ export const en = {
   "plans.quota": "{n} scans / month",
   "plans.members": "Up to {n} members",
   "plans.membersUnlimited": "Unlimited members",
-  "plans.apply": "Apply",
+  "plans.apply": "Open plan",
   "plans.renew": "Renew",
   "plans.choosePeriod": "Choose a period",
   "plans.monthly": "Monthly",
@@ -240,7 +242,7 @@ export const en = {
   "plans.pending": "{plan} ({period}) · in review · submitted {date}",
   "plans.guestNote": "Log in to apply. Plans are paid offline; our team will contact you.",
   "plans.choose": "Choose a plan",
-  "plans.subtitle": "Plans are paid offline. Apply here and our team will contact you to confirm.",
+  "plans.subtitle": "Priced periods use one-time online payment without automatic renewal. For an unpriced period, submit an offline application and our team will contact you.",
   "plans.kindPersonal": "Personal workspace",
   "plans.kindOrganization": "Organization workspace",
   "plans.unavailable": "Not available for this workspace",
@@ -441,6 +443,7 @@ export const en = {
   "err.version_conflict": "Someone else changed this result.",
   "err.result_confirmed": "This result is already confirmed.",
   "err.required_missing": "Please fill in the required fields.",
+  "err.field_format_invalid": "Correct the highlighted field values before confirming.",
   "err.job_not_terminal": "Recognition is still running.",
   "err.mapping_in_progress": "A template conversion is already running.",
   "err.mapping_limit": "No more template conversions are allowed for this document.",
@@ -599,6 +602,10 @@ export const en = {
   "library.dateFrom": "Start date",
   "library.dateTo": "End date",
   "library.total": "{n} documents · {size} per page",
+  "library.deleteTitle": "Delete {name}?",
+  "library.deleteNotice": "This record will be removed from the library. The original file and recorded scan usage will be kept.",
+  "library.deleted": "Record deleted.",
+  "err.job_state_changed": "The task status has changed. The list has been refreshed.",
   "library.notice": "Documents to verify can be edited; results are locked while waiting for review; only confirmed business data can be exported.",
   "wb.queue": "Verify queue",
   "wb.queueNote": "Confirm after checking the original. Every change is traceable.",
@@ -630,6 +637,7 @@ export const en = {
   "upload.choose": "Choose files",
   "upload.processing": "{n} in progress",
   ...templatesEn,
+  ...paymentsEn,
   ...reportsEn,
 } as const;
 

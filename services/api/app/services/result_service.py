@@ -2,8 +2,8 @@
 (FR-VERIFY-015, 009, 006). Rules from main's `routes/results.py` without the old per-page
 path (T9): a save with different content makes a new version, the old one stays; a save is
 based on a version number and a stale one is a conflict; template results are completed to
-the template's structure before saving; confirming checks registration, the plan and the
-required fields, in that order, before anything is written. All under the job row lock.
+the template's structure before saving. Confirmation checks registration, plan eligibility,
+required fields, then field formats before writing. All under the job row lock.
 """
 
 import uuid
@@ -139,7 +139,7 @@ def _may_edit(ctx: TenantContext, job: OcrJob) -> None:
 async def _gate(
     db: AsyncSession, ctx: TenantContext, principal: Principal, groups, content
 ) -> None:
-    """Registered, then a valid plan, then the required fields (FR-VERIFY-009, 016)."""
+    """Apply the confirmation checks in FR-VERIFY-009 order."""
     if principal.kind != "user":
         raise AppError(401, "unauthenticated", "auth.required")
     user = await db.get(User, principal.user_id)
@@ -155,6 +155,14 @@ async def _gate(
                 "required_missing",
                 "error.required_missing",
                 [f"structured.{path}" for path in missing],
+            )
+        warnings = normalize.type_warnings(groups, content)
+        if warnings:
+            raise AppError(
+                422,
+                "field_format_invalid",
+                "error.field_format_invalid",
+                [f"structured.{warning['path']}" for warning in warnings],
             )
 
 
