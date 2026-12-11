@@ -4,17 +4,22 @@ free-quota settings (rebuild-plans-metering); admin session only."""
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import AdminContext, PathId, get_admin, get_db, require_csrf_header
 from app.errors import AppError
-from app.models import Tenant
+from app.models import Subscription, SubscriptionExpiryChange, Tenant
 from app.schemas.billing import (
+    AdminSubscriptionOut,
     ApproveIn,
     PlanApplicationOut,
     PlanOut,
     PlanUpdateIn,
     ReservationOut,
+    SubscriptionExpiryChangeOut,
+    SubscriptionExpiryIn,
+    SubscriptionExpiryOut,
     SubscriptionIn,
     SubscriptionOut,
 )
@@ -61,12 +66,61 @@ async def _existing_tenant(db: AsyncSession, tenant_id: int) -> None:
 @router.get(
     "/tenants/{tenant_id}/subscriptions",
     operation_id="adminListSubscriptions",
-    response_model=list[SubscriptionOut],
+    response_model=list[AdminSubscriptionOut],
 )
-async def list_subscriptions(tenant_id: PathId, db: Db, admin: Admin) -> list[SubscriptionOut]:
+async def list_subscriptions(tenant_id: PathId, db: Db, admin: Admin) -> list[AdminSubscriptionOut]:
     await _existing_tenant(db, tenant_id)
-    found = await subscription_service.history(db, tenant_id)
-    return [SubscriptionOut.model_validate(s, from_attributes=True) for s in found]
+    rows = await db.execute(
+        select(Subscription, SubscriptionExpiryChange)
+        .outerjoin(
+            SubscriptionExpiryChange,
+            and_(
+                SubscriptionExpiryChange.subscription_id == Subscription.id,
+                SubscriptionExpiryChange.tenant_id == Subscription.tenant_id,
+            ),
+        )
+        .where(Subscription.tenant_id == tenant_id)
+        .order_by(Subscription.starts_at, Subscription.id, SubscriptionExpiryChange.audit_log_id)
+    )
+    results: dict[int, AdminSubscriptionOut] = {}
+    for sub, detail in rows:
+        if sub.id not in results:
+            base = SubscriptionOut.model_validate(sub, from_attributes=True)
+            results[sub.id] = AdminSubscriptionOut(**base.model_dump(), expiry_changes=[])
+        if detail is not None:
+            results[sub.id].expiry_changes.append(
+                SubscriptionExpiryChangeOut.model_validate(detail, from_attributes=True)
+            )
+    return list(results.values())
+
+
+@router.get("/tenants/{tenant_id}/subscription/expiry", operation_id="adminGetSubscriptionExpiry")
+async def get_subscription_expiry(tenant_id: PathId, db: Db, admin: Admin) -> SubscriptionExpiryOut:
+    await _existing_tenant(db, tenant_id)
+    coverage = await subscription_service.get_final_coverage(db, tenant_id)
+    if coverage is None:
+        return SubscriptionExpiryOut(final_ends_at=None, subscription_id=None)
+    return SubscriptionExpiryOut(
+        final_ends_at=coverage.last.ends_at, subscription_id=coverage.last.id
+    )
+
+
+@router.put("/tenants/{tenant_id}/subscription/expiry", operation_id="adminSetSubscriptionExpiry")
+async def set_subscription_expiry(
+    tenant_id: PathId, req: SubscriptionExpiryIn, db: Db, admin: Admin
+) -> SubscriptionExpiryOut:
+    sub = await subscription_service.set_final_expiry(
+        db,
+        tenant_id=tenant_id,
+        expected_ends_at=subscription_service.parse_required_time(
+            req.expected_ends_at, "expected_ends_at"
+        ),
+        expected_subscription_id=req.expected_subscription_id,
+        ends_at=subscription_service.parse_required_time(req.ends_at, "ends_at"),
+        admin_id=admin.account.id,
+    )
+    await db.commit()
+    return SubscriptionExpiryOut(final_ends_at=sub.ends_at, subscription_id=sub.id)
 
 
 @router.put(

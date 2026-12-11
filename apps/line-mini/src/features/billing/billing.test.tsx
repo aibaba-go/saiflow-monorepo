@@ -30,6 +30,7 @@ const usage = (code: string | null, active: boolean): Usage => ({
   active,
   payments: [],
   plan: code ? { code: code as NonNullable<Usage["plan"]>["code"], period: "month", starts_at: "2026-11-01T00:00:00Z", ends_at: "2026-12-01T00:00:00Z" } : null,
+  final_ends_at: code && active ? "2026-12-01T00:00:00Z" : null,
   month: { month: "2026-11-01", quota: 5000, used: 0, remaining: 5000 },
   free: { remaining: 0, expires_at: null, paused: false },
 });
@@ -86,7 +87,17 @@ function plansApi(over: Record<string, (r: Request) => Response | Promise<Respon
   });
 }
 
-const card = (name: string) => screen.getByText(name).closest("[data-plan]") as HTMLElement;
+const card = (name: string) => screen.getByRole("heading", { name }).closest("[data-plan]") as HTMLElement;
+
+it("shows the continuous renewal expiry when opening LINE plans", async () => {
+  plansApi({ "GET /api/v1/billing/usage": () => json(200, {
+    ...usage("kinder", true), final_ends_at: "2027-01-21T03:00:00Z",
+  }) });
+  signedIn(USER, [PERSONAL]);
+  renderWithProviders(<PlansPage />, { route: "/plans" });
+  expect(await screen.findByText(/valid until 2027-01-21/i)).toBeInTheDocument();
+  expect(screen.queryByText(/valid until 2026-12-01/i)).not.toBeInTheDocument();
+});
 
 it("polls a pending LINE payment and scopes the result to the selected workspace", async () => {
   const route = "GET /api/v1/billing/payments/result";
@@ -170,7 +181,7 @@ describe("plans page (FR-SYS-053)", () => {
     signedIn(USER, [PERSONAL, OWNER_ORG]);
     useTenantChoice.getState().choose(5);
     renderWithProviders(<PlansPage />);
-    await screen.findByText("Starter");
+    await screen.findByRole("heading", { name: "Starter" });
     await userEvent.click(within(card("Starter")).getByRole("button", { name: "Renew" }));
     await userEvent.click(await screen.findByRole("option", { name: "Monthly" }));
     expect(await screen.findByText("Online payment is unavailable for this period.")).toBeInTheDocument();
@@ -188,7 +199,7 @@ describe("plans page (FR-SYS-053)", () => {
     signedIn(USER, [PERSONAL, OWNER_ORG]);
     useTenantChoice.getState().choose(5);
     renderWithProviders(<PlansPage />);
-    await screen.findByText("Starter");
+    await screen.findByRole("heading", { name: "Starter" });
     await userEvent.click(within(card("Starter")).getByRole("button", { name: "Renew" }));
     await userEvent.click(await screen.findByRole("option", { name: label }));
     expect(await screen.findByText(/\$20\.00 USD · Test payment/)).toBeInTheDocument();
@@ -208,7 +219,7 @@ describe("plans page (FR-SYS-053)", () => {
     signedIn(USER, [PERSONAL, OWNER_ORG]);
     useTenantChoice.getState().choose(5);
     renderWithProviders(<PlansPage />);
-    await screen.findByText("Starter");
+    await screen.findByRole("heading", { name: "Starter" });
     await userEvent.click(within(card("Starter")).getByRole("button", { name: "Renew" }));
     await userEvent.click(await screen.findByRole("option", { name: "Yearly" }));
     expect(await screen.findByRole("button", { name: "Submit offline application" })).toBeInTheDocument();

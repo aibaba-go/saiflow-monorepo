@@ -80,6 +80,21 @@ class Subscription(Base):
     created_at: Mapped[datetime] = mapped_column(_TS, server_default=func.now())
 
 
+class SubscriptionExpiryChange(Base):
+    __tablename__ = "subscription_expiry_changes"
+    __table_args__ = (
+        Index("ix_expiry_changes_tenant_subscription", "tenant_id", "subscription_id"),
+    )
+
+    audit_log_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("audit_log.id"), primary_key=True
+    )
+    tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenants.id"))
+    subscription_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("subscriptions.id"))
+    old_ends_at: Mapped[datetime] = mapped_column(_TS)
+    new_ends_at: Mapped[datetime] = mapped_column(_TS)
+
+
 class FreeQuota(Base):
     __tablename__ = "free_quotas"
     __table_args__ = (CheckConstraint("remaining >= 0", name="free_quotas_remaining"),)

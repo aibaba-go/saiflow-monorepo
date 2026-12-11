@@ -42,25 +42,25 @@ def entry_hash(prev_hash: bytes, event: AuditEvent, occurred_at: datetime) -> by
     return hashlib.sha256(prev_hash + data.encode()).digest()
 
 
-async def record(db: AsyncSession, event: AuditEvent) -> None:
+async def record(db: AsyncSession, event: AuditEvent) -> AuditLog:
     """Append one entry inside the caller's transaction; the caller commits."""
     await audit_repo.lock_chain(db)
     prev = await audit_repo.last_hash(db) or GENESIS
     at = utcnow()
-    db.add(
-        AuditLog(
-            occurred_at=at,
-            actor_type=event.actor_type,
-            actor_id=event.actor_id,
-            action=event.action,
-            target_type=event.target_type,
-            target_id=event.target_id,
-            result=event.result,
-            prev_hash=prev,
-            hash=entry_hash(prev, event, at),
-        )
+    entry = AuditLog(
+        occurred_at=at,
+        actor_type=event.actor_type,
+        actor_id=event.actor_id,
+        action=event.action,
+        target_type=event.target_type,
+        target_id=event.target_id,
+        result=event.result,
+        prev_hash=prev,
+        hash=entry_hash(prev, event, at),
     )
+    db.add(entry)
     await db.flush()
+    return entry
 
 
 async def find_first_broken(db: AsyncSession) -> int | None:

@@ -16,7 +16,7 @@ import { can } from "../tenants/permissions";
 import { resolveTenant, useCurrentTenant, useTenantChoice } from "../tenants/useCurrentTenant";
 import { formatTHB } from "./money";
 import { applicableAction, type CatalogPlan } from "./planRules";
-import { planName } from "./UsageCard";
+import { planName, UsageCard } from "./UsageCard";
 import { useUsage } from "./useUsage";
 import { Alert } from "../../components/ui/alert";
 import { alertDialog, confirmDialog } from "../../components/ui/dialogs";
@@ -200,6 +200,7 @@ export function PlansPage() {
         <h1 className="page__title plans__title">{t("plans.title")}</h1>
         <p className="plans__subtitle">{t(isUser ? "plans.subtitle" : "plans.guestNote")}</p>
       </div>
+      {isUser && <UsageCard />}
       {pending && (
         <Alert tone="warning">
           {t("plans.pending", {

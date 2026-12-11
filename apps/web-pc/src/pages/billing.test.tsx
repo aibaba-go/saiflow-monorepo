@@ -18,6 +18,7 @@ const CATALOG = [
 const INTERMEDIATE_USAGE = {
   plan: { code: "intermediate", period: "month", starts_at: T0, ends_at: "2026-12-01T03:00:00Z" },
   active: true,
+  final_ends_at: "2026-12-01T03:00:00Z",
   month: { month: "2026-11-01", quota: 10000, used: 0, remaining: 10000 },
   free: { remaining: 0, expires_at: null, paused: false },
 };
@@ -47,6 +48,24 @@ function plansBackend(tenant: UsableTenant = OWNER_ORG) {
   );
 }
 const card = (code: string) => screen.getByTestId(`plan-${code}`);
+
+it.each(["/", "/plans"])("shows the continuous renewal expiry on %s", async path => {
+  const endsAt = "2026-12-17T03:00:00Z";
+  const extended = { ...INTERMEDIATE_USAGE, plan: { ...INTERMEDIATE_USAGE.plan, ends_at: endsAt }, final_ends_at: "2027-01-21T03:00:00Z" };
+  signedIn({
+    "GET /api/v1/billing/plans": () => json(200, CATALOG),
+    "GET /api/v1/billing/usage": () => json(200, extended),
+    "GET /api/v1/billing/applications": () => json(200, []),
+    "GET /api/v1/me/dashboard": () => {
+      const base = dashboard("organization");
+      return json(200, { ...base, usage: { ...base.usage, plan_code: "intermediate", plan_active: true, ends_at: endsAt } });
+    },
+  }, { tenants: [PERSONAL, OWNER_ORG] });
+  renderAt(path);
+  const usage = await screen.findByTestId("usage-card");
+  expect(await within(usage).findByText(en("usage.validUntil", { date: "2027-01-21" }))).toBeInTheDocument();
+  expect(usage).not.toHaveTextContent("2026-12-17");
+});
 
 describe("plans (FR-SYS-102)", () => {
   it("shows the prices in baht and Contact us (102-01)", async () => {
@@ -96,10 +115,14 @@ describe("plan expiry notice (FR-SYS-102-05–07)", () => {
     ...INTERMEDIATE_USAGE,
     plan: { ...INTERMEDIATE_USAGE.plan, code: "starter", ends_at: "2026-11-29T18:00:00Z" },
     active: false,
+    final_ends_at: null,
     month: { ...INTERMEDIATE_USAGE.month, quota: 0, remaining: 0 },
     free: { remaining: 77, expires_at: "2026-12-12T18:00:00Z", paused: false },
   };
-  function backend(usage: { plan: typeof expired.plan | null; active: boolean; month: typeof expired.month; free: typeof expired.free }) {
+  function backend(usage: Omit<typeof expired, "plan" | "final_ends_at"> & {
+    plan: typeof expired.plan | null;
+    final_ends_at: string | null;
+  }) {
     return signedIn({
       "GET /api/v1/billing/plans": () => json(200, CATALOG),
       "GET /api/v1/billing/usage": () => json(200, usage),
@@ -134,7 +157,7 @@ describe("plan expiry notice (FR-SYS-102-05–07)", () => {
   });
 
   it.each([true, false])("keeps dates for active=%s and never-subscribed plans", async (active) => {
-    backend({ ...expired, active, plan: active ? expired.plan : null });
+    backend({ ...expired, active, plan: active ? expired.plan : null, final_ends_at: active ? expired.plan.ends_at : null });
     renderAt("/plans");
     const usage = await screen.findByTestId("usage-card");
     expect(await within(usage).findByText(en("usage.freeExpires", { date: "2026-12-13" }))).toBeInTheDocument();

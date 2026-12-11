@@ -76,6 +76,72 @@ async def test_remove_unconfirmed_migration_keeps_view_grants_and_refuses_resurr
         await conn.run_sync(exercise)
 
 
+async def test_expiry_migration_roundtrip_and_evidence_protection(
+    renewed_expiry_evidence, db_engine
+):
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    from tests.integration.db_fixtures import _migration
+
+    def exercise(conn):
+        migration = _migration("0033_subscription_expiry_changes.py")
+        migration.op = Operations(MigrationContext.configure(conn))
+        with pytest.raises(DBAPIError, match="expiry evidence prevents downgrade"):
+            with conn.begin_nested():
+                migration.downgrade()
+        assert conn.scalar(text("select count(*) from subscription_expiry_changes")) == 1
+
+    async with db_engine.begin() as conn:
+        await conn.run_sync(exercise)
+
+
+@pytest.fixture
+async def renewed_expiry_evidence(api, db, line):
+    from tests.integration.db_fixtures import login
+    from tests.integration.tenancy_helpers import admin_client
+
+    tid = (await login(api, line))["tenant_id"]
+    admin = await admin_client(api, db)
+    path = f"/api/v1/admin/tenants/{tid}/subscription/expiry"
+    current = await admin.get(path)
+    assert current.status_code == 200, current.text
+    from datetime import datetime, timedelta
+
+    data = current.json()
+    end = datetime.fromisoformat(data["final_ends_at"]) + timedelta(days=1)
+    result = await admin.put(
+        path,
+        json={
+            "expected_ends_at": data["final_ends_at"],
+            "expected_subscription_id": data["subscription_id"],
+            "ends_at": end.isoformat(),
+        },
+    )
+    assert result.status_code == 200, result.text
+
+
+async def test_expiry_migration_empty_roundtrip(db_engine):
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy import text
+
+    from tests.integration.db_fixtures import _migration
+
+    def exercise(conn):
+        migration = _migration("0033_subscription_expiry_changes.py")
+        migration.op = Operations(MigrationContext.configure(conn))
+        migration.downgrade()
+        assert conn.scalar(text("select to_regclass('subscription_expiry_changes')")) is None
+        migration.upgrade()
+        assert conn.scalar(text("select count(*) from subscription_expiry_changes")) == 0
+
+    async with db_engine.begin() as conn:
+        await conn.run_sync(exercise)
+
+
 async def test_upgrade_creates_version_table_in_schema(db_settings):
     env = {
         **os.environ,
@@ -123,7 +189,7 @@ async def test_cancellation_migration_head_and_roundtrip(api, db, line, mail, db
 
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
-    assert ScriptDirectory.from_config(config).get_current_head() == "0032"
+    assert ScriptDirectory.from_config(config).get_current_head() == "0033"
     fake, owner, _, org, _ = await setup_payment(api, db, line, mail)
     activated, reference = await create_payment(owner, org)
     fake.sessions["cs_paid"] = session(reference)
@@ -180,7 +246,7 @@ async def test_cancellation_migration_refuses_evidence_loss(db_engine, status, c
 
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
-    assert ScriptDirectory.from_config(config).get_current_head() == "0032"
+    assert ScriptDirectory.from_config(config).get_current_head() == "0033"
     migration = _migration("0031_payment_cancellation.py")
 
     def exercise(conn):
@@ -291,7 +357,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_current_head() == "0032"
+    assert scripts.get_current_head() == "0033"
     env = {
         **os.environ,
         "DB_HOST": db_settings.db_host,
@@ -315,7 +381,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
         assert result.returncode == 0, result.stderr
         async with db_engine.connect() as conn:
             assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == (
-                "0025" if command[0] == "downgrade" else "0032"
+                "0025" if command[0] == "downgrade" else "0033"
             )
             assert await conn.scalar(text("SELECT to_regclass('saiflow_v3.sync_events')")) == (
                 None if command[0] == "downgrade" else "sync_events"

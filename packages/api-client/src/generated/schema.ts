@@ -1823,6 +1823,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/tenants/{tenant_id}/subscription/expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Subscription Expiry */
+        get: operations["adminGetSubscriptionExpiry"];
+        /** Set Subscription Expiry */
+        put: operations["adminSetSubscriptionExpiry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/tenants/{tenant_id}/subscriptions": {
         parameters: {
             query?: never;
@@ -3976,6 +3994,40 @@ export interface components {
             subscription_starts_at: string | null;
             /** Tenant Id */
             tenant_id: number | null;
+        };
+        /** AdminSubscriptionOut */
+        AdminSubscriptionOut: {
+            /** Application Id */
+            application_id: number | null;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Expiry Changes */
+            expiry_changes: components["schemas"]["SubscriptionExpiryChangeOut"][];
+            /** Id */
+            id: number;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "year";
+            /**
+             * Plan Code
+             * @enum {string}
+             */
+            plan_code: "kinder" | "starter" | "intermediate" | "advance";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "auto" | "admin" | "application" | "online_payment";
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
         };
         /** AdminTemplateListOut */
         AdminTemplateListOut: {
@@ -6785,6 +6837,37 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** SubscriptionExpiryChangeOut */
+        SubscriptionExpiryChangeOut: {
+            /** Audit Log Id */
+            audit_log_id: number;
+            /**
+             * New Ends At
+             * Format: date-time
+             */
+            new_ends_at: string;
+            /**
+             * Old Ends At
+             * Format: date-time
+             */
+            old_ends_at: string;
+        };
+        /** SubscriptionExpiryIn */
+        SubscriptionExpiryIn: {
+            /** Ends At */
+            ends_at: string;
+            /** Expected Ends At */
+            expected_ends_at: string;
+            /** Expected Subscription Id */
+            expected_subscription_id: number;
+        };
+        /** SubscriptionExpiryOut */
+        SubscriptionExpiryOut: {
+            /** Final Ends At */
+            final_ends_at: string | null;
+            /** Subscription Id */
+            subscription_id: number | null;
+        };
         /** SubscriptionIn */
         SubscriptionIn: {
             /** Ends At */
@@ -7900,6 +7983,8 @@ export interface components {
         UsageOut: {
             /** Active */
             active: boolean;
+            /** Final Ends At */
+            final_ends_at: string | null;
             free: components["schemas"]["UsageFree"];
             month: components["schemas"]["UsageMonth"];
             /**
@@ -12246,6 +12331,72 @@ export interface operations {
             };
         };
     };
+    adminGetSubscriptionExpiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionExpiryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSetSubscriptionExpiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionExpiryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionExpiryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     adminListSubscriptions: {
         parameters: {
             query?: never;
@@ -12263,7 +12414,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SubscriptionOut"][];
+                    "application/json": components["schemas"]["AdminSubscriptionOut"][];
                 };
             };
             /** @description Validation Error */

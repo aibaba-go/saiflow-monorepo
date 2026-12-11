@@ -54,22 +54,21 @@ async def used_in_month(db: AsyncSession, tenant_id: int, month) -> int:
 
 
 async def _state(db: AsyncSession, tenant_id: int, now):
-    """(tenant kind, active subscription or None, plan or None, free-quota row)."""
     tenant = await db.get(Tenant, tenant_id)
     if tenant is None:
         raise not_found()
-    sub = await subscription_service.current(db, tenant_id, now)
-    active = subscription_service.is_active(sub, now)
-    plan = await db.get(Plan, sub.plan_code) if active else None  # type: ignore[union-attr]
+    periods = await subscription_service.history(db, tenant_id)
+    sub = subscription_service.active_period(periods, now)
+    plan = await db.get(Plan, sub.plan_code) if sub is not None else None
     free_row = await db.get(FreeQuota, tenant_id, populate_existing=True)
-    return tenant.kind, (sub if active else None), plan, free_row
+    return tenant.kind, sub, plan, free_row, periods
 
 
 async def may_confirm(db: AsyncSession, tenant_id: int, now) -> bool:
     """Confirming needs what scanning needs (option A, owner 2026-11-06): an active plan, or
     an organization's free scans still inside their validity (even when all are used up).
     A personal tenant's free scans pause while its plan is expired."""
-    kind, sub, _plan, free_row = await _state(db, tenant_id, now)
+    kind, sub, _plan, free_row, _periods = await _state(db, tenant_id, now)
     return sub is not None or free_quota_service.in_period(free_row, kind, now)
 
 
@@ -89,7 +88,7 @@ async def reserve(db: AsyncSession, tenant_id: int, pages: int, reference: str) 
             raise AppError(409, "reservation_conflict", "billing.reservation_conflict")
         return existing
     now = utcnow()
-    kind, sub, plan, free_row = await _state(db, tenant_id, now)
+    kind, sub, plan, free_row, _periods = await _state(db, tenant_id, now)
     free = free_quota_service.usable(free_row, kind, sub is not None, now)
     month = month_key(now)
     monthly_left = (
@@ -140,11 +139,9 @@ async def release(db: AsyncSession, tenant_id: int, reservation_id: int) -> None
 
 async def usage(db: AsyncSession, ctx: TenantContext) -> dict:
     now = utcnow()
-    kind, sub, plan, free_row = await _state(db, ctx.tenant_id, now)
-    if sub is None:  # the latest started period; a queued future one is not shown
-        latest = await subscription_service.latest_started(db, ctx.tenant_id, now)
-    else:
-        latest = sub
+    kind, sub, plan, free_row, periods = await _state(db, ctx.tenant_id, now)
+    latest = sub or next((row for row in reversed(periods) if row.starts_at <= now), None)
+    coverage = subscription_service.final_coverage(periods, now)
     month = month_key(now)
     used = await used_in_month(db, ctx.tenant_id, month)
     quota = plan.monthly_quota if plan else 0
@@ -162,6 +159,7 @@ async def usage(db: AsyncSession, ctx: TenantContext) -> dict:
             "ends_at": latest.ends_at,
         },
         "active": sub is not None,
+        "final_ends_at": coverage.last.ends_at if coverage is not None else None,
         "month": {
             "month": month,
             "quota": quota,

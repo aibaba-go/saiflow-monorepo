@@ -35,7 +35,8 @@ type Usage = NonNullable<ReturnType<typeof useUsage>["data"]>;
 
 function UsageBody({ usage, plansLink, showPlanExpiryAlert }: { usage: Usage; plansLink: boolean; showPlanExpiryAlert: boolean }) {
   const t = useT();
-  const { plan, active, month, free } = usage;
+  const { plan, active, month, free, final_ends_at } = usage;
+  const endsAt = active ? final_ends_at : plan?.ends_at;
   const expiredNotice = showPlanExpiryAlert && plan !== null && !active;
   const freeText = [t("usage.free", { n: formatCount(free.remaining) }), free.paused ? t("usage.paused") : null]
     .filter(Boolean)
@@ -78,10 +79,8 @@ function UsageBody({ usage, plansLink, showPlanExpiryAlert }: { usage: Usage; pl
       {((plan && !expiredNotice) || plansLink) && (
         <div className="pc-usage__expiry">
           <span>
-            {plan && !expiredNotice &&
-              (active
-                ? t("usage.validUntil", { date: formatBangkokDate(plan.ends_at) })
-                : t("usage.expiredOn", { date: formatBangkokDate(plan.ends_at) }))}
+            {endsAt && !expiredNotice &&
+              t(active ? "usage.validUntil" : "usage.expiredOn", { date: formatBangkokDate(endsAt) })}
           </span>
           {plansLink && (
             <Link to="/plans" className="pc-text-link">

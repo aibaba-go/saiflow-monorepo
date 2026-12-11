@@ -354,6 +354,70 @@ async def test_member_sees_usage(api, db, line, mail):  # AC-FR-SYS-033-01
     assert body["free"]["remaining"] == 40 and body["free"]["expires_at"] is not None
 
 
+async def test_usage_returns_continuous_renewal_expiry(api, db, line, monkeypatch):
+    me = await login(api, line, "U")
+    now = datetime(2026, 12, 11, tzinfo=UTC)
+    monkeypatch.setattr(metering_service, "utcnow", lambda: now)
+    params = {"t": me["tenant_id"]}
+    await db.execute(
+        text("update subscriptions set starts_at=:start, ends_at=:end where tenant_id=:t"),
+        {
+            **params,
+            "start": datetime(2026, 12, 10, tzinfo=UTC),
+            "end": datetime(2026, 12, 17, tzinfo=UTC),
+        },
+    )
+    await db.commit()
+    original = (await api.get(USAGE)).json()
+    assert original["active"] is True
+    for start, end, source in (
+        (datetime(2026, 11, 21, tzinfo=UTC), datetime(2026, 12, 21, tzinfo=UTC), "admin"),
+        (datetime(2026, 12, 21, tzinfo=UTC), datetime(2027, 1, 21, tzinfo=UTC), "online_payment"),
+    ):
+        await db.execute(
+            text(
+                "insert into subscriptions "
+                "(tenant_id, plan_code, period, starts_at, ends_at, source) "
+                "values (:t, 'kinder', 'month', :start, :end, :source)"
+            ),
+            {**params, "start": start, "end": end, "source": source},
+        )
+    await db.commit()
+    response = await api.get(USAGE)
+    assert response.status_code == 200, response.text
+    usage = response.json()
+    assert usage["plan"]["code"] == "kinder" and usage["active"] is True
+    assert datetime.fromisoformat(usage["plan"]["ends_at"]) == datetime(2026, 12, 17, tzinfo=UTC)
+    assert datetime.fromisoformat(usage["final_ends_at"]) == datetime(2027, 1, 21, tzinfo=UTC)
+    assert usage["month"] == original["month"] and usage["free"] == original["free"]
+
+
+async def test_usage_excludes_gap_and_future_only_coverage(api, db, line, mail, monkeypatch):
+    owner, _, org, admin = await approved_org(api, db, line, mail)
+    now = datetime(2026, 12, 11, tzinfo=UTC)
+    monkeypatch.setattr(metering_service, "utcnow", lambda: now)
+
+    def date(month, day, year=2026):
+        return datetime(year, month, day, tzinfo=UTC)
+
+    async def usage():
+        response = await owner.get(USAGE, headers=tenant(org))
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    no_plan = await usage()
+    await _set_plan(admin, org, "starter", date(2, 1, 2027), date(3, 1, 2027))
+    future_only = await usage()
+    await _set_plan(admin, org, "starter", date(12, 1), date(12, 31))
+    current = await usage()
+    now = date(1, 1, 2027)
+    expired = await usage()
+    assert datetime.fromisoformat(current["final_ends_at"]) == date(12, 31)
+    assert datetime.fromisoformat(expired["plan"]["ends_at"]) == date(12, 31)
+    for state in (no_plan, future_only, expired):
+        assert state["active"] is False and state["final_ends_at"] is None
+
+
 async def test_non_member_usage_404(api, db, line, mail):  # AC-FR-SYS-033-02
     _, _, org, _ = await approved_org(api, db, line, mail)
     cv, _ = await registered_client(api, line, mail, "V")
