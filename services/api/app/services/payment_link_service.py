@@ -31,9 +31,10 @@ def validate_link(found: dict, plan: Plan, period: str) -> dict:
     if price.get("type") != "one_time":
         raise AppError(400, "payment_link_not_one_time", "payments.not_one_time", ["url"])
     amount = price.get("unit_amount")
+    adjustable_quantity = item.get("adjustable_quantity")
     if (
         item.get("quantity") != 1
-        or item.get("adjustable_quantity", {}).get("enabled")
+        or (adjustable_quantity is not None and adjustable_quantity.get("enabled"))
         or not isinstance(amount, int)
         or amount < 0
     ):

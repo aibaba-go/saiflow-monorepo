@@ -31,6 +31,20 @@ async def test_shared_test_link_and_clear(api, db):
     assert len((await admin.get(f"{BASE}/payment-links")).json()["links"]) == 2
 
 
+async def test_save_sandbox_link_with_null_adjustable_quantity(api, db):
+    fake = install_stripe(api)
+    link = fake.add_link(amount=88800, currency="thb")
+    link["line_items"]["data"][0]["adjustable_quantity"] = None
+    admin = await admin_client(api, db)
+
+    response = await admin.put(f"{BASE}/plans/kinder/payment-links/year", json={"url": TEST_URL})
+
+    assert response.status_code == 200, response.text
+    [saved] = (await admin.get(f"{BASE}/payment-links")).json()["links"]
+    assert (saved["plan_code"], saved["period"]) == ("kinder", "year")
+    assert (saved["amount"], saved["currency"], saved["livemode"]) == (88800, "thb", False)
+
+
 async def test_live_price_and_invalid_links(api, db):
     fake = install_stripe(api)
     admin = await admin_client(api, db)

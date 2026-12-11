@@ -47,6 +47,16 @@ async def test_unpriced_period_cannot_create_payment_with_test_link(api, db, lin
     assert (await owner.get(PAYMENTS, headers=headers)).json() == []
 
 
+async def test_create_payment_with_null_adjustable_quantity(api, db, line, mail):
+    fake, owner, _, org, _ = await setup_payment(api, db, line, mail)
+    fake.links[TEST_URL]["line_items"]["data"][0]["adjustable_quantity"] = None
+
+    order, _ = await create_payment(owner, org)
+
+    assert order["status"] == "pending"
+    assert order["livemode"] is False
+
+
 async def test_create_and_expiry(api, db, line, mail):
     fake, owner, uid, org, admin = await setup_payment(api, db, line, mail)
     usage = (await owner.get("/api/v1/billing/usage", headers=tenant(org))).json()
