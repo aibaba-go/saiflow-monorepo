@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import and_, case, select
 from sqlalchemy.dialects.postgresql import insert
@@ -42,6 +42,27 @@ async def pending_application(db: AsyncSession, tenant_id: int) -> bool:
             .limit(1)
         )
         is not None
+    )
+
+
+async def pending_order(
+    db: AsyncSession, tenant_id: int, code: str, period: str, now: datetime
+) -> PaymentOrder | None:
+    return await db.scalar(
+        select(PaymentOrder)
+        .where(
+            PaymentOrder.tenant_id == tenant_id,
+            PaymentOrder.plan_code == code,
+            PaymentOrder.period == period,
+            PaymentOrder.status == "pending",
+            PaymentOrder.created_at > now - timedelta(hours=24),
+            PaymentOrder.cancelled_at.is_(None),
+            PaymentOrder.paid_at.is_(None),
+            PaymentOrder.subscription_id.is_(None),
+            PaymentOrder.activated_at.is_(None),
+        )
+        .order_by(PaymentOrder.created_at.desc(), PaymentOrder.id.desc())
+        .limit(1)
     )
 
 

@@ -2192,6 +2192,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/payments/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Payment */
+        post: operations["cancelCustomerPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/payments/{order_id}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recheck Payment */
+        post: operations["recheckCustomerPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/payments/{order_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Payment */
+        post: operations["resumePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/plans": {
         parameters: {
             query?: never;
@@ -3950,10 +4001,18 @@ export interface components {
             amount: number;
             /** Applicant User Id */
             applicant_user_id: number | null;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Resume */
+            can_resume: boolean;
+            /** Cancellation Source */
+            cancellation_source: ("customer" | "admin") | null;
             /** Cancelled At */
             cancelled_at?: string | null;
             /** Cancelled By Admin Id */
             cancelled_by_admin_id?: number | null;
+            /** Cancelled By User Id */
+            cancelled_by_user_id?: number | null;
             /**
              * Created At
              * Format: date-time
@@ -3967,6 +4026,11 @@ export interface components {
             livemode: boolean;
             /** Paid At */
             paid_at: string | null;
+            /**
+             * Payment Deadline
+             * Format: date-time
+             */
+            payment_deadline: string;
             /** Payment Intent Id */
             payment_intent_id: string | null;
             /** Period */
@@ -5957,6 +6021,12 @@ export interface components {
             amount: number;
             /** Applicant User Id */
             applicant_user_id: number | null;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Resume */
+            can_resume: boolean;
+            /** Cancellation Source */
+            cancellation_source: ("customer" | "admin") | null;
             /** Cancelled At */
             cancelled_at?: string | null;
             /**
@@ -5972,6 +6042,11 @@ export interface components {
             livemode: boolean;
             /** Paid At */
             paid_at: string | null;
+            /**
+             * Payment Deadline
+             * Format: date-time
+             */
+            payment_deadline: string;
             /** Payment Intent Id */
             payment_intent_id: string | null;
             /** Period */
@@ -6004,6 +6079,12 @@ export interface components {
         PaymentResolveIn: {
             /** Note */
             note?: string | null;
+        };
+        /** PaymentResumedOut */
+        PaymentResumedOut: {
+            order: components["schemas"]["PaymentOrderOut"];
+            /** Payment Url */
+            payment_url: string | null;
         };
         /**
          * PendingConfirmation
@@ -13074,6 +13155,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancelCustomerPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recheckCustomerPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resumePayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentResumedOut"];
                 };
             };
             /** @description Validation Error */

@@ -43,6 +43,8 @@ export const paymentsZh = {
   "payments.cancelSuccess": "订单已取消，订阅与额度保持不变；客户可返回套餐重新发起付款。",
   "payments.cancelled": "取消",
   "payments.cancelledBy": "取消管理员",
+  "payments.cancelledByCustomer": "取消客户",
+  "payments.customerCancelledStatus": "已取消（客户取消）",
   "payments.reason.cancelled_payment": "取消后付款",
   "err.payment_cancel_not_allowed": "订单已付款、已开通或已处理，不能取消。",
   "err.payment_cancel_processing": "Stripe 正在处理付款，不能取消，请稍后重新核对。",

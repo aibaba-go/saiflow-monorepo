@@ -3,8 +3,8 @@ doc_id: DES-002
 title: "SaiFlow — 数据模型"
 type: data-model
 status: active
-version: 2.27.0
-updated: 2026-12-11
+version: 2.28.0
+updated: 2026-12-12
 owner: Product Engineering
 source: "PRD-001 v3.3 §3, §4, §4.9; ADR-008"
 related: [ADR-008, DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, DM-DocumentTemplate, DM-Tenant, DM-Subscription]
@@ -81,7 +81,7 @@ erDiagram
 | `DM-Subscription` | 订阅段：档位、开通周期（按月 / 按年）、开始与结束时间、来源（自动开通 / admin 设定 / 批准申请 / 在线支付）；开通留存独立的段，最终到期日按连续覆盖计算 | PostgreSQL | 租户 | N:1 套餐；0..1 申请；1:N 到期日变更记录 | 个人与游客建立时自动开通一个月 Kinder；组织由 admin 开通、批准申请或核对在线支付后开通；调整最终到期日只修改最后一段的结束时间 |
 | `DM-SubscriptionExpiryChange` | 到期日变更记录：原结束时间、新结束时间；由关联操作日志提供操作者、时间与结果 | PostgreSQL | 租户 | N:1 订阅段；1:1 对应的操作日志 | 与订阅段修改及操作日志同事务提交；仅追加，不修改、不删除（FR-SYS-190） |
 | `DM-PaymentLink` | 套餐 × 周期的 Stripe 一次性支付链接与验证元数据 | PostgreSQL | 平台 | N:1 套餐；复合键为档位与周期 | 配置 → 替换 / 清除；不改变旧订单快照 |
-| `DM-PaymentOrder` | 支付订单与不可变金额、币种、链接、测试属性快照；唯一随机引用与 Stripe 会话标识 | PostgreSQL | 租户或平台（未知付款） | N:0..1 租户 / 发起人；1:0..1 订阅，唯一关联 | 待支付 → 确认中 / 已开通 / 支付失败 / 已过期；核实未付款后可取消并保留取消时间、管理员与已关闭会话 ID；取消不改变订阅和额度；异常、退款、争议及取消后付款 → 待人工处理 → 已处理，订阅不自动撤销 |
+| `DM-PaymentOrder` | 支付订单与不可变金额、币种、链接、测试属性快照；唯一随机引用与 Stripe 会话标识 | PostgreSQL | 租户或平台（未知付款） | N:0..1 租户 / 发起人；1:0..1 订阅，唯一关联 | 待支付 → 确认中 / 已开通 / 支付失败 / 已过期；核实未付款后可取消并保留首次取消时间、客户或管理员身份及来源与已关闭会话 ID；取消不改变订阅和额度；异常、退款、争议及取消后付款 → 待人工处理 → 已处理，订阅不自动撤销 |
 | `DM-StripeEvent` | 已验签的 Stripe 通知收据，仅保存事件类型与 Session / PaymentIntent 标识，不保存客户资料或完整载荷 | PostgreSQL（jsonb） | 平台 | Stripe 事件 ID 唯一；按标识核对付款 | 先持久化 → 处理成功；失败保留并可重试，不丢失通知 |
 | `DM-Application` | 续费与开通申请、建组织申请、企业认证申请（各有自己的记录） | PostgreSQL | 租户或用户 | N:1 目标租户 | 待审批 → 已批准 / 已驳回（同一对象同时最多一条待审批） |
 | `DM-PlanReminder` | 提醒的发送记录：到期提醒、用量提醒、组织免费额度到期提醒；记录租户、类型与节点、对应的到期时间或自然月、收件人、时间与邮件结果（同一租户、类型、周期、节点只一次） | PostgreSQL | 租户 | N:1 租户、收件用户；1:1 站内通知 | 发送时写入；只回写邮件结果 |
@@ -190,7 +190,7 @@ erDiagram
 ## 链接
 
 - 存储边界：[`adr/ADR-008-vps-docker-hosting.md`](./adr/ADR-008-vps-docker-hosting.md)（取代 [`ADR-007`](./adr/ADR-007-v3-storage-boundary.md)）
-- 在线支付：[`ADR-014`](adr/ADR-014-stripe-one-time-payments.md)，迁移 0030 / 0031；PaymentOrder 增加 nullable `cancelled_at`、nullable `cancelled_by_admin_id`（AdminAccount 外键）与 non-null JSONB `closed_session_ids`（默认空数组），保留部分关闭失败证据；客户 DTO 只增加取消时间，取消管理员仅后台可见，关闭会话列表不对外返回；有取消或关闭证据时拒绝降级 0031。金额按货币最小单位用整数保存，付款与通知不保存卡信息、客户邮箱或完整通知载荷；存在在线支付订阅时拒绝降级。
+- 在线支付：[`ADR-014`](adr/ADR-014-stripe-one-time-payments.md)，迁移 0030 / 0031；PaymentOrder 增加 nullable `cancelled_at`、nullable `cancelled_by_admin_id`（AdminAccount 外键）与 non-null JSONB `closed_session_ids`（默认空数组），保留部分关闭失败证据；迁移 0034 增加客户取消身份，客户 DTO 展示付款截止时间、续付/取消资格与取消来源，不公开具体取消操作者；客户与管理员取消身份仅后台可见，关闭会话列表不对外返回；有取消或关闭证据时拒绝降级 0031。金额按货币最小单位用整数保存，付款与通知不保存卡信息、客户邮箱或完整通知载荷；存在在线支付订阅时拒绝降级。
 - 架构：[`Architecture.md`](./Architecture.md)
 - PRD：[`../10-product/PRD-SaiFlow.md`](../10-product/PRD-SaiFlow.md)
 - 术语：[`../10-product/Glossary.md`](../10-product/Glossary.md)
@@ -199,6 +199,7 @@ erDiagram
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.28.0 | 2026-12-12 | Product Engineering | 支付订单保留客户取消身份与来源、付款期限和操作资格（迁移 0034，FR-SYS-180/197） |
 | 2.27.0 | 2026-12-11 | Product Engineering | 新增订阅到期日变更记录，关联订阅段与原有操作日志（迁移 0033，FR-SYS-188..190） |
 | 2.26.0 | 2026-12-10 | Product Engineering | 新增下游处理记录、处理尝试与仅追加变更历史；接入应用增加重试上限快照来源（迁移 0032，FR-ENTRY-030..041） |
 | 2.25.0 | 2026-12-10 | Product Engineering | 支付订单取消来源与关闭会话证据、保留订单和订阅边界（迁移 0031） |

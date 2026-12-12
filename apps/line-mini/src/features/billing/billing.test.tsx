@@ -150,8 +150,8 @@ it("returns to plans without creating a payment and creates a new order only aft
   renderWithProviders(<Routes><Route path="/billing/return" element={<PaymentReturnPage />} /><Route path="/plans" element={<PlansPage />} /></Routes>, { route: "/billing/return?session_id=cs_cancelled" });
   await screen.findByText("Cancelled");
   await userEvent.click(screen.getByRole("link", { name: t("payments.plans") }));
-  await screen.findByText(t("payments.history"));
-  expect(screen.getByText("Cancelled")).toBeInTheDocument();
+  await screen.findByRole("link", { name: t("payments.viewOrders") });
+  expect(screen.queryByText("Cancelled")).not.toBeInTheDocument();
   expect(screen.queryByText(/New expiry date/)).not.toBeInTheDocument();
   expect(api.calls.filter(r => r.method === "POST")).toHaveLength(0);
   await userEvent.click(within(card("Kinder")).getByRole("button", { name: "Open plan" }));
@@ -242,13 +242,13 @@ describe("plans page (FR-SYS-053)", () => {
     signedIn(USER, [PERSONAL, OWNER_ORG]);
     useTenantChoice.getState().choose(5);
     renderWithProviders(<PlansPage />);
-    expect(await screen.findByText("New expiry date: 2027-12-10")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: t("payments.viewOrders") })).toBeInTheDocument();
     await userEvent.click(within(card("Starter")).getByRole("button", { name: "Renew" }));
     await userEvent.click(await screen.findByRole("option", { name: "Monthly" }));
     await screen.findByRole("button", { name: "Continue to Stripe" });
     await act(async () => useTenantChoice.getState().choose(null));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(await screen.findByText(t("payments.empty"))).toBeInTheDocument();
+    await waitFor(() => expect(api.calls.some(req => new URL(req.url).pathname === "/api/v1/billing/payments" && !req.headers.get("X-Tenant-Id"))).toBe(true));
     expect(screen.queryByText("New expiry date: 2027-12-10")).not.toBeInTheDocument();
     expect(api.count("POST /api/v1/billing/payments")).toBe(0);
     expect(api.count("POST /api/v1/billing/applications")).toBe(0);

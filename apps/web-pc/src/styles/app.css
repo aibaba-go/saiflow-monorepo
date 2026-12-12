@@ -9,6 +9,10 @@ body {
   font-size: 14px;
   line-height: 22px;
 }
+.payment-order-pending > td {
+  background: color-mix(in srgb, var(--brand-blue) 6%, var(--surface));
+}
+
 /* amounts, quantities, dates and numbers line up (FR-SYS-136) */
 .num {
   font-variant-numeric: tabular-nums;

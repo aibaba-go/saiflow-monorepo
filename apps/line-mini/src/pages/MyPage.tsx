@@ -5,6 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { logout, openLogin } from "../features/auth/session";
 import { planName } from "../features/billing/UsageCard";
 import { useUsage } from "../features/billing/useUsage";
+import { pendingPayment, usePaymentOrders } from "../features/billing/payments";
+import { can } from "../features/tenants/permissions";
 import { useUnreadCount } from "../features/notifications/data";
 import { LanguageButtons } from "../features/profile/LanguagePicker";
 import kit from "../features/scan/kit.module.css";
@@ -68,6 +70,8 @@ export function MyPage() {
   const out = useSubmit(logout);
   const usage = useUsage();
   const unread = useUnreadCount();
+  const orders = usePaymentOrders();
+  const pendingCount = orders.isSuccess ? orders.data?.filter(pendingPayment).length : undefined;
   const user = isUser(me);
 
   const confirmLogout = async () => {
@@ -153,6 +157,7 @@ export function MyPage() {
             value={plan}
             onClick={() => navigate("/plans")}
           />
+          {user && can(tenant, "plan_apply") && <SettingsRow icon={<Layers size={19} strokeWidth={1.75} />} tone="amber" title={t("payments.orders")} value={pendingCount ? t("payments.pendingCount", { n: pendingCount }) : undefined} onClick={() => navigate("/orders")} />}
           {user && (
             <SettingsRow
               icon={<Bell size={19} strokeWidth={1.75} />}

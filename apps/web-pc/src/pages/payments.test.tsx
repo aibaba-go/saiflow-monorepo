@@ -51,7 +51,7 @@ it.each(["month", "year"] as const)("routes the priced %s to Stripe and only off
   expect(await backend.bodies("POST /api/v1/billing/payments")).toEqual([{ plan_code: "kinder", period }]);
   expect(backend.count("POST /api/v1/billing/applications")).toBe(0);
   expect(screen.queryByText(en("plans.received"))).not.toBeInTheDocument();
-  expect(await screen.findByText(en("payments.history"))).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: en("payments.viewOrders") })).toBeInTheDocument();
 });
 
 it("offers both Starter periods but keeps an unconfigured plan offline (FR-SYS-183)", async () => {
@@ -139,9 +139,9 @@ it("shows manual handling alongside activated history (FR-SYS-184)", async () =>
     "GET /api/v1/billing/applications": () => json(200, []),
     "GET /api/v1/billing/payments": () => json(200, [order, { ...order, id: 2, status: "needs_attention", subscription_ends_at: null }]),
   });
-  renderAt("/plans");
+  renderAt("/orders");
   expect(await screen.findByText(en("payments.manual"))).toBeInTheDocument();
-  expect(screen.getByText(en("payments.status.activated"))).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: /#1 / })).toHaveTextContent(en("payments.status.activated"));
   expect(screen.getByText(/2027-12-10/)).toBeInTheDocument();
 });
 
@@ -218,7 +218,7 @@ it("returns to plans without creating a payment and creates a new order only aft
   renderAt("/billing/return?session_id=cs_cancelled");
   await screen.findByText("Cancelled");
   await userEvent.click(screen.getByRole("link", { name: en("payments.plans") }));
-  await screen.findByText(en("payments.history"));
+  await screen.findByRole("link", { name: en("payments.viewOrders") });
   expect(backend.calls.filter(r => r.method === "POST")).toHaveLength(0);
   await userEvent.click(within(await screen.findByTestId("plan-kinder")).getByRole("button", { name: en("plans.apply") }));
   const dialog = await screen.findByRole("dialog");
@@ -237,7 +237,7 @@ it("retains cancelled history without activation dates", async () => {
     "GET /api/v1/billing/applications": () => json(200, []),
     "GET /api/v1/billing/payments": () => json(200, [{ ...order, status: "cancelled", subscription_ends_at: null }]),
   });
-  renderAt("/plans");
+  renderAt("/orders");
   expect(await screen.findByText("Cancelled")).toBeInTheDocument();
   expect(screen.getByText(/\$20.00/)).toBeInTheDocument();
   expect(screen.queryByText(/New expiry date/)).not.toBeInTheDocument();

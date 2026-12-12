@@ -21,6 +21,7 @@ import { OrgPage } from "./pages/OrgPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
+import { OrdersPage } from "./pages/OrdersPage";
 import { PlansPage } from "./pages/PlansPage";
 import { PaymentReturnPage } from "./pages/PaymentReturnPage";
 import { RegisterGuidePage } from "./pages/RegisterGuidePage";
@@ -115,6 +116,7 @@ export function AppRoutes() {
                 <Route path="/report-view" element={<ReportBrowserPage />} />
                 <Route path="/report-view/:id" element={<ReportViewPage />} />
                 <Route path="/plans" element={<PlansPage />} />
+                <Route path="/orders" element={<OrdersPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/library" element={<LibraryPage />} />

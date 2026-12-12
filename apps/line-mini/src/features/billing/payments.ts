@@ -1,4 +1,10 @@
 import type { components } from "@saiflow/api-client";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+import { useSession } from "../../stores/session";
+import { can } from "../tenants/permissions";
+import { useCurrentTenant } from "../tenants/useCurrentTenant";
 
 import { api, call } from "../../services/api";
 
@@ -8,8 +14,39 @@ export type PaymentOrder = components["schemas"]["PaymentOrderOut"];
 export const payments = {
   create: (option: PaymentOption) => call(api.POST("/api/v1/billing/payments", { body: { plan_code: option.plan_code, period: option.period } })),
   list: () => call(api.GET("/api/v1/billing/payments")),
+  resume: (id: number) => call(api.POST("/api/v1/billing/payments/{order_id}/resume", { params: { path: { order_id: id } } })),
+  cancel: (id: number) => call(api.POST("/api/v1/billing/payments/{order_id}/cancel", { params: { path: { order_id: id } } })),
+  recheck: (id: number) => call(api.POST("/api/v1/billing/payments/{order_id}/recheck", { params: { path: { order_id: id } } })),
   result: (sessionId: string) => call(api.GET("/api/v1/billing/payments/result", { params: { query: { session_id: sessionId } } })),
 };
+
+export function pendingPayment(order: PaymentOrder): boolean {
+  return order.status === "pending" && order.can_resume && Date.parse(order.payment_deadline) > Date.now();
+}
+
+export function usePaymentOrders() {
+  const { tenant } = useCurrentTenant();
+  const me = useSession(s => s.me);
+  const list = useQuery({
+    queryKey: ["payments", tenant?.tenant_id, me?.user_id],
+    queryFn: ({ signal }) => call(api.GET("/api/v1/billing/payments", { signal })),
+    enabled: me?.kind === "user" && can(tenant, "plan_apply"),
+    refetchInterval: 30000,
+  });
+  const [now, setNow] = useState(Date.now);
+  const refetch = list.refetch;
+  useEffect(() => {
+    const deadlines = list.data?.filter(order => order.status === "pending" && Date.parse(order.payment_deadline) > now).map(o => Date.parse(o.payment_deadline)) ?? [];
+    if (!deadlines.length) return;
+    const timer = window.setTimeout(() => {
+      setNow(Date.now());
+      void refetch();
+    }, Math.max(1, Math.min(...deadlines) - Date.now() + 10));
+    return () => window.clearTimeout(timer);
+  }, [list.data, now, refetch]);
+  return { ...list, data: list.data?.map(order => order.status === "pending" && Date.parse(order.payment_deadline) <= now
+    ? { ...order, status: "expired" as const, can_resume: false, can_cancel: false } : order) };
+}
 
 export function paymentAmount(amount: number, currency: string): string {
   const code = currency.toUpperCase();

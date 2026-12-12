@@ -63,6 +63,15 @@ it("retains the old link and displays the rejected link field (FR-SYS-186)", asy
 
 const unpaidOrder = { id: 1, tenant_id: 2, applicant_user_id: 7, plan_code: "kinder", period: "month", amount: 1000, currency: "thb", livemode: true, status: "confirming", stripe_session_id: "cs_unpaid", created_at: "2026-12-10T00:00:00Z" };
 
+it.each(["cancelled", "needs_attention"])("retains customer cancellation identity in %s records", async status => {
+  signedIn({ "GET /api/v1/admin/payment-orders": () => json(200, [{ ...unpaidOrder, status, cancelled_at: "2026-12-10T01:00:00Z", cancelled_by_user_id: 7, cancellation_source: "customer", reason: status === "needs_attention" ? "cancelled_payment" : null }]) });
+  renderAt("/payment-orders");
+  await screen.findByText("cs_unpaid");
+  expect(await screen.findByText(/取消客户: 7/)).toBeInTheDocument();
+  if (status === "cancelled") expect(screen.getByText("已取消（客户取消）")).toBeInTheDocument();
+  expect(screen.queryByText(/取消管理员:/)).not.toBeInTheDocument();
+});
+
 it("cancels an unpaid order only after confirmation", async () => {
   const order = { ...unpaidOrder };
   const backend = signedIn({

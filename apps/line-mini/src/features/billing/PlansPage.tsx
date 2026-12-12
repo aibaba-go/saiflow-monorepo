@@ -20,8 +20,9 @@ import { planName, UsageCard } from "./UsageCard";
 import { useUsage } from "./useUsage";
 import { Alert } from "../../components/ui/alert";
 import { alertDialog, confirmDialog } from "../../components/ui/dialogs";
-import { paymentAmount, payments } from "./payments";
-import { PaymentHistory } from "./PaymentHistory";
+import { paymentAmount, payments, pendingPayment, usePaymentOrders } from "./payments";
+import { PaymentReminder } from "./PaymentReminder";
+import { ApiError } from "../../services/errors";
 import { Button } from "../../components/ui/button";
 import { BottomSheet } from "../../components/ui/sheet";
 
@@ -119,6 +120,7 @@ export function PlansPage() {
   const client = useQueryClient();
   const { tenant } = useCurrentTenant();
   const usage = useUsage();
+  const orders = usePaymentOrders();
   const isUser = tenant !== null && tenant.kind !== "guest";
   const catalog = useQuery({
     queryKey: ["plans", tenant?.tenant_id],
@@ -148,6 +150,11 @@ export function PlansPage() {
       const active = resolveTenant(me, tenants, useTenantChoice.getState().id);
       return !controller.signal.aborted && me?.user_id === userId && active?.tenant_id === tenantId && can(active, "plan_apply");
     };
+    const existing = orders.data?.find(order => pendingPayment(order) && order.plan_code === plan.code && order.period === period);
+    if (existing) {
+      await alertDialog({ content: `${t("payments.pendingExists")} #${existing.id}`, confirmText: t("common.ok") }, controller.signal);
+      return;
+    }
     const priced = (period === "month" ? plan.monthly_price : plan.yearly_price) !== null;
     const option = priced ? plan.payments?.find((p) => p.period === period) : undefined;
     if (priced && !option) {
@@ -177,7 +184,10 @@ export function PlansPage() {
         await client.invalidateQueries({ queryKey: ["plan-applications", tenantId] });
       }
     } catch (cause) {
-      setError({ tenantId, cause });
+      if (stillCurrent()) {
+        setError({ tenantId, cause });
+        void client.invalidateQueries({ queryKey: ["payments", tenantId] });
+      }
     }
   });
 
@@ -200,6 +210,7 @@ export function PlansPage() {
         <h1 className="page__title plans__title">{t("plans.title")}</h1>
         <p className="plans__subtitle">{t(isUser ? "plans.subtitle" : "plans.guestNote")}</p>
       </div>
+      {mayApply && <PaymentReminder key={`${userId}:${tenantId}`} />}
       {isUser && <UsageCard />}
       {pending && (
         <Alert tone="warning">
@@ -211,6 +222,7 @@ export function PlansPage() {
         </Alert>
       )}
       <ErrorText error={error?.tenantId === tenantId ? error?.cause : null} />
+      {error && error.tenantId === tenantId && error.cause instanceof ApiError && error.cause.code === "payment_pending_exists" && <Link className="back-home" to="/orders">{t("payments.viewOrders")}</Link>}
       {applications.isError && <ErrorText error={applications.error} />}
       <div className="plans">
         {catalog.data.map((plan) => (
@@ -225,7 +237,6 @@ export function PlansPage() {
           />
         ))}
       </div>
-      {mayApply && tenantId !== undefined && <PaymentHistory tenantId={tenantId} />}
       <BottomSheet open={!!choosing && mayApply && !pending} onClose={() => setChoice(null)} label={t("plans.choosePeriod")}>
         <div className="section__label">{t("plans.choosePeriod")}</div>
         <div role="listbox" aria-label={t("plans.choosePeriod")} className="choice-list">

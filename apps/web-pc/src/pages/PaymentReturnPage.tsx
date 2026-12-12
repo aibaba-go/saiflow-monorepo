@@ -66,7 +66,7 @@ function ResultPoll({ sessionId, tenantId }: { sessionId: string; tenantId: numb
       void client.invalidateQueries({ queryKey: ["payments", tenantId] });
     }
   }, [client, order?.status, tenantId]);
-  const links = <Space><Link to="/plans">{t("payments.plans")}</Link><Link to="/">{t("common.home")}</Link></Space>;
+  const links = <Space><Link to="/orders">{t("payments.viewOrders")}</Link><Link to="/plans">{t("payments.plans")}</Link><Link to="/">{t("common.home")}</Link></Space>;
   if (!sessionId || (result.error instanceof ApiError && result.error.status === 404)) return <Result status="404" title={t("payments.notFound")} extra={links} />;
   if (result.isError) return <><ErrorText error={result.error} />{links}</>;
   if (!order || ["pending", "confirming"].includes(order.status)) return <Result icon={timedOut ? undefined : <Spin />} title={t(timedOut ? "payments.timeout" : "payments.confirming")} extra={links} />;

@@ -3,7 +3,7 @@ import { Alert, Button, Space, Spin } from "antd";
 import { useState } from "react";
 
 import { PlanPeriodDialog } from "../billing/PayDialog";
-import { PaymentHistory } from "../billing/PaymentHistory";
+import { PaymentReminder } from "../billing/PaymentReminder";
 import { formatTHB } from "../billing/money";
 import { applicableAction, type CatalogPlan } from "../billing/planRules";
 import { planName, UsageCard } from "../billing/UsageCard";
@@ -142,6 +142,7 @@ export function PlansPage() {
           />
         )}
         {applications.isError && <ErrorText error={applications.error} />}
+        {mayApply && <PaymentReminder key={tenant?.tenant_id} />}
         <UsageCard showPlanExpiryAlert />
         <section className="pc-plans" aria-labelledby="plans-heading">
           <div className="pc-plans__intro">
@@ -161,7 +162,6 @@ export function PlansPage() {
             ))}
           </div>
         </section>
-        {mayApply && <PaymentHistory key={tenant?.tenant_id} />}
         {choosing && mayApply && !pending && applications.isSuccess && (
           <PlanPeriodDialog key={`${tenantId}:${choosing.code}`} plan={choosing} onApply={(period) => apply(choosing, period)} onClose={() => setChoice(null)} />
         )}

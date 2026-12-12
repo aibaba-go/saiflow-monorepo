@@ -1,8 +1,9 @@
-import { App, Button, Menu, Spin, Typography } from "antd";
+import { App, Badge, Button, Menu, Spin, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 
 import { useIdentity, useMyTenants } from "../auth/session";
+import { pendingPayment, usePaymentOrders } from "../billing/payments";
 import { ErrorText } from "../components/ErrorText";
 import { useT, type MessageKey } from "../i18n";
 import { anyConfirmPending } from "../ocr/confirmAfterLogin";
@@ -39,6 +40,7 @@ export const MENU: MenuItem[] = [
   { key: "reports", path: "/reports", label: "nav.reports" },
   { key: "dataSources", path: "/data-sources", label: "nav.dataSources" },
   { key: "plans", path: "/plans", label: "nav.plans" },
+  { key: "orders", path: "/orders", label: "payments.orders" },
   { key: "notifications", path: "/notifications", label: "nav.notifications" },
   { key: "profile", path: "/profile", label: "nav.profile" },
 ];
@@ -154,11 +156,14 @@ export function AppLayout() {
   const tenantsLoaded = useTenantChoice((s) => s.tenants) !== null;
   const loaded = guest || tenantsLoaded;
   const { tenant } = useTenant();
+  const orders = usePaymentOrders();
+  const pendingCount = orders.isSuccess ? orders.data?.filter(pendingPayment).length ?? 0 : 0;
   const { access: reports } = useReportAccess();
   // Roles only in an organization, for those holding role management; Reviews for holders
   // of a review permission; Review settings for the owner (FR-SYS-094).
   const org = tenant?.kind === "organization";
   const hidden = [
+    ...(can(tenant, "plan_apply") ? [] : ["orders"]),
     ...(can(tenant, "upload_ocr") ? [] : ["upload"]),
     ...(can(tenant, "verify_own") || can(tenant, "verify_others") ? [] : ["verify"]),
     ...(org && can(tenant, "role_manage") ? [] : ["roles"]),
@@ -180,6 +185,7 @@ export function AppLayout() {
           <Icon name={ICONS[m.key] ?? "file"} />
         </span>
         <span className="pc-nav-label">{t(m.label)}</span>
+        {m.key === "orders" && pendingCount > 0 && <Badge count={pendingCount} title={t("payments.pendingCount", { n: pendingCount })} />}
       </Link>
     ),
   });

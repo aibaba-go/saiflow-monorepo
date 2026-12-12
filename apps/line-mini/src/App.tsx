@@ -27,6 +27,7 @@ import { ReviewQueuePage } from "./features/reviews/ReviewQueuePage";
 import { ReviewSettingsPage } from "./features/reviews/ReviewSettingsPage";
 import { InvitePage } from "./features/invite/InvitePage";
 import { PlansPage } from "./features/billing/PlansPage";
+import { OrdersPage } from "./features/billing/OrdersPage";
 import { PaymentReturnPage } from "./features/billing/PaymentReturnPage";
 import { NotificationsPage } from "./features/notifications/NotificationsPage";
 import { TabBar } from "./components/TabBar";
@@ -173,6 +174,7 @@ function MainShell() {
         <Route path="/reviews/:id" element={<ReviewDetailPage />} />
         <Route path="/invite" element={<InvitePage />} />
         <Route path="/plans" element={<PlansPage />} />
+        <Route path="/orders" element={<OrdersPage />} />
         <Route path="/billing/return" element={<PaymentReturnPage />} />
         <Route path="/scan/confirm" element={<ConfirmPage />} />
         <Route path="/scan/jobs/:id/progress" element={<ProcessingPage />} />

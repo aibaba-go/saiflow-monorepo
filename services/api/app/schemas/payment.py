@@ -72,17 +72,27 @@ class PaymentOrderOut(BaseModel):
     activated_at: datetime | None
     resolved_at: datetime | None
     cancelled_at: datetime | None = None
+    payment_deadline: datetime
+    can_resume: bool
+    can_cancel: bool
+    cancellation_source: Literal["customer", "admin"] | None
     subscription_starts_at: datetime | None
     subscription_ends_at: datetime | None
 
 
 class AdminPaymentOrderOut(PaymentOrderOut):
     cancelled_by_admin_id: int | None = None
+    cancelled_by_user_id: int | None = None
 
 
 class PaymentCreatedOut(BaseModel):
     order: PaymentOrderOut
     payment_url: str
+
+
+class PaymentResumedOut(BaseModel):
+    order: PaymentOrderOut
+    payment_url: str | None
 
 
 class PaymentResolveIn(LooseRequest):

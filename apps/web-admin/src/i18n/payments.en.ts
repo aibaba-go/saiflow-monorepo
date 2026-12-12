@@ -43,6 +43,8 @@ export const paymentsEn = {
   "payments.cancelSuccess": "Order cancelled. The subscription and quota are unchanged; the customer can return to plans to start a new payment.",
   "payments.cancelled": "Cancelled",
   "payments.cancelledBy": "Cancelled by admin",
+  "payments.cancelledByCustomer": "Cancelled by customer",
+  "payments.customerCancelledStatus": "Cancelled (by customer)",
   "payments.reason.cancelled_payment": "Payment after cancellation",
   "err.payment_cancel_not_allowed": "This order is paid, activated or resolved and cannot be cancelled.",
   "err.payment_cancel_processing": "Stripe is processing the payment. Cancellation is not allowed; recheck later.",

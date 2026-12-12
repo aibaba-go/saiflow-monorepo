@@ -69,6 +69,7 @@ export function PaymentReturnPage() {
         <Button onClick={() => openLogin(pathname + search)}>{t("login.title")}</Button>
       )}
       <nav className="flex gap-4">
+        <Link className="back-home" to="/orders">{t("payments.viewOrders")}</Link>
         <Link className="back-home" to="/plans">{t("payments.plans")}</Link>
         <Link className="back-home" to="/">{t("plans.backHome")}</Link>
       </nav>

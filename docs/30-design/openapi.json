@@ -307,6 +307,29 @@
             ],
             "title": "Applicant User Id"
           },
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "can_resume": {
+            "title": "Can Resume",
+            "type": "boolean"
+          },
+          "cancellation_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "customer",
+                  "admin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Source"
+          },
           "cancelled_at": {
             "anyOf": [
               {
@@ -329,6 +352,17 @@
               }
             ],
             "title": "Cancelled By Admin Id"
+          },
+          "cancelled_by_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By User Id"
           },
           "created_at": {
             "format": "date-time",
@@ -358,6 +392,11 @@
               }
             ],
             "title": "Paid At"
+          },
+          "payment_deadline": {
+            "format": "date-time",
+            "title": "Payment Deadline",
+            "type": "string"
           },
           "payment_intent_id": {
             "anyOf": [
@@ -517,6 +556,10 @@
           "paid_at",
           "activated_at",
           "resolved_at",
+          "payment_deadline",
+          "can_resume",
+          "can_cancel",
+          "cancellation_source",
           "subscription_starts_at",
           "subscription_ends_at"
         ],
@@ -6120,6 +6163,29 @@
             ],
             "title": "Applicant User Id"
           },
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "can_resume": {
+            "title": "Can Resume",
+            "type": "boolean"
+          },
+          "cancellation_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "customer",
+                  "admin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Source"
+          },
           "cancelled_at": {
             "anyOf": [
               {
@@ -6160,6 +6226,11 @@
               }
             ],
             "title": "Paid At"
+          },
+          "payment_deadline": {
+            "format": "date-time",
+            "title": "Payment Deadline",
+            "type": "string"
           },
           "payment_intent_id": {
             "anyOf": [
@@ -6319,6 +6390,10 @@
           "paid_at",
           "activated_at",
           "resolved_at",
+          "payment_deadline",
+          "can_resume",
+          "can_cancel",
+          "cancellation_source",
           "subscription_starts_at",
           "subscription_ends_at"
         ],
@@ -6340,6 +6415,30 @@
           }
         },
         "title": "PaymentResolveIn",
+        "type": "object"
+      },
+      "PaymentResumedOut": {
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/PaymentOrderOut"
+          },
+          "payment_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Url"
+          }
+        },
+        "required": [
+          "order",
+          "payment_url"
+        ],
+        "title": "PaymentResumedOut",
         "type": "object"
       },
       "PendingConfirmation": {
@@ -20561,6 +20660,186 @@
           }
         },
         "summary": "Payment Result",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/billing/payments/{order_id}/cancel": {
+      "post": {
+        "operationId": "cancelCustomerPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Payment",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/billing/payments/{order_id}/recheck": {
+      "post": {
+        "operationId": "recheckCustomerPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recheck Payment",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/billing/payments/{order_id}/resume": {
+      "post": {
+        "operationId": "resumePayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResumedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Payment",
         "tags": [
           "payments"
         ]

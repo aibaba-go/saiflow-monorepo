@@ -12,8 +12,13 @@ from app.dependencies import (
     require_csrf_header,
 )
 from app.schemas.loose import ensure_text
-from app.schemas.payment import PaymentCreatedOut, PaymentOrderIn, PaymentOrderOut
-from app.services import payment_order_service, payment_webhook_service
+from app.schemas.payment import (
+    PaymentCreatedOut,
+    PaymentOrderIn,
+    PaymentOrderOut,
+    PaymentResumedOut,
+)
+from app.services import customer_payment_service, payment_order_service, payment_webhook_service
 from app.services.tenant_access import TenantContext
 
 router = APIRouter(
@@ -54,6 +59,36 @@ async def payment_result(
     session_id: Annotated[str, Query(min_length=1, max_length=255)],
 ) -> dict:
     order = await payment_order_service.by_session(db, ctx, gateway, session_id)
+    return await payment_order_service.serialize(db, order)
+
+
+@router.post("/{order_id}/resume", operation_id="resumePayment", response_model=PaymentResumedOut)
+async def resume_payment(order_id: int, ctx: Tenant, db: Db, request: Request) -> dict:
+    await customer_payment_service.authorized_order(db, ctx, order_id)
+    order, url = await customer_payment_service.resume(
+        db, ctx, get_stripe_gateway(request), order_id
+    )
+    return {"order": await payment_order_service.serialize(db, order), "payment_url": url}
+
+
+@router.post(
+    "/{order_id}/cancel", operation_id="cancelCustomerPayment", response_model=PaymentOrderOut
+)
+async def cancel_payment(order_id: int, ctx: Tenant, db: Db, request: Request) -> dict:
+    order = await customer_payment_service.authorized_order(db, ctx, order_id)
+    if order.status != "cancelled" or order.cancelled_at is None:
+        order = await customer_payment_service.cancel(
+            db, ctx, get_stripe_gateway(request), order_id
+        )
+    return await payment_order_service.serialize(db, order)
+
+
+@router.post(
+    "/{order_id}/recheck", operation_id="recheckCustomerPayment", response_model=PaymentOrderOut
+)
+async def recheck_payment(order_id: int, ctx: Tenant, db: Db, request: Request) -> dict:
+    await customer_payment_service.authorized_order(db, ctx, order_id)
+    order = await customer_payment_service.recheck(db, ctx, get_stripe_gateway(request), order_id)
     return await payment_order_service.serialize(db, order)
 
 

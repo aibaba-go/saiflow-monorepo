@@ -75,6 +75,7 @@ async def reconcile(
                 livemode=session["livemode"],
                 cancelled_at=source.cancelled_at,
                 cancelled_by_admin_id=source.cancelled_by_admin_id,
+                cancelled_by_user_id=source.cancelled_by_user_id,
             )
             db.add(evidence)
         evidence.stripe_session_id = session_id
@@ -343,13 +344,24 @@ async def cancel_sessions(gateway: StripeGateway, order: PaymentOrder) -> list[d
 
 
 async def cancel(
-    db: AsyncSession, gateway: StripeGateway, admin_id: int, order_id: int
+    db: AsyncSession,
+    gateway: StripeGateway,
+    admin_id: int,
+    order_id: int,
+    *,
+    actor: Actor | None = None,
 ) -> PaymentOrder:
+    actor = actor or Actor("admin", admin_id)
     order = await payment_repo.order(db, order_id, lock=True)
     if order is None:
         raise not_found()
     if order.status == "cancelled" and order.cancelled_at is not None:
         return order
+    if actor.type == "user":
+        from app.services.payment_order_service import customer_actionable
+
+        if not customer_actionable(order):
+            raise cancel_error("not_allowed")
     if (
         order.cancelled_at is not None
         or order.paid_at is not None
@@ -389,8 +401,8 @@ async def cancel(
             await record(
                 db,
                 AuditEvent(
-                    "admin",
-                    str(admin_id),
+                    actor.type,
+                    str(actor.id),
                     "payment_order.cancel_failed",
                     "payment_order",
                     str(order.id),
@@ -400,10 +412,12 @@ async def cancel(
             await db.commit()
         raise
     order.status, order.reason = "cancelled", None
-    order.cancelled_at, order.cancelled_by_admin_id = utcnow(), admin_id
-    await record(
-        db, Actor("admin", admin_id).event("payment_order.cancel", "payment_order", order.id)
-    )
+    order.cancelled_at = utcnow()
+    if actor.type == "user":
+        order.cancelled_by_user_id = actor.id
+    else:
+        order.cancelled_by_admin_id = actor.id
+    await record(db, actor.event("payment_order.cancel", "payment_order", order.id))
     await db.commit()
     return order
 

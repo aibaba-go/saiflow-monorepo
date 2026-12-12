@@ -21,7 +21,7 @@ async def test_processing_schema_and_runtime_permissions(db):
     )
     assert TABLES <= names
     assert all(f"{SCHEMA}.{name}" in Base.metadata.tables for name in TABLES)
-    assert await db.scalar(text("SELECT version_num FROM alembic_version")) == "0033"
+    assert await db.scalar(text("SELECT version_num FROM alembic_version")) == "0034"
     for role in ("saiflow_v3_app", "saiflow_v3_query"):
         for name in TABLES:
             for privilege in ("SELECT", "INSERT"):

@@ -48,6 +48,14 @@ async def create(
         raise
     await xact_lock(db, subscription_service.TENANT_LOCK, ctx.tenant_id)
     now = utcnow()
+    pending = await payment_repo.pending_order(db, ctx.tenant_id, code, period, now)
+    if pending is not None:
+        raise AppError(
+            409,
+            "payment_pending_exists",
+            "payments.pendingExists",
+            details={"order_id": pending.id},
+        )
     sub = await subscription_service.current(db, ctx.tenant_id, now)
     if await payment_repo.pending_application(db, ctx.tenant_id) or (
         subscription_service.is_active(sub, now) and sub.plan_code != plan.code
@@ -80,10 +88,14 @@ async def create(
         db, Actor("user", ctx.user_id).event("payment_order.create", "payment_order", order.id)
     )
     await db.commit()
+    return order, payment_url(order)
+
+
+def payment_url(order: PaymentOrder) -> str:
     url = urlsplit(order.link_url)
     query = [(key, value) for key, value in parse_qsl(url.query) if key != "client_reference_id"]
     query.append(("client_reference_id", order.reference))
-    return order, urlunsplit((url.scheme, url.netloc, url.path, urlencode(query), url.fragment))
+    return urlunsplit((url.scheme, url.netloc, url.path, urlencode(query), url.fragment))
 
 
 async def list_for_tenant(db: AsyncSession, ctx: TenantContext) -> list[PaymentOrder]:
@@ -104,12 +116,25 @@ async def by_session(
     return order
 
 
+def customer_actionable(order: PaymentOrder) -> bool:
+    return (
+        order.status == "pending"
+        and order.created_at + timedelta(hours=24) > utcnow()
+        and order.cancelled_at is None
+        and order.paid_at is None
+        and order.subscription_id is None
+        and order.activated_at is None
+    )
+
+
 async def serialize(db: AsyncSession, order: PaymentOrder, *, admin: bool = False) -> dict:
     excluded = {
         "reference",
         "link_url",
         "resolved_by_admin_id",
         "cancelled_by_admin_id",
+        "cancelled_by_user_id",
+        "link_id",
         "closed_session_ids",
     }
     data = {
@@ -119,6 +144,17 @@ async def serialize(db: AsyncSession, order: PaymentOrder, *, admin: bool = Fals
     }
     if admin:
         data["cancelled_by_admin_id"] = order.cancelled_by_admin_id
+        data["cancelled_by_user_id"] = order.cancelled_by_user_id
+    data["payment_deadline"] = order.created_at + timedelta(hours=24)
+    data["can_resume"] = customer_actionable(order)
+    data["can_cancel"] = data["can_resume"]
+    data["cancellation_source"] = (
+        "customer"
+        if order.cancelled_by_user_id is not None
+        else "admin"
+        if order.cancelled_by_admin_id is not None
+        else None
+    )
     if order.status == "pending" and order.created_at + timedelta(hours=24) <= utcnow():
         data["status"] = "expired"
     sub = await db.get(Subscription, order.subscription_id) if order.subscription_id else None

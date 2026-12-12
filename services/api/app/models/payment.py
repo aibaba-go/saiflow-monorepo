@@ -77,6 +77,7 @@ class PaymentOrder(Base):
     cancelled_by_admin_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("admin_accounts.id")
     )
+    cancelled_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
     closed_session_ids: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
 
 

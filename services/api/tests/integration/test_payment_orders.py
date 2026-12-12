@@ -90,12 +90,12 @@ async def test_create_and_expiry(api, db, line, mail):
 async def test_admin_filters_displayed_expiry(api, db, line, mail):
     _, owner, _, org, admin = await setup_payment(api, db, line, mail)
     old, _ = await create_payment(owner, org)
-    fresh, _ = await create_payment(owner, org)
     await db.execute(
         text("update payment_orders set created_at=created_at-interval '25 hours' where id=:id"),
         {"id": old["id"]},
     )
     await db.commit()
+    fresh, _ = await create_payment(owner, org)
     expired = await admin.get("/api/v1/admin/payment-orders", params={"status": "expired"})
     pending = await admin.get("/api/v1/admin/payment-orders", params={"status": "pending"})
     assert expired.status_code == pending.status_code == 200
@@ -197,6 +197,8 @@ async def test_removed_link_returns_conflict_and_permissions(api, db, line, mail
 async def test_link_replacement_preserves_old_order_snapshot(api, db, line, mail):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
     old, _ = await create_payment(owner, org)
+    await db.execute(text("update payment_orders set created_at=created_at-interval '25 hours'"))
+    await db.commit()
     fake.add_link(TEST_URL, amount=3500, currency="thb")
     assert (
         await admin.put("/api/v1/admin/plans/starter/payment-links/month", json={"url": TEST_URL})
