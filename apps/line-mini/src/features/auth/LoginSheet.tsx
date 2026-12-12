@@ -12,6 +12,7 @@ import { useSession } from "../../stores/session";
 import { EmailCodeButton } from "../profile/EmailCodeButton";
 import { checkEmail, checkNewPassword } from "./passwordRule";
 import {
+  authLiff,
   closeLogin,
   loginWithEmailCode,
   loginWithLineFromPanel,
@@ -52,6 +53,7 @@ function LoginView({ onForgot, linking = false }: { onForgot(): void; linking?: 
   const [error, setError] = useState<unknown>(null);
 
   const line = useSubmit(loginWithLineFromPanel);
+  const lineOn = authLiff().lineLogin !== false;
   const submit = useSubmit(async () => {
     const problem =
       method === "password" ? firstProblem(email, { password }) : firstProblem(email, linking ? { email_code: code } : { code });
@@ -73,7 +75,7 @@ function LoginView({ onForgot, linking = false }: { onForgot(): void; linking?: 
 
   return (
     <div className={s.view}>
-      {linking ? <p className={s.hint}>{t("line.bindHint")}</p> : <>
+      {linking ? <p className={s.hint}>{t("line.bindHint")}</p> : lineOn && <>
         <Button block variant="primary" className={s.line} loading={line.pending} onClick={() => void line.run()}>
           <LineIcon />{t("login.line")}
         </Button>
@@ -246,6 +248,7 @@ function LoginPanel() {
   const t = useT();
   const [view, setView] = useState<"login" | "reset">("login");
   const linking = useSession((st) => st.lineLinkOpen);
+  const subtitle = authLiff().lineLogin === false ? "login.emailSubtitle" : "login.subtitle";
   const title = linking ? t("line.bind") : view === "login" ? t("login.title") : t("login.resetTitle");
   return (
     <>
@@ -255,7 +258,7 @@ function LoginPanel() {
         </span>
         <div className={s.titles}>
           <h2 className={s.title}>{title}</h2>
-          <p className={s.subtitle}>{view === "login" ? t("login.subtitle") : t("login.resetSubtitle")}</p>
+          <p className={s.subtitle}>{view === "login" ? t(subtitle) : t("login.resetSubtitle")}</p>
         </div>
         <button type="button" className={s.close} aria-label={t("common.close")} onClick={closeLogin}>
           <X size={18} strokeWidth={1.9} aria-hidden="true" />

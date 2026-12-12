@@ -8,6 +8,9 @@ ARG VITE_LIFF_ID
 ENV VITE_LIFF_ID=$VITE_LIFF_ID
 ARG VITE_LINE_CHANNEL_ID
 ENV VITE_LINE_CHANNEL_ID=$VITE_LINE_CHANNEL_ID
+# line-mini only: "off" builds the mini app without LINE (test environment, FR-SYS-040).
+ARG VITE_LINE_LOGIN
+ENV VITE_LINE_LOGIN=$VITE_LINE_LOGIN
 RUN test -n "$APP" && corepack enable
 WORKDIR /repo
 COPY . .

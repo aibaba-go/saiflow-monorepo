@@ -1,6 +1,8 @@
 /** The part of the LIFF SDK the app uses. Only services/liff.ts talks to @line/liff;
  * everything else receives this interface, so tests can pass a fake. */
 export interface Liff {
+  /** false: this build has LINE switched off (FR-SYS-040); absent means LINE is on. */
+  lineLogin?: false;
   init(): Promise<void>;
   isLoggedIn(): boolean;
   isInClient(): boolean;

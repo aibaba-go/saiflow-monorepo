@@ -2,7 +2,7 @@ import { Bell, Building, Building2, ChevronRight, Globe, Layers, Plus, UserRound
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { logout, openLogin } from "../features/auth/session";
+import { authLiff, logout, openLogin } from "../features/auth/session";
 import { planName } from "../features/billing/UsageCard";
 import { useUsage } from "../features/billing/useUsage";
 import { pendingPayment, usePaymentOrders } from "../features/billing/payments";
@@ -130,7 +130,7 @@ export function MyPage() {
               </span>
               <div className={m["hero-body"]}>
                 <h2>{t("my.guest")}</h2>
-                <p>{t("my.guestHint")}</p>
+                <p>{t(authLiff().lineLogin === false ? "my.emailGuestHint" : "my.guestHint")}</p>
               </div>
             </div>
             <Button block variant="primary" loading={login.pending} onClick={() => void login.run()}>

@@ -4,6 +4,13 @@ export const apiBaseUrl: string = import.meta.env.VITE_API_BASE_URL ?? "";
 /** The LIFF app ID (public, set at build time from the GitHub variable LIFF_ID). */
 export const liffId: string = import.meta.env.VITE_LIFF_ID ?? "";
 
+/** Missing or unrecognized build settings must not disable LINE. */
+export function lineLoginAllowed(flag: string | undefined): boolean {
+  return flag !== "off";
+}
+
+export const lineLoginEnabled: boolean = lineLoginAllowed(import.meta.env.VITE_LINE_LOGIN as string | undefined);
+
 /** What decides the restricted local dev login (NFR-DEV-002). */
 export interface DevLoginEnv {
   /** import.meta.env.DEV: a Vite development server, never a production build. */

@@ -63,6 +63,8 @@ jobs:
           LIFF_ID: ${{ inputs.environment == 'production' && vars.LIFF_ID || vars.TEST_LIFF_ID }}
           # LINE Login channel ID for web-pc's LINE login: public, set in Settings → Variables
           LINE_CHANNEL_ID: ${{ inputs.environment == 'production' && vars.LINE_CHANNEL_ID || vars.TEST_LINE_CHANNEL_ID }}
+          # Fixed by target so production cannot inherit a test override (FR-SYS-040).
+          LINE_LOGIN: ${{ inputs.environment == 'production' && 'on' || 'off' }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
           docker build -t "$REGISTRY/saiflow-be-api:$IMAGE_TAG" --build-arg APP_VERSION="$SHA" services/api
@@ -70,6 +72,7 @@ jobs:
           for app in web-pc web-admin line-mini; do
             docker build -f scripts/docker/frontend.Dockerfile --build-arg APP="$app" \
               --build-arg VITE_LIFF_ID="$LIFF_ID" --build-arg VITE_LINE_CHANNEL_ID="$LINE_CHANNEL_ID" \
+              --build-arg VITE_LINE_LOGIN="$LINE_LOGIN" \
               -t "$REGISTRY/saiflow-fe-$app:$IMAGE_TAG" .
             docker push "$REGISTRY/saiflow-fe-$app:$IMAGE_TAG"
           done

@@ -131,7 +131,7 @@ export async function boot(): Promise<void> {
       deps.navigate("/invite");
     }
     if (intent?.mode === "link") {
-      store().set({ loginOpen: true, lineLinkOpen: true, registerOpen: false, loginReturnTo: intent.returnTo });
+      store().set({ loginOpen: true, lineLinkOpen: deps.liff.lineLogin !== false, registerOpen: false, loginReturnTo: intent.returnTo });
       deps.navigate(intent.returnTo);
     } else if (intent && deps.liff.isLoggedIn()) {
       await completeLogin(intent.returnTo);
@@ -168,6 +168,11 @@ export async function startLogin(returnTo: string = deps.currentPath()): Promise
   const { me, loginError } = store();
   if (me?.kind === "user" && !me.registered) {
     openLogin(returnTo); // FR-SYS-042: this server-authenticated user needs registration only
+    deps.navigate(returnTo);
+    return;
+  }
+  if (deps.liff.lineLogin === false) {
+    openLogin(returnTo);
     deps.navigate(returnTo);
     return;
   }

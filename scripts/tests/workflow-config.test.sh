@@ -42,6 +42,14 @@ check "frontend builds receive VITE_LINE_CHANNEL_ID" grep -qF -- '--build-arg VI
 check "frontend Dockerfile accepts VITE_LINE_CHANNEL_ID" grep -q "^ARG VITE_LINE_CHANNEL_ID$" "$docker_file"
 # shellcheck disable=SC2016  # literal Dockerfile text
 check "frontend Dockerfile passes VITE_LINE_CHANNEL_ID to the build" grep -qF 'ENV VITE_LINE_CHANNEL_ID=$VITE_LINE_CHANNEL_ID' "$docker_file"
+# test-env-without-line (AC-FR-SYS-040-06): production always builds with LINE on, test off
+check "production builds with LINE on and test with it off, from no variable" \
+  grep -qxF "          LINE_LOGIN: \${{ inputs.environment == 'production' && 'on' || 'off' }}" "$wf"
+# shellcheck disable=SC2016  # literal workflow text
+check "frontend builds receive VITE_LINE_LOGIN" grep -qF -- '--build-arg VITE_LINE_LOGIN="$LINE_LOGIN"' "$wf"
+check "frontend Dockerfile accepts VITE_LINE_LOGIN" grep -q "^ARG VITE_LINE_LOGIN$" "$docker_file"
+# shellcheck disable=SC2016  # literal Dockerfile text
+check "frontend Dockerfile passes VITE_LINE_LOGIN to the build" grep -qF 'ENV VITE_LINE_LOGIN=$VITE_LINE_LOGIN' "$docker_file"
 check "deploy input defaults to test (AC-FR-PLAT-005-08)" grep -qE '^        default: test$' "$wf"
 check "target is a required choice" grep -qE '^        type: choice$' "$wf"
 check "production and test are the allowed targets" grep -qF 'options: [test, production]' "$wf"

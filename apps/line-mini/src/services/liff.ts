@@ -1,10 +1,11 @@
 import liff from "@line/liff";
 
-import { devLoginEnabled } from "../config";
+import { devLoginEnabled, lineLoginEnabled } from "../config";
 import { localDevLiff } from "./devLiff";
 import { ApiError } from "./errors";
 import { logLiffInit, registerLiffDiagnostics } from "./liffDiagnostics";
 import type { Liff } from "./liffTypes";
+import { noLineLiff } from "./noLineLiff";
 
 export type { Liff } from "./liffTypes";
 
@@ -34,10 +35,9 @@ export function realLiff(liffId: string): Liff {
   return target;
 }
 
-/** The LIFF the app runs with: the real SDK, or the restricted local dev adapter only on a
- * Vite dev server with VITE_DEV_LOGIN=1 on a loopback host and same-origin API
- * (NFR-DEV-002). The DEV guard lets production builds drop the adapter. */
+/** Test builds skip LINE; local dev login retains its separate loopback and DEV guards. */
 export function appLiff(liffId: string): Liff {
+  if (!lineLoginEnabled) return noLineLiff();
   if (import.meta.env.DEV && devLoginEnabled()) {
     const target = localDevLiff();
     registerLiffDiagnostics(target, liffId, "dev");
