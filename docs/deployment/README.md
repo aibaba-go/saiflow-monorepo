@@ -3,8 +3,8 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.20.0
-updated: 2026-12-10
+version: 1.21.0
+updated: 2026-12-14
 owner: Product Engineering
 related: [ADR-008, ADR-012, ADR-013, FR-PLAT-005, FR-PLAT-006, FR-ENTRY-025]
 doc_source: manual
@@ -208,7 +208,7 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 
 ### 2.11 内网访问与 Archery（ADR-012）
 
-开发/测试环境有两台服务器，经独享的 VLAN 互连：`dev-saiflow-01`（公网 `38.60.156.234`，内网 `172.16.1.151`）运行 SaiFlow；`dev-saiflow-02`（公网 `38.60.254.45`，内网 `172.16.1.185`）运行 Archery。生产环境尚未部署，以后按同样方式配置。
+开发/测试环境有两台服务器，经独享的 VLAN 互连：`dev-saiflow-01`（公网 `38.60.156.234`，内网 `172.16.1.151`）运行 SaiFlow；`dev-saiflow-02`（公网 `38.60.254.45`，内网 `172.16.1.185`）运行 Archery。生产环境只有一台服务器（公网 `130.94.24.117`，内网 `10.73.151.250`），SaiFlow 与 Archery 同机；Caddy 在容器内，经本机内网地址访问 Archery，不能用 `127.0.0.1`。Archery 的端口只能发布在内网地址上（如 `10.73.151.250:9123:9123`），不能发布在 `0.0.0.0`，否则 Docker 会绕过防火墙把它暴露到公网。
 
 1. 以 `deploy` 在运行 SaiFlow 的服务器上编辑 `/opt/saiflow/.env`（保持权限 600），开发/测试环境的值如下：
 
@@ -218,11 +218,19 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
    ARCHERY_UPSTREAM=172.16.1.185:9123        # Archery 的内网 IPv4:端口
    ```
 
+   生产环境的值：
+
+   ```bash
+   DB_BIND_IP=10.73.151.250
+   ARCHERY_HOST=archery.aibaba.asia          # DNS 指向 130.94.24.117
+   ARCHERY_UPSTREAM=10.73.151.250:9123       # Archery 与 SaiFlow 同机，用本机内网地址
+   ```
+
    部署会校验：`DB_BIND_IP` 和 `ARCHERY_UPSTREAM` 必须是内网（私有）IPv4，否则在改动任何服务之前停止。
 2. 运行一次 `Deploy`。部署会把要加载的 Compose 文件写入 `.env` 的 `COMPOSE_FILE`，所以本文其他章节中在 `/opt/saiflow` 执行的 `docker compose` 命令会加载同样的配置。不要手动修改这一行；不要用 `-f compose.yaml` 单独启动服务，否则数据库端口和 Archery 入口会被收回。
-3. 在 Archery 中添加 PostgreSQL 实例：主机为运行 SaiFlow 的服务器的内网 IP（开发/测试为 `172.16.1.151`），端口 `5432`，账号和口令为 `.env` 中的 `POSTGRES_USER`、`POSTGRES_PASSWORD`。权限与审计在 Archery 内部配置。轮换管理员口令时，要同时更新 `.env` 和 Archery。
-4. Archery 放在 Caddy 后面，需要在 Archery 自己的配置里把 `https://dev-archery.aibaba.asia` 设为可信来源，否则登录时可能报 CSRF 错误（Archery 的配置不在本仓库内）。
-5. 验证：在 `dev-saiflow-02` 上执行 `nc -z -w 5 172.16.1.151 5432` 应成功；从公网执行 `nc -z -w 5 38.60.156.234 5432` 应失败；`https://dev-archery.aibaba.asia` 应显示 Archery 登录页。
+3. 在 Archery 中添加 PostgreSQL 实例：主机为运行 SaiFlow 的服务器的内网 IP（开发/测试为 `172.16.1.151`，生产为 `10.73.151.250`，不能用 `localhost`），端口 `5432`，账号和口令为 `.env` 中的 `POSTGRES_USER`、`POSTGRES_PASSWORD`。权限与审计在 Archery 内部配置。轮换管理员口令时，要同时更新 `.env` 和 Archery。
+4. Archery 放在 Caddy 后面，需要在 Archery 自己的配置里把 `https://dev-archery.aibaba.asia`（生产为 `https://archery.aibaba.asia`）设为可信来源，否则登录时可能报 CSRF 错误（Archery 的配置不在本仓库内）。
+5. 验证：在 `dev-saiflow-02` 上执行 `nc -z -w 5 172.16.1.151 5432` 应成功；从公网执行 `nc -z -w 5 38.60.156.234 5432` 应失败；`https://dev-archery.aibaba.asia` 应显示 Archery 登录页。生产：在本机执行 `nc -z -w 5 10.73.151.250 5432` 应成功；从公网执行 `nc -z -w 5 130.94.24.117 5432` 与 `nc -z -w 5 130.94.24.117 9123` 应失败；`https://archery.aibaba.asia` 应显示 Archery 登录页。
 
 ### 2.12 Stripe 一次性支付（ADR-014）
 
@@ -385,6 +393,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.21.0 | 2026-12-14 | Product Engineering | §2.11 增加生产环境的 Archery 入口：单台服务器、内网 `10.73.151.250`、`archery.aibaba.asia` → `10.73.151.250:9123` |
 | 1.20.0 | 2026-12-10 | Product Engineering | 增加 Stripe 双密钥、通知事件、返回占位符、逐档配置及迁移降级边界（ADR-014） |
 | 1.19.0 | 2026-12-06 | Product Engineering | QUERY_DB_PASSWORD 改为可选，未配置时复用同步库口令；保留业务查询角色最小权限并说明共享口令风险 |
 | 1.17.0 | 2026-12-06 | Product Engineering | 查询默认使用写入账号的只读会话，独立 reader 可选；写入账号连接预算覆盖两个查询副本 |

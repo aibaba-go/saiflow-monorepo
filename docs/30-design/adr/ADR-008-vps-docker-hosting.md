@@ -3,8 +3,8 @@ doc_id: ADR-008
 title: "ADR-008 — 运行环境改为 VPS + Docker，表单数据存 PostgreSQL jsonb"
 type: adr
 status: accepted
-version: 1.4.0
-updated: 2026-12-04
+version: 1.5.0
+updated: 2026-12-14
 owner: Product Engineering
 related: [ADR-001, ADR-005, ADR-006, ADR-007, ADR-012, NFR-SEC-001, NFR-SEC-002, NFR-SEC-009, NFR-DATA-005, OQ-7, OQ-8]
 doc_source: manual
@@ -32,7 +32,7 @@ accepted（2026-11-02，负责人确认；变更 `adopt-vps-docker`）
 
 | 项目 | 决定 |
 |------|------|
-| 服务器 | 两个独立环境，分属不同服务商，物理上不相通；SSH 均为 11022。每台服务器有一个公网 IP 和一个内网 IP，同一环境的服务器之间只经该环境独享的 VLAN 互连（ADR-012）。生产：`130.94.24.117`（内网访问与 Archery 尚未部署，部署时采用相同策略）。开发/测试（部署目标 `test`）：`dev-saiflow-01`（公网 `38.60.156.234`，内网 `172.16.1.151`）运行 SaiFlow 全部服务与 PostgreSQL；`dev-saiflow-02`（公网 `38.60.254.45`，内网 `172.16.1.185`）运行 Archery。原服务器位于 LightNode 曼谷机房，新服务器机房信息尚待负责人核验 |
+| 服务器 | 两个独立环境，分属不同服务商，物理上不相通；SSH 均为 11022。每台服务器有一个公网 IP 和一个内网 IP，同一环境的服务器之间只经该环境独享的 VLAN 互连（ADR-012）。生产：只有一台服务器 `130.94.24.117`（内网 `10.73.151.250`），SaiFlow 全部服务、PostgreSQL 与 Archery 都在这台机器上，策略与测试相同：数据库与 Archery 只发布在内网地址上，Archery 经 Caddy 对外。开发/测试（部署目标 `test`）：`dev-saiflow-01`（公网 `38.60.156.234`，内网 `172.16.1.151`）运行 SaiFlow 全部服务与 PostgreSQL；`dev-saiflow-02`（公网 `38.60.254.45`，内网 `172.16.1.185`）运行 Archery。原服务器位于 LightNode 曼谷机房，新服务器机房信息尚待负责人核验 |
 | 运行方式 | Docker Compose：PostgreSQL、后端 API、三个前端（LINE 小程序、web-pc 企业版、web-pc admin 后台）与 Caddy 反向代理 |
 | 入口 | Caddy 监听 80/443，自动申请 HTTPS 证书，按域名或路径转发到各容器，也可以转发到本环境专用内网中的服务（开发/测试环境的 Archery 入口 `dev-archery.aibaba.asia`，ADR-012）；其他容器端口不对公网开放 |
 | 数据库 | PostgreSQL（Docker 官方镜像，主版本 18），数据放 Docker 数据卷。本机应用容器经 Docker 内部网络访问；本环境其他服务器上的服务（目前是 Archery）只能经本环境专用内网访问：端口只绑定在本机内网 IP 上，不绑定公网 IP 或 0.0.0.0。数据库管理工具（Archery）可以使用 PostgreSQL 管理员账号连接，权限与审计由 Archery 内部策略控制；其他外部服务各用专用的最小权限账号。管理员可用 Archery，也可经 SSH 隧道访问（ADR-012） |
@@ -99,6 +99,7 @@ accepted（2026-11-02，负责人确认；变更 `adopt-vps-docker`）
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.5.0 | 2026-12-14 | Product Engineering | 生产只有一台服务器，内网 `10.73.151.250`，Archery 与 SaiFlow 同机，经 Caddy 以 `archery.aibaba.asia` 对外 |
 | 1.4.0 | 2026-12-04 | Product Engineering | `branch-deploy-flow`：develop 在 CI 通过后自动部署 test；手动部署 test 只接受 develop、production 只接受 release |
 | 1.3.0 | 2026-12-04 | Product Engineering | `db-intranet-access`：每个环境多台 VPS 经独享 VLAN 互连；数据库只接受本机 Docker 内部网络与本环境专用内网的连接；Archery 入口与管理员账号连接（ADR-012） |
 | 1.2.0 | 2026-11-17 | Product Engineering | `promote-new-production`：两个环境与目标隔离部署、独立测试卷、保留生产域名及 DNS 过渡代理、共用业务桶的临时安全边界 |
