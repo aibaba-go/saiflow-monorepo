@@ -118,7 +118,9 @@ done
 # outside, the original Host and X-Forwarded-Proto: https passed to the upstream
 monitor="$deploy/compose.monitor.yaml"
 monitor_site="$deploy/caddy-sites/monitor.caddy"
+# shellcheck disable=SC2016
 check "Monitor site is named by MONITOR_HOST" grep -qxF '{$MONITOR_HOST} {' "$monitor_site"
+# shellcheck disable=SC2016
 check "Monitor site proxies to MONITOR_UPSTREAM" grep -qF 'reverse_proxy {$MONITOR_UPSTREAM} {' "$monitor_site"
 check "Monitor site keeps the original Host" grep -qE '^\s*header_up Host \{host\}$' "$monitor_site"
 check "Monitor site sends X-Forwarded-Proto https" grep -qE '^\s*header_up X-Forwarded-Proto https$' "$monitor_site"
