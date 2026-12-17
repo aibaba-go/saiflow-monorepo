@@ -32,6 +32,7 @@ from app.models import (
     User,
 )
 from app.ocr import states
+from app.ocr.failure_reasons import public_code
 from app.permissions import Permission
 from app.services import audit_service, metering_service, sync_service
 from app.services.admin_query_service import like_literal
@@ -212,7 +213,7 @@ async def summaries(db: AsyncSession, jobs: list[OcrJob]) -> list[dict]:
                 "page_count": j.page_count or (f.page_count if f else 0) or 0,
                 "status": j.status,
                 "stage": stage(j),
-                "error_code": j.error_code,
+                "error_code": public_code(j.error_code),  # FR-OCR-029
                 "engine": j.engine,
                 "template_name": names.get(j.id),
                 "created_at": j.created_at,

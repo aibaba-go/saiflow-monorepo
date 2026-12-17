@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { translate, type MessageKey } from "../i18n";
 import { useLanguage } from "../stores/language";
 import { en, renderAt, signedIn, userEvent } from "../test/app";
 import { ORG, PERSONAL } from "../test/fixtures";
@@ -230,6 +231,55 @@ describe("recognition status (FR-SYS-128)", () => {
     expect(within(row).getByText(en("ocrerr.VENDOR_TIMEOUT"))).toBeInTheDocument();
     await userEvent.click(within(row).getByRole("button", { name: en("ocr.rerun") }));
     await waitFor(() => expect(api.count("POST /api/v1/ocr/jobs/j2/rerun")).toBe(1));
+  });
+
+  const REASONS = [
+    "OCR_UNAVAILABLE",
+    "VENDOR_TIMEOUT",
+    "VENDOR_TRANSPORT",
+    "OCR_CONTENT_FAILED",
+    "OCR_FILE_UNSUPPORTED",
+    "OCR_FILE_CORRUPTED",
+    "OCR_FILE_ENCRYPTED",
+    "FILE_MISSING",
+    "FILE_NOT_READY",
+    "VENDOR_UNCERTAIN",
+    "OCR_INTERNAL_ERROR",
+  ];
+
+  it.each(["en", "th", "zh"] as const)("every failure reason has its own %s text (128-03)", async (lang) => {
+    useLanguage.getState().setLang(lang);
+    signedIn({
+      "GET /api/v1/files/pending": () => json(200, []),
+      "GET /api/v1/ocr/jobs": jobsBy({
+        OCR_FAILED: REASONS.map((code) => job(code, "OCR_FAILED", { error_code: code })),
+      }),
+    });
+    renderAt("/upload");
+    const status = await screen.findByTestId("recognition-status");
+    const unknown = translate(lang, "ocrerr.unknown");
+    for (const code of REASONS) {
+      const text = translate(lang, `ocrerr.${code}` as MessageKey);
+      expect(text, code).not.toBe(unknown);
+      expect(text, code).not.toBe(`ocrerr.${code}`);
+      const row = (await within(status).findByText(`${code}.png`)).closest("tr") as HTMLElement;
+      expect(within(row).getByText(text)).toBeInTheDocument();
+    }
+  });
+
+  it("an unknown code shows the generic reason, never the code (128-04)", async () => {
+    signedIn({
+      "GET /api/v1/files/pending": () => json(200, []),
+      "GET /api/v1/ocr/jobs": jobsBy({
+        OCR_FAILED: [job("j9", "OCR_FAILED", { error_code: "SOMETHING_NEW" })],
+      }),
+    });
+    renderAt("/upload");
+    const status = await screen.findByTestId("recognition-status");
+    const row = (await within(status).findByText("j9.png")).closest("tr") as HTMLElement;
+    expect(within(row).getByText(en("ocrerr.unknown"))).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: en("ocr.rerun") })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("SOMETHING_NEW");
   });
 });
 

@@ -3,7 +3,9 @@
 - Per document: a service failure (timeout, transport, throttling, server error, balance or
   key problem) is retried `retry_per_document` times with backoff 2, 4, 8 … seconds; then the
   backup engine gets the same budget. A content failure (unreadable image, bad file) fails at
-  once, is not retried, is not sent to the backup, and does not count.
+  once, is not retried, is not sent to the backup, and does not count. For TextIn only the
+  documented file/content codes (`TEXTIN_CONTENT`) are content failures; any other code,
+  known or not, is a service failure.
 - Globally: consecutive service failures of the primary are counted in `ocr_engine_health`;
   at `switch_threshold` the primary is switched off, and documents go to the backup. Every
   `probe_interval_seconds` one document tries the primary first; a success switches back.
@@ -28,8 +30,20 @@ from app.services.ocr_settings_service import OcrSettings
 
 Kind = Literal["service", "content"]
 
-# TextIn codes that mean "try again" (main worker._is_retryable)
-TEXTIN_TRANSIENT = {"408", "429", "458", "459", "30203", "40306", "-1"}
+# TextIn's documented file/content problems; every other TextIn code is a service failure
+TEXTIN_CONTENT = {
+    "40004",
+    "40301",
+    "40302",
+    "40303",
+    "40304",
+    "40305",
+    "40422",
+    "40423",
+    "40424",
+    "40425",
+    "40428",
+}
 
 
 @dataclass
@@ -66,16 +80,7 @@ def classify(err: BaseException) -> Kind:
     if isinstance(err, (httpx.TimeoutException, httpx.TransportError)):
         return "service"
     if isinstance(err, TextInAPIError):
-        code = str(err.code)
-        if code in TEXTIN_TRANSIENT:
-            return "service"
-        status = err.http_status
-        if status is not None and (status in (408, 429) or status >= 500):
-            return "service"
-        numeric = int(code) if code.lstrip("-").isdigit() else None
-        if numeric is not None and 500 <= numeric < 600:
-            return "service"
-        return "content"
+        return "content" if str(err.code) in TEXTIN_CONTENT else "service"
     if isinstance(err, DocAIError):
         status = err.http_status
         if status is None:

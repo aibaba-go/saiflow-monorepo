@@ -3,8 +3,8 @@ doc_id: DES-004
 title: "SaiFlow — OCR 与提取流水线"
 type: design
 status: active
-version: 1.2.0
-updated: 2026-11-06
+version: 1.3.0
+updated: 2026-12-17
 owner: Product Engineering
 source: "EPIC-01, EPIC-02, EPIC-08"
 related: [DM-ExtractionPayload, DM-ConversionJob, DM-DocumentTemplate, DM-ExtractedField, DM-LineItem, NFR-PERF, NFR-I18N]
@@ -118,6 +118,34 @@ Cloud Functions 监听 Firestore 新建载荷事件。函数加载载荷记录�
 - 管理员发起重处理时，系统创建新的载荷版本或显式转换任务，不覆盖历史原始 JSON、模板版本或审计记录。
 - Dataflow 不是默认路径，仅可用于获批的批量回填、高吞吐或重处理；必须使用同一映射组件、版本固定和幂等约束。
 
+### 6.1 识别失败分类与原因代码（FR-OCR-021、FR-OCR-029）
+
+**分类**（`app/ocr/engines.py` 的 `classify`、`TEXTIN_CONTENT`）：
+
+- 文件或内容问题（content）不重试，也不切换备用引擎，不计入引擎健康。
+- 其余都按服务故障（service）处理：先按每份文档的重试次数退避重试，再切换备用引擎，并计入健康计数。
+- TextIn 业务码中，只有以下文件问题码算 content：40004、40301–40305、40422–40425、40428。其他 TextIn 码（包括 HTTP 200 里返回的 40431、40003、401xx、5xxxx，以及未知码）都算 service。
+- Document AI 中，401、403、404、408、429、≥500、凭据错误、响应不可用、超时和连接失败都算 service；其余 HTTP 错误（如 400、413）和文档级 `DOCUMENT` 错误算 content。
+
+**原因代码**（`app/ocr/failure_reasons.py`）：`ocr_jobs.error_code` 只写入下表中的代码。接口统一经 `public_code()` 输出，历史上的厂商代码在读取时换算，库中原值不改写。
+
+| 代码 | 含义 |
+|------|------|
+| `OCR_UNAVAILABLE` | 识别服务不可用（TextIn 非文件码、Document AI 服务错误、未知代码） |
+| `VENDOR_TIMEOUT` | 识别服务响应超时 |
+| `VENDOR_TRANSPORT` | 无法连接识别服务 |
+| `VENDOR_UNCERTAIN` | 中断后结果不确定（恢复流程判定） |
+| `OCR_CONTENT_FAILED` | 内容无法识别（TextIn 40004、40305、40424、40425；Document AI content 类错误） |
+| `OCR_FILE_UNSUPPORTED` | 文件类型或大小不支持（TextIn 40301–40304） |
+| `OCR_FILE_CORRUPTED` | 文件损坏（TextIn 40422、40428） |
+| `OCR_FILE_ENCRYPTED` | PDF 设有密码（TextIn 40423） |
+| `OCR_INTERNAL_ERROR` | 系统内部异常（含历史 `WORKER_ERROR`） |
+| `FILE_MISSING` | 原件丢失 |
+| `FILE_NOT_READY` | 文件尚未就绪 |
+
+- `ocr_jobs.error_message` 记录 `<厂商代码>: <消息>`（不超过 300 字符），仅供运维排查。它不经任何接口输出；Document AI 的消息不含厂商原文。
+- 前端（web-pc、line-mini）按 `ocrerr.<代码>` 显示带下一步提示的文案；未知代码显示通用原因，不显示代码本身。
+
 ## 7. 性能目标（来自 NFR-PERF）
 
 | 指标 | 目标 |
@@ -152,6 +180,7 @@ interface ConversionService {
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.3.0 | 2026-12-17 | Product Engineering | `ocr-failure-classification`：新增 §6.1 识别失败分类（TextIn 只有文件问题码不重试，其余重试并切换备用引擎）与原因代码表；`error_message` 仅供运维 |
 | 1.2.0 | 2026-11-06 | Product Engineering | `ocr-ui-parity`：§5 标准化与金额校验按实现改写（模板字段角色、±0.01 THB、只标记不改值）；置信度标注为 P1 未实现 |
 | 1.1.1 | 2026-10-18 | Product Engineering | 补充接收阶段上传进度：实际字节反馈与文件大小估算，完成确认后才报告 100%（FR-UPLOAD-010） |
 | 1.1.0 | 2026-10-07 | Product Engineering | 改为 TextIn → Firestore → Cloud Functions → Cloud SQL 的模板化转换流水线 |

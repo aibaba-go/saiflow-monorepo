@@ -3,6 +3,7 @@ import userEventLib from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { translate, type MessageKey } from "../../i18n";
 import { useLanguage } from "../../stores/language";
 import { PERSONAL, signedIn, USER } from "../../test/fixtures";
 import { json, mockApi } from "../../test/mockApi";
@@ -116,11 +117,45 @@ describe("processing page copied from main (FR-SYS-059, 116)", () => {
     });
     useLanguage.getState().setLang("zh");
     page("progress");
-    expect(await screen.findByText("识别服务响应超时。")).toBeInTheDocument();
+    expect(await screen.findByText("识别服务响应超时，请稍后重新识别。")).toBeInTheDocument();
     expect(screen.getByText("扫描次数已退还。")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "重新识别" }));
     await waitFor(() => expect(api.count(`POST ${JOB}/rerun`)).toBe(1));
     await waitFor(() => expect(api.count("GET /api/v1/ocr/jobs/j2")).toBeGreaterThan(0));
+  });
+
+  const REASONS = [
+    "OCR_UNAVAILABLE",
+    "VENDOR_TIMEOUT",
+    "VENDOR_TRANSPORT",
+    "OCR_CONTENT_FAILED",
+    "OCR_FILE_UNSUPPORTED",
+    "OCR_FILE_CORRUPTED",
+    "OCR_FILE_ENCRYPTED",
+    "FILE_MISSING",
+    "FILE_NOT_READY",
+    "VENDOR_UNCERTAIN",
+    "OCR_INTERNAL_ERROR",
+  ];
+
+  it.each(["en", "th", "zh"] as const)("every failure reason has its own %s text (059-03)", async (lang) => {
+    useLanguage.getState().setLang(lang);
+    for (const code of REASONS) {
+      mockApi({ [`GET ${JOB}`]: () => json(200, job("OCR_FAILED", { error_code: code })) });
+      const view = page("progress");
+      const text = translate(lang, `ocrerr.${code}` as MessageKey);
+      expect(text).not.toBe(`ocrerr.${code}`);
+      expect(text).not.toBe(translate(lang, "ocrerr.unknown"));
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
+  it("an unknown code shows the generic reason, never the code (059-03)", async () => {
+    mockApi({ [`GET ${JOB}`]: () => json(200, job("OCR_FAILED", { error_code: "SOMETHING_NEW" })) });
+    page("progress");
+    expect(await screen.findByText(translate("en", "ocrerr.unknown"))).toBeInTheDocument();
+    expect(screen.queryByText(/SOMETHING_NEW/)).toBeNull();
   });
 
   it("cancel while processing after confirm", async () => {

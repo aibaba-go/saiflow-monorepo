@@ -32,6 +32,7 @@ from app.ocr.engines import (
     build_engines,
     recognise,
 )
+from app.ocr.failure_reasons import reason_code
 from app.ocr.files import sniff
 from app.services import mapping_service, ocr_settings_service, upload_service
 from app.services.job_service import release_once
@@ -216,8 +217,8 @@ async def run_once(
     llm_transport=None,
 ) -> bool:
     """Process the oldest queued job; False when there was none. An unexpected error (a
-    storage or database hiccup) ends the job as WORKER_ERROR with its scans returned, so
-    it is never left mid-way (final review 1)."""
+    storage or database hiccup) ends the job as OCR_INTERNAL_ERROR with its scans returned,
+    so it is never left mid-way (final review 1)."""
     started = now()
     job_id = await _claim(sm, started)
     if job_id is None:
@@ -226,7 +227,7 @@ async def run_once(
         await _process(sm, store, settings, job_id, started, engines, sleep, now, llm_transport)
     except Exception:
         log.exception("ocr job %s failed unexpectedly", job_id)
-        await _finish(sm, job_id, states.FAILED, error_code="WORKER_ERROR")
+        await _finish(sm, job_id, states.FAILED, error_code="OCR_INTERNAL_ERROR")
     return True
 
 
@@ -271,8 +272,13 @@ async def _process(
         await _finish(sm, job_id, states.FAILED, error_code="OCR_UNAVAILABLE")
         return
     except EngineFailure as err:
-        code = "OCR_UNAVAILABLE" if err.kind == "service" and not err.code else err.code
-        await _finish(sm, job_id, states.FAILED, error_code=code, error_message=err.message)
+        await _finish(
+            sm,
+            job_id,
+            states.FAILED,
+            error_code=reason_code(err.code, err.kind),
+            error_message=f"{err.code}: {err.message}"[:300],
+        )
         return
     if await _cancel_requested(sm, job_id):
         await _finish(sm, job_id, states.CANCELLED)

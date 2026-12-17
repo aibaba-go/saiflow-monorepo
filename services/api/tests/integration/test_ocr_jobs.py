@@ -194,6 +194,38 @@ async def test_cancel_running_requests(api, line, store, db):
     assert r.json()["status"] == "CANCEL_REQUESTED"
 
 
+@pytest.mark.parametrize(
+    ("stored", "public"),
+    [
+        ("TEXTIN_ERROR_40431", "OCR_UNAVAILABLE"),  # AC-FR-OCR-029-04/05
+        ("TEXTIN_ERROR_40423", "OCR_FILE_ENCRYPTED"),  # AC-FR-OCR-029-05
+        ("DOCAI_ERROR_403", "OCR_UNAVAILABLE"),  # AC-FR-OCR-029-04/05
+        ("WORKER_ERROR", "OCR_INTERNAL_ERROR"),  # AC-FR-OCR-029-05
+        ("VENDOR_TIMEOUT", "VENDOR_TIMEOUT"),
+    ],
+)
+async def test_failed_job_shows_reason_not_vendor_code(api, line, store, db, stored, public):
+    await login(api, line)
+    job = (await new_job(api)).json()
+    await db.execute(
+        text(
+            "update ocr_jobs set status='FAILED', error_code=:c, "
+            "error_message=:c || ': projects/920915040833/processors/proc123' where id=:j"
+        ),
+        {"c": stored, "j": job["id"]},
+    )
+    await db.commit()
+    detail = await api.get(f"{JOBS}/{job['id']}")
+    listed = await api.get(JOBS)
+    item = next(j for j in listed.json()["items"] if j["id"] == job["id"])
+    assert detail.json()["error_code"] == item["error_code"] == public
+    for body in (detail.text, listed.text):
+        assert "TEXTIN_ERROR_" not in body and "DOCAI_ERROR_" not in body
+        assert "proc123" not in body and "error_message" not in body
+    kept = await db.execute(text("select error_code from ocr_jobs where id=:j"), {"j": job["id"]})
+    assert kept.scalar_one() == stored
+
+
 async def test_visibility_by_data_browse(api, line, store, db):  # AC-FR-OCR-017-05
     owner = client_like(api)
     me = await login(owner, line, "OWNER")

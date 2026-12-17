@@ -10,6 +10,7 @@ from app.clock import utcnow
 from app.db import create_sessionmaker
 from app.ocr import worker
 from app.ocr.engines import EngineFailure, EngineResult, EngineUnavailable, recognise
+from app.ocr.textin.errors import TextInAPIError
 from app.services.ocr_settings_service import OcrSettings
 from tests.integration.db_fixtures import login
 from tests.integration.test_ocr_jobs import new_job, scans_left
@@ -199,6 +200,48 @@ async def test_missing_key_engine_skipped(sm, selection):
         await _run(sm, {}, selection)
     with pytest.raises(EngineUnavailable):
         await _run(sm, {backup.name: backup}, replace(selection, backup_engine="none"))
+
+
+class TextInCodeEngine:
+    """TextIn answering HTTP 200 with a business code, as the real client raises it."""
+
+    name = "textin"
+
+    def __init__(self, code: str):
+        self.code, self.calls = code, 0
+
+    def run(self, *, kind, content, filename, pages):
+        self.calls += 1
+        raise TextInAPIError(self.code, "vendor says no", http_status=200)
+
+
+TEXTIN_FIRST = replace(SETTINGS, retry_per_document=1)
+
+
+@pytest.mark.parametrize("code", ["40431", "40003", "40101", "50207", "49999"])
+async def test_unlisted_textin_code_retries_then_docai(sm, db, code):  # AC-FR-OCR-021-06
+    primary = TextInCodeEngine(code)
+    backup = FakeEngine("google_docai")
+    sleeps = []
+    result = await _run(
+        sm, {"textin": primary, "google_docai": backup}, TEXTIN_FIRST, sleeps=sleeps
+    )
+    assert result.engine == "google_docai"
+    assert (primary.calls, backup.calls, sleeps) == (2, 1, [2])
+    assert (await _health(db, "textin")).consecutive_failures == 2
+
+
+@pytest.mark.parametrize("code", ["40004", "40302", "40422", "40423"])
+async def test_textin_file_code_fails_once(sm, db, code):  # AC-FR-OCR-021-07
+    primary = TextInCodeEngine(code)
+    backup = FakeEngine("google_docai")
+    sleeps = []
+    with pytest.raises(EngineFailure) as err:
+        await _run(sm, {"textin": primary, "google_docai": backup}, TEXTIN_FIRST, sleeps=sleeps)
+    assert err.value.kind == "content" and err.value.code == f"TEXTIN_ERROR_{code}"
+    assert (primary.calls, backup.calls, sleeps) == (1, 0, [])
+    health = await _health(db, "textin")
+    assert health is None or health.consecutive_failures == 0
 
 
 @pytest.mark.parametrize("failure", ["content", "service", "missing_key"])

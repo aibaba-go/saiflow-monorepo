@@ -221,12 +221,43 @@ def test_credentials_failure_is_service_and_hides_details(tmp_path):
         (TextInAPIError("500", "oops", http_status=500), "service"),
         (TextInAPIError("40306", "rate"), "service"),
         (TextInAPIError("40301", "image cannot be recognised"), "content"),
-        (TextInAPIError("400", "bad file", http_status=400), "content"),
         (ValueError("parse"), "content"),
     ],
 )
 def test_classify_codes(err, kind):
     assert classify(err) == kind
+
+
+# AC-FR-OCR-021-06/07: only TextIn's documented file/content codes fail at once
+@pytest.mark.parametrize(
+    "code",
+    ["40004", "40301", "40302", "40303", "40304", "40305"]
+    + ["40422", "40423", "40424", "40425", "40428"],
+)
+def test_textin_file_codes_are_content(code):
+    assert classify(TextInAPIError(code, "file problem", http_status=200)) == "content"
+    assert classify(TextInAPIError(int(code), "file problem", http_status=200)) == "content"
+
+
+@pytest.mark.parametrize(
+    ("code", "http_status"),
+    [
+        ("40431", 200),
+        ("40003", 200),
+        ("40101", 200),
+        ("40102", 200),
+        ("40103", 200),
+        ("40007", 200),
+        ("40008", 200),
+        ("40400", 200),
+        ("50207", 200),
+        ("49999", 200),
+        ("-1", None),
+        ("400", 400),
+    ],
+)
+def test_other_textin_codes_are_service(code, http_status):
+    assert classify(TextInAPIError(code, "vendor", http_status=http_status)) == "service"
 
 
 def _settings(**keys):

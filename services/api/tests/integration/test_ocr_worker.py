@@ -4,6 +4,7 @@ failures and cancellation with the reservation released once, recovery (Review F
 import asyncio
 from datetime import timedelta
 
+import httpx
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -12,6 +13,7 @@ from app.clock import utcnow
 from app.db import create_sessionmaker
 from app.ocr import worker
 from app.ocr.engines import EngineFailure, EngineResult
+from app.ocr.textin.errors import TextInAPIError
 from tests.integration.db_fixtures import login
 from tests.integration.test_ocr_jobs import new_job, scans_left
 from tests.integration.test_uploads import pdf
@@ -30,6 +32,8 @@ class FakeEngine:
         step = self.script.pop(0) if self.script else "ok"
         if step in ("service", "content"):
             raise EngineFailure(step, f"FAKE_{step.upper()}")
+        if isinstance(step, BaseException):
+            raise step
         return EngineResult(
             engine=self.name,
             raw={"llm_json": self.structured},
@@ -84,7 +88,7 @@ async def test_failure_releases_reservation_once(api, line, store, db, sm, app_s
     before = await scans_left(api)
     job = (await new_job(api, pdf(3), "c.pdf")).json()
     await run(sm, store, app_settings, {"textin": FakeEngine(script=["content"])})
-    assert tuple(await _status(db, job["id"]))[:2] == ("FAILED", "FAKE_CONTENT")
+    assert tuple(await _status(db, job["id"]))[:2] == ("FAILED", "OCR_CONTENT_FAILED")
     assert await scans_left(api) == before
     await worker.recover(sm, utcnow() + timedelta(hours=1))  # a later recovery changes nothing
     assert await scans_left(api) == before
@@ -231,8 +235,53 @@ async def test_unexpected_error_fails_the_job(api, line, store, db, sm, app_sett
 
     store.get = broken
     assert await run(sm, store, app_settings, {"textin": FakeEngine()}) is True
-    assert tuple(await _status(db, job["id"]))[:2] == ("FAILED", "WORKER_ERROR")
+    # AC-FR-OCR-029-03
+    assert tuple(await _status(db, job["id"]))[:2] == ("FAILED", "OCR_INTERNAL_ERROR")
     assert await scans_left(api) == before
+
+
+async def _no_backup(db):
+    for key, value in (("ocr_primary_engine", "textin"), ("ocr_backup_engine", "none")):
+        await db.execute(
+            text("update system_settings set value=to_jsonb(cast(:v as text)) where key=:k"),
+            {"k": key, "v": value},
+        )
+    await db.commit()
+
+
+def _textin(code):
+    return TextInAPIError(code, "vendor detail", http_status=200)
+
+
+@pytest.mark.parametrize(
+    ("failure", "reason", "vendor"),
+    [
+        (lambda: _textin("40431"), "OCR_UNAVAILABLE", "TEXTIN_ERROR_40431"),  # 029-01
+        (lambda: httpx.ReadTimeout("slow"), "VENDOR_TIMEOUT", "VENDOR_TIMEOUT"),  # 029-01
+        (lambda: httpx.ConnectError("down"), "VENDOR_TRANSPORT", "VENDOR_TRANSPORT"),  # 029-01
+        (lambda: _textin("40302"), "OCR_FILE_UNSUPPORTED", "TEXTIN_ERROR_40302"),  # 029-02
+        (lambda: _textin("40422"), "OCR_FILE_CORRUPTED", "TEXTIN_ERROR_40422"),  # 029-02
+        (lambda: _textin("40423"), "OCR_FILE_ENCRYPTED", "TEXTIN_ERROR_40423"),  # 029-02
+        (lambda: _textin("40004"), "OCR_CONTENT_FAILED", "TEXTIN_ERROR_40004"),  # 029-02
+    ],
+)
+async def test_failure_reason_and_internal_vendor_code(
+    api, line, store, db, sm, app_settings, failure, reason, vendor
+):
+    await login(api, line)
+    await _no_backup(db)
+    job = (await new_job(api)).json()
+    engine = FakeEngine(script=[failure() for _ in range(10)])
+    await run(sm, store, app_settings, {"textin": engine})
+    row = (
+        await db.execute(
+            text("select status, error_code, error_message from ocr_jobs where id=:j"),
+            {"j": job["id"]},
+        )
+    ).one()
+    assert (row.status, row.error_code) == ("FAILED", reason)
+    assert row.error_message.startswith(f"{vendor}: ")
+    assert len(row.error_message) <= 300
 
 
 async def test_periodic_recovery_in_the_loop(api, line, store, db, sm, app_settings, monkeypatch):
