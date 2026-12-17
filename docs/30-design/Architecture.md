@@ -3,8 +3,8 @@ doc_id: DES-001
 title: "SaiFlow — 系统架构"
 type: design
 status: active
-version: 3.17.0
-updated: 2026-12-10
+version: 3.18.0
+updated: 2026-12-17
 owner: Product Engineering
 source: "PRD-001 v3.3 §3.1, §3.2, §4, §4.9, §5; ADR-008"
 related: [DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, OCR-Pipeline, API-Spec, NFR-SEC, ADR-006, ADR-008, ADR-012]
@@ -92,7 +92,7 @@ graph TB
 | 结果同步服务（`saiflow-be-sync`） | 独立串行进程，将确认 / 终审通过的模板结果写入同一 PostgreSQL 服务中的多个独立同步库；平台 admin 配置字段映射或受控 SQL，目标表预建；目标事务先提交，再登记业务同步状态，失败幂等重试，不调用 OCR / 大模型 | FR-ENTRY-010/011 |
 | OCR 引擎（首选/备用） | 对单据图像执行 OCR，返回原始 JSON | §3.2、§4.2、§4.6 |
 | 大模型 | 模板匹配；按模板结构化转换并给出字段置信度 | §3.2、§4.2 |
-| Caddy | HTTPS 入口；按域名或路径转发到前端与后端容器；开发/测试环境另经内网转发 Archery 入口 | ADR-008、ADR-012 |
+| Caddy | HTTPS 入口；按域名或路径转发到前端与后端容器；另经本环境专用内网转发 Archery 与自研 Monitor 监控服务的入口 | ADR-008、ADR-012 |
 | PostgreSQL | 表单数据：原始识别载荷与结构化结果（jsonb）、单据的版本、状态、核验与复核记录；系统数据：用户与身份、租户与成员、角色、套餐与订阅、申请、通知、文件元数据、识别任务、模板、系统参数、操作日志、admin 账号 | ADR-008 |
 | 私有 GCS | 原件、导入与导出文件、头像等对象；单独的数据库备份桶 | §4.4、ADR-008 |
 | 服务器环境变量文件 | 数据库口令、OCR 引擎与大模型密钥、GCP 服务账号密钥 | §4.6、NFR-SEC-009 |
@@ -202,6 +202,7 @@ v2 中列为 proposed 的 ADR-002（可插拔 OCR 引擎）已由 PRD §4.6 的�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 3.18.0 | 2026-12-17 | Product Engineering | Caddy 增加自研 Monitor 监控服务的内网入口（`monitor-entry`，ADR-008） |
 | 3.17.0 | 2026-12-10 | Product Engineering | 增加版本级下游处理、系统状态限定写入、有效分页与独立实时监控边界（FR-ENTRY-030..041，ADR-013） |
 | 3.16.0 | 2026-12-06 | Product Engineering | ADR-013 §4 修订：同步库查询默认复用写入账号的只读会话，独立只读账号可选 |
 | 3.15.0 | 2026-12-05 | Product Engineering | ADR-013：独立双副本只读查询、配对租户授权、PostgreSQL 配额与应用密钥查看边界 |

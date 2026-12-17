@@ -3,8 +3,8 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.21.0
-updated: 2026-12-14
+version: 1.22.0
+updated: 2026-12-17
 owner: Product Engineering
 related: [ADR-008, ADR-012, ADR-013, FR-PLAT-005, FR-PLAT-006, FR-ENTRY-025]
 doc_source: manual
@@ -232,6 +232,24 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 4. Archery 放在 Caddy 后面，需要在 Archery 自己的配置里把 `https://dev-archery.aibaba.asia`（生产为 `https://archery.aibaba.asia`）设为可信来源，否则登录时可能报 CSRF 错误（Archery 的配置不在本仓库内）。
 5. 验证：在 `dev-saiflow-02` 上执行 `nc -z -w 5 172.16.1.151 5432` 应成功；从公网执行 `nc -z -w 5 38.60.156.234 5432` 应失败；`https://dev-archery.aibaba.asia` 应显示 Archery 登录页。生产：在本机执行 `nc -z -w 5 10.73.151.250 5432` 应成功；从公网执行 `nc -z -w 5 130.94.24.117 5432` 与 `nc -z -w 5 130.94.24.117 9123` 应失败；`https://archery.aibaba.asia` 应显示 Archery 登录页。
 
+### 2.11.1 Monitor 监控服务入口
+
+自研的 Monitor 监控服务与 Archery 用同一种方式经 Caddy 对外：Caddy 用 HTTPS 对外，经本环境专用内网以 HTTP 转发，转发时保留原始 `Host`，并带上 `X-Forwarded-Proto: https`。入口对公网开放，不限制来源 IP，访问控制依赖 Monitor 自身的登录。
+
+1. 以 `deploy` 在运行 SaiFlow 的服务器上编辑 `/opt/saiflow/.env`（保持权限 600），开发/测试环境的值如下：
+
+   ```bash
+   MONITOR_HOST=dev-monitor.aibaba.asia      # DNS 须指向本机公网 IP；与下一行同时设置或同时留空
+   MONITOR_UPSTREAM=172.16.1.185:18080       # Monitor 的内网 IPv4:端口（dev-saiflow-02）
+   ```
+
+   生产环境：域名 `monitor.aibaba.asia` 已配置，但 Monitor 尚未部署，两项暂时留空（不生成站点）。Monitor 部署后设置 `MONITOR_HOST=monitor.aibaba.asia`，`MONITOR_UPSTREAM` 填它的内网 IPv4:端口；与 SaiFlow 同机时用本机内网地址（`10.73.151.250`），不能用 `127.0.0.1`，端口也不能发布在 `0.0.0.0`（原因同 §2.11）。
+
+   部署会校验 `MONITOR_UPSTREAM` 必须是内网（私有）IPv4 加端口，否则在改动任何服务之前停止。
+2. 运行一次 `Deploy`。部署会把 `compose.monitor.yaml` 写入 `.env` 的 `COMPOSE_FILE`。
+3. Monitor 若会生成自身的绝对地址、校验来源或使用安全 Cookie，应按 `Host` 与 `X-Forwarded-Proto` 判断，或把 `https://dev-monitor.aibaba.asia`（生产为 `https://monitor.aibaba.asia`）配置为外部地址（Monitor 的配置不在本仓库内）。
+4. 验证：`https://dev-monitor.aibaba.asia` 应显示 Monitor 的页面，证书校验通过；从公网执行 `nc -z -w 5 38.60.254.45 18080` 应失败。
+
 ### 2.12 Stripe 一次性支付（ADR-014）
 
 - 本环境服务器 `/opt/saiflow/.env` 只配置 `STRIPE_SECRET_KEY` 与 `STRIPE_WEBHOOK_SECRET`（权限 600），仅 API 容器接收；不设置 `STRIPE_MODE`，不把密钥放到前端变量、日志或仓库。改后由授权维护者重新创建 API 容器。任一项缺失时在线入口隐藏，配置、下单与通知返回 503，线下申请照常可用。
@@ -393,6 +411,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.22.0 | 2026-12-17 | Product Engineering | `monitor-entry`：§2.11.1 自研 Monitor 监控服务的 Caddy 入口（`MONITOR_HOST`、`MONITOR_UPSTREAM`）；生产在 Monitor 部署后启用 |
 | 1.21.0 | 2026-12-14 | Product Engineering | §2.11 增加生产环境的 Archery 入口：单台服务器、内网 `10.73.151.250`、`archery.aibaba.asia` → `10.73.151.250:9123` |
 | 1.20.0 | 2026-12-10 | Product Engineering | 增加 Stripe 双密钥、通知事件、返回占位符、逐档配置及迁移降级边界（ADR-014） |
 | 1.19.0 | 2026-12-06 | Product Engineering | QUERY_DB_PASSWORD 改为可选，未配置时复用同步库口令；保留业务查询角色最小权限并说明共享口令风险 |
