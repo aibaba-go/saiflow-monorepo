@@ -28,19 +28,19 @@
 
   确认测试失败。
 - [x] 2.2 实现 `app/ocr/failure_reasons.py`，提供 `REASON_CODES`、`reason_code(code, kind)` 和 `public_code(stored)`。验证：`pytest tests/unit/ocr/test_failure_reasons.py` 通过。
-- [ ] 2.3 在 `tests/integration/test_ocr_worker.py` 中补充断言，覆盖 AC-FR-OCR-029-01/02/03：
+- [x] 2.3 在 `tests/integration/test_ocr_worker.py` 中补充断言，覆盖 AC-FR-OCR-029-01/02/03：
   - TextIn 40431 在没有备用引擎时：`error_code=OCR_UNAVAILABLE`，`error_message` 以 `TEXTIN_ERROR_40431` 开头；
   - 超时：`VENDOR_TIMEOUT`；
   - 40423：`OCR_FILE_ENCRYPTED`；
   - 意外异常：`OCR_INTERNAL_ERROR`（原第 234 行的 `WORKER_ERROR` 断言随之修改）。
 
   确认测试失败。
-- [ ] 2.4 修改 `app/ocr/worker.py`：
+- [x] 2.4 修改 `app/ocr/worker.py`：
   - `EngineFailure` 分支写入 `reason_code(err.code, err.kind)`，`error_message` 写入 `f"{err.code}: {err.message}"[:300]`；
   - `run_once` 的兜底代码改为 `OCR_INTERNAL_ERROR`。
 
   验证：2.3 的测试通过；`grep -rn WORKER_ERROR services/api/app` 无结果。
-- [ ] 2.5 在 `tests/integration/test_ocr_jobs.py` 中覆盖 AC-FR-OCR-029-04/05：
+- [x] 2.5 在 `tests/integration/test_ocr_jobs.py` 中覆盖 AC-FR-OCR-029-04/05：
   - 新任务的列表和详情响应中，不出现 `TEXTIN_ERROR_`、`DOCAI_ERROR_` 或厂商消息；
   - 直接在库中写入历史代码 `TEXTIN_ERROR_40431`、`TEXTIN_ERROR_40423`、`DOCAI_ERROR_403`、`WORKER_ERROR`，接口分别返回 `OCR_UNAVAILABLE`、`OCR_FILE_ENCRYPTED`、`OCR_UNAVAILABLE`、`OCR_INTERNAL_ERROR`，库中原值不变。
 

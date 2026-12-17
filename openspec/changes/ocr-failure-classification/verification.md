@@ -5,10 +5,10 @@
 | 验收项 | 测试 | 本地结果 |
 |---|---|---|
 | AC-FR-OCR-021-05 | `tests/unit/ocr/test_docai.py::test_classify_codes` | 通过。TextIn 40431、40003、40101–40103、40007、40008、50207、49999、-1、`"400"` 判为 service；40004、40301–40305、40422–40425、40428 判为 content；Document AI 分类不变。 |
-| AC-FR-OCR-021-06 | `tests/integration/test_engine_switching.py::test_unlisted_textin_code_retries_then_docai` | 已编写，未执行：本地未配置 `TEST_DB_*`，用例跳过。待 CI（真实 PostgreSQL）执行。 |
-| AC-FR-OCR-021-07 | `tests/integration/test_engine_switching.py::test_textin_file_code_fails_once` | 同上，待 CI 执行。 |
-| AC-FR-OCR-029-01/02/03 | `tests/unit/ocr/test_failure_reasons.py`（56 项）；`tests/integration/test_ocr_worker.py::test_failure_reason_and_internal_vendor_code`、`test_failure_releases_reservation_once`、`test_unexpected_error_fails_the_job` | 单元映射全部通过。worker 写库用例已编写，本地跳过，待 CI 执行。 |
-| AC-FR-OCR-029-04/05 | `tests/integration/test_ocr_jobs.py::test_failed_job_shows_reason_not_vendor_code` | 已编写，本地跳过，待 CI 执行。用例覆盖：历史码 `TEXTIN_ERROR_40431`、`TEXTIN_ERROR_40423`、`DOCAI_ERROR_403`、`WORKER_ERROR` 在详情和列表中分别返回 `OCR_UNAVAILABLE`、`OCR_FILE_ENCRYPTED`、`OCR_UNAVAILABLE`、`OCR_INTERNAL_ERROR`；响应不含厂商代码、处理器名或 `error_message`；库中原值不变。 |
+| AC-FR-OCR-021-06 | `tests/integration/test_engine_switching.py::test_unlisted_textin_code_retries_then_docai` | 本地跳过（未配置 `TEST_DB_*`）；CI 50103424536 通过。 |
+| AC-FR-OCR-021-07 | `tests/integration/test_engine_switching.py::test_textin_file_code_fails_once` | CI 50103424536 通过。 |
+| AC-FR-OCR-029-01/02/03 | `tests/unit/ocr/test_failure_reasons.py`（56 项）；`tests/integration/test_ocr_worker.py::test_failure_reason_and_internal_vendor_code`、`test_failure_releases_reservation_once`、`test_unexpected_error_fails_the_job` | 单元映射全部通过。worker 写库用例 CI 50103424536 通过。 |
+| AC-FR-OCR-029-04/05 | `tests/integration/test_ocr_jobs.py::test_failed_job_shows_reason_not_vendor_code` | CI 50103424536 通过。用例覆盖：历史码 `TEXTIN_ERROR_40431`、`TEXTIN_ERROR_40423`、`DOCAI_ERROR_403`、`WORKER_ERROR` 在详情和列表中分别返回 `OCR_UNAVAILABLE`、`OCR_FILE_ENCRYPTED`、`OCR_UNAVAILABLE`、`OCR_INTERNAL_ERROR`；响应不含厂商代码、处理器名或 `error_message`；库中原值不变。 |
 | AC-FR-SYS-128-03/04 | `apps/web-pc/src/pages/ocr-upload.test.tsx`（en/th/zh × 11 个代码；`SOMETHING_NEW`） | 先红后绿，通过。 |
 | AC-FR-SYS-059-02/03 | `apps/line-mini/src/features/scan/processing.test.tsx`（en/th/zh × 11 个代码；`SOMETHING_NEW`；059-02 断言改为新 zh 文案） | 通过。说明：line-mini 的 i18n 文案与 web-pc 用同一脚本一并更新，line-mini 的表驱动测试是在文案更新后才补写的，没有先看到失败。 |
 
@@ -35,7 +35,18 @@
 - `git diff --check` 通过。
 - 设计文档：`docs/30-design/OCR-Pipeline.md` 升至 1.3.0，新增 §6.1，码表与 `TEXTIN_CONTENT`、`REASON_CODES` 一致。
 
-## 未完成
+## CI 集成用例（任务 2.3–2.5）
 
-- 任务 2.3–2.5 的集成用例需在真实 PostgreSQL（CI 或配置 `TEST_DB_*`）上执行并通过后，才能勾选。
-- 未提交、未推送、未部署。测试环境与生产部署须另行获得负责人批准。
+- 第一次推送 `018e4f8`：[CI 50100105224](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/50100105224) backend 失败，TEST 部署被跳过。
+  - `test_ocr_worker.py::test_failure_releases_reservation_once` 仍用假代码 `FAKE_CONTENT`，按新规则归为 `OCR_UNAVAILABLE`。`9b97ddc` 改用 TextIn 内容码 40004。
+  - `test_report_csv.py::test_same_scope_period_and_versions_as_the_view` 断言 CSV 全文不含 `"500"`，本次 `generated_at` 恰为 `…21.500850`，与本变更无关的偶发失败，未改动。
+- 第二次推送 `9b97ddc`：[CI 50103424536](https://github.com/aibaba-go/saiflow-monorepo/actions/runs/50103424536) 全部通过，backend 2623 通过。本变更相关用例全部通过：
+  - `test_engine_switching.py`：`test_unlisted_textin_code_retries_then_docai[40431/40003/40101/50207/49999]`（021-06）、`test_textin_file_code_fails_once[40004/40302/40422/40423]`（021-07）。
+  - `test_ocr_worker.py`：`test_failure_reason_and_internal_vendor_code` 7 项、`test_failure_releases_reservation_once`、`test_unexpected_error_fails_the_job`（029-01/02/03）。
+  - `test_ocr_jobs.py::test_failed_job_shows_reason_not_vendor_code` 5 项（029-04/05）。
+
+## TEST 发布
+
+- 提交：`9b97ddc8ebedcec84a7b351c8133bf8f99bf5df7`（develop），由 CI 50103424536 的 `deploy-test` 自动部署，部署内 smoke-check 三站通过。
+- 2026-12-18 复核 `/api/v1/health`：dev-saiflow-app、dev-saiflow-admin、dev-saiflow-line 均为 `status=ok`、`database=ok`、`version=9b97ddc…`。
+- 健康检查不等于功能验收；真实 TextIn 失败场景与两端文案由负责人在 TEST 验收。未部署生产，未归档。
