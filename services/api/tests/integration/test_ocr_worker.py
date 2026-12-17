@@ -87,7 +87,7 @@ async def test_failure_releases_reservation_once(api, line, store, db, sm, app_s
     await login(api, line)
     before = await scans_left(api)
     job = (await new_job(api, pdf(3), "c.pdf")).json()
-    await run(sm, store, app_settings, {"textin": FakeEngine(script=["content"])})
+    await run(sm, store, app_settings, {"textin": FakeEngine(script=[_textin("40004")])})
     assert tuple(await _status(db, job["id"]))[:2] == ("FAILED", "OCR_CONTENT_FAILED")
     assert await scans_left(api) == before
     await worker.recover(sm, utcnow() + timedelta(hours=1))  # a later recovery changes nothing
