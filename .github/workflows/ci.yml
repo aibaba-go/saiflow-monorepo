@@ -159,8 +159,9 @@ jobs:
             bash scripts/smoke-check.sh "https://$host" ci --timeout-seconds 90
           done
       # The step above runs Caddy with no optional site (empty import glob); this one checks
-      # the same Caddyfile with the Archery site mounted the way compose.archery.yaml does.
-      - name: Caddyfile is valid with the Archery site (ADR-012)
+      # the same Caddyfile with the Archery and Monitor sites mounted the way
+      # compose.archery.yaml and compose.monitor.yaml do.
+      - name: Caddyfile is valid with the Archery and Monitor sites (ADR-012)
         working-directory: ${{ env.STACK_DIR }}
         run: |
           # Every site name must be set: an empty {$APP_HOST} turns the first site block into
@@ -168,8 +169,10 @@ jobs:
           docker run --rm -e APP_HOST=app.localhost -e ADMIN_HOST=admin.localhost \
             -e LINE_HOST=line.localhost \
             -e ARCHERY_HOST=archery.localhost -e ARCHERY_UPSTREAM=10.0.0.1:9123 \
+            -e MONITOR_HOST=monitor.localhost -e MONITOR_UPSTREAM=10.0.0.1:18080 \
             -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
             -v "$GITHUB_WORKSPACE/scripts/deploy/caddy-sites/archery.caddy:/etc/caddy/sites-enabled/archery.caddy:ro" \
+            -v "$GITHUB_WORKSPACE/scripts/deploy/caddy-sites/monitor.caddy:/etc/caddy/sites-enabled/monitor.caddy:ro" \
             caddy:2 caddy validate --config /etc/caddy/Caddyfile
       - name: reminder process runs a pass (FR-SYS-037)
         working-directory: ${{ env.STACK_DIR }}

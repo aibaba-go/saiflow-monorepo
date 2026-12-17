@@ -114,4 +114,20 @@ check "CI validates the Caddyfile with the Archery site" grep -q 'ARCHERY_UPSTRE
 for var in ARCHERY_HOST ARCHERY_UPSTREAM; do
   check "env.example lists $var" grep -q "^$var=" "$deploy/env.example"
 done
+# monitor-entry: optional Monitor site, mounted into Caddy only through its override; HTTPS
+# outside, the original Host and X-Forwarded-Proto: https passed to the upstream
+monitor="$deploy/compose.monitor.yaml"
+monitor_site="$deploy/caddy-sites/monitor.caddy"
+check "Monitor site is named by MONITOR_HOST" grep -qxF '{$MONITOR_HOST} {' "$monitor_site"
+check "Monitor site proxies to MONITOR_UPSTREAM" grep -qF 'reverse_proxy {$MONITOR_UPSTREAM} {' "$monitor_site"
+check "Monitor site keeps the original Host" grep -qE '^\s*header_up Host \{host\}$' "$monitor_site"
+check "Monitor site sends X-Forwarded-Proto https" grep -qE '^\s*header_up X-Forwarded-Proto https$' "$monitor_site"
+check "Monitor override mounts the site into Caddy" grep -qF './caddy-sites/monitor.caddy:/etc/caddy/sites-enabled/monitor.caddy:ro' "$monitor"
+check "Monitor override passes both variables" bash -c "grep -qF 'MONITOR_HOST: \${MONITOR_HOST:?}' '$monitor' && grep -qF 'MONITOR_UPSTREAM: \${MONITOR_UPSTREAM:?}' '$monitor'"
+check "Monitor override publishes no ports" bash -c "! grep -v '^ *#' '$monitor' | grep -q 'ports:'"
+check "deploy copies the Monitor override" grep -q 'scripts/deploy/compose.monitor.yaml' "$wf/deploy.yml"
+check "CI validates the Caddyfile with the Monitor site" bash -c "grep -q 'MONITOR_UPSTREAM' '$wf/ci.yml' && grep -qF 'caddy-sites/monitor.caddy:/etc/caddy/sites-enabled/monitor.caddy:ro' '$wf/ci.yml'"
+for var in MONITOR_HOST MONITOR_UPSTREAM; do
+  check "env.example lists $var" grep -q "^$var=" "$deploy/env.example"
+done
 finish

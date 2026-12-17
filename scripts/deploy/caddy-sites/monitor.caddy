@@ -1,0 +1,11 @@
+# Monitor (the in-house application monitoring service), on a server of this environment's
+# private VLAN. Mounted into Caddy by compose.monitor.yaml only where .env sets
+# MONITOR_HOST and MONITOR_UPSTREAM (an intranet IPv4:port, checked by compose-files.sh).
+# HTTPS outside, plain HTTP to the upstream; Monitor relies on its own login.
+{$MONITOR_HOST} {
+	reverse_proxy {$MONITOR_UPSTREAM} {
+		# Caddy already does both by default; stated so the requirement stays visible.
+		header_up Host {host}
+		header_up X-Forwarded-Proto https
+	}
+}

@@ -1,0 +1,10 @@
+# Loaded by compose-files.sh only when .env sets MONITOR_HOST and MONITOR_UPSTREAM.
+# Adds the Monitor site to Caddy; Caddy obtains its HTTPS certificate and forwards over
+# this environment's private VLAN (ADR-012). Publishes no extra port.
+services:
+  caddy:
+    environment:
+      MONITOR_HOST: ${MONITOR_HOST:?}
+      MONITOR_UPSTREAM: ${MONITOR_UPSTREAM:?}
+    volumes:
+      - ./caddy-sites/monitor.caddy:/etc/caddy/sites-enabled/monitor.caddy:ro

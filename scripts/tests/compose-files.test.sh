@@ -88,5 +88,30 @@ for bad in 'ARCHERY_HOST=dev-archery.aibaba.asia' 'ARCHERY_UPSTREAM=172.16.1.185
   check "Archery '${bad//$'\n'/ }' refusal names ARCHERY_" grep -q ARCHERY_ <<<"$out"
 done
 
+# Monitor entry on Caddy (monitor-entry): same rules as Archery, independent of it
+out="$(args_for 'POSTGRES_USER=u')"
+check "no Monitor variables: no Monitor override" bash -c '[[ "$1" != *"compose.monitor.yaml"* ]]' _ "$out"
+out="$(args_for "$(printf 'MONITOR_HOST=dev-monitor.aibaba.asia\nMONITOR_UPSTREAM=172.16.1.185:18080')")"; code=$?
+check "Monitor configured: succeeds" test "$code" -eq 0
+check "Monitor configured: loads the override" grep -qF -- "-f $work/compose.monitor.yaml" <<<"$out"
+check "Monitor configured: no Archery override" bash -c '[[ "$1" != *"compose.archery.yaml"* ]]' _ "$out"
+out="$(args_for "$(printf 'MONITOR_HOST="dev-monitor.aibaba.asia"\nMONITOR_UPSTREAM="172.16.1.185:18080"')")"; code=$?
+check "quoted Monitor variables are read unquoted" grep -qF -- "-f $work/compose.monitor.yaml" <<<"$out"
+for bad in 'MONITOR_HOST=dev-monitor.aibaba.asia' 'MONITOR_UPSTREAM=172.16.1.185:18080' \
+  "$(printf 'MONITOR_HOST=dev-monitor.aibaba.asia\nMONITOR_UPSTREAM=38.60.254.45:18080')" \
+  "$(printf 'MONITOR_HOST=dev-monitor.aibaba.asia\nMONITOR_UPSTREAM=172.16.1.185')" \
+  "$(printf 'MONITOR_HOST=dev-monitor.aibaba.asia\nMONITOR_UPSTREAM=172.16.1.185:0')" \
+  "$(printf 'MONITOR_HOST=dev-monitor.aibaba.asia\nMONITOR_UPSTREAM=172.16.1.185:65536')" \
+  "$(printf 'MONITOR_HOST=dev-monitor.aibaba.asia\nMONITOR_UPSTREAM=http://172.16.1.185:18080')"; do
+  out="$(args_for "$bad" 2>&1)"; code=$?
+  check "Monitor '${bad//$'\n'/ }' is refused" test "$code" -ne 0
+  check "Monitor '${bad//$'\n'/ }' refusal names MONITOR_" grep -q MONITOR_ <<<"$out"
+done
+check "COMPOSE_FILE with every override" test "$(cf_for "$(printf 'DB_BIND_IP=172.16.1.151
+ARCHERY_HOST=h
+ARCHERY_UPSTREAM=172.16.1.185:9123
+MONITOR_HOST=m
+MONITOR_UPSTREAM=172.16.1.185:18080')")" = "compose.yaml:compose.db-intranet.yaml:compose.archery.yaml:compose.monitor.yaml"
+
 rm -rf "$work"
 finish

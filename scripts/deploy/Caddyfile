@@ -53,5 +53,5 @@
 }
 
 # Optional sites of this environment (ADR-012), mounted by Compose overrides that
-# compose-files.sh loads from .env, e.g. Archery. None mounted: Caddy only warns.
+# compose-files.sh loads from .env, e.g. Archery and Monitor. None mounted: Caddy only warns.
 import /etc/caddy/sites-enabled/*.caddy

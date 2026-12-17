@@ -5,7 +5,8 @@
 # With nothing configured only compose.yaml is loaded: PostgreSQL publishes no port.
 # DB_BIND_IP (this server's intranet IPv4) adds compose.db-intranet.yaml, which publishes
 # 5432 on that address only (FR-PLAT-005, ADR-012). ARCHERY_HOST with ARCHERY_UPSTREAM
-# (an intranet IPv4:port) adds compose.archery.yaml, the Archery site on Caddy.
+# (an intranet IPv4:port) adds compose.archery.yaml, the Archery site on Caddy; likewise
+# MONITOR_HOST with MONITOR_UPSTREAM adds compose.monitor.yaml, the Monitor site.
 
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/saiflow}"
 
@@ -34,9 +35,30 @@ is_private_ipv4() {
   return 1
 }
 
+# add_intranet_site PREFIX FILE EXAMPLE: an optional Caddy site that forwards to a service
+# on this environment's private VLAN. PREFIX_HOST with PREFIX_UPSTREAM (an intranet
+# IPv4:port, e.g. EXAMPLE) adds FILE to COMPOSE_ARGS; neither set adds nothing.
+add_intranet_site() {
+  local prefix="$1" file="$2" example="$3" host upstream port
+  host="$(env_value "${prefix}_HOST")"
+  upstream="$(env_value "${prefix}_UPSTREAM")"
+  [ -z "$host" ] && [ -z "$upstream" ] && return 0
+  if [ -z "$host" ] || [ -z "$upstream" ]; then
+    echo "compose-files: set both ${prefix}_HOST and ${prefix}_UPSTREAM, or neither" >&2
+    return 2
+  fi
+  port="${upstream##*:}"
+  if [[ "$upstream" != *:* ]] || ! is_private_ipv4 "${upstream%:*}" \
+    || ! [[ "$port" =~ ^[0-9]{1,5}$ ]] || [ "$((10#$port))" -lt 1 ] || [ "$((10#$port))" -gt 65535 ]; then
+    echo "compose-files: ${prefix}_UPSTREAM='$upstream' must be an intranet IPv4:port, e.g. $example" >&2
+    return 2
+  fi
+  COMPOSE_ARGS+=(-f "$DEPLOY_DIR/$file")
+}
+
 # compose_args: fills the array COMPOSE_ARGS; fails, naming the variable, on a bad value.
 compose_args() {
-  local bind_ip archery_host archery_upstream port
+  local bind_ip
   COMPOSE_ARGS=(--project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yaml")
   bind_ip="$(env_value DB_BIND_IP)"
   if [ -n "$bind_ip" ]; then
@@ -46,21 +68,8 @@ compose_args() {
     fi
     COMPOSE_ARGS+=(-f "$DEPLOY_DIR/compose.db-intranet.yaml")
   fi
-  archery_host="$(env_value ARCHERY_HOST)"
-  archery_upstream="$(env_value ARCHERY_UPSTREAM)"
-  if [ -n "$archery_host" ] || [ -n "$archery_upstream" ]; then
-    if [ -z "$archery_host" ] || [ -z "$archery_upstream" ]; then
-      echo "compose-files: set both ARCHERY_HOST and ARCHERY_UPSTREAM, or neither" >&2
-      return 2
-    fi
-    port="${archery_upstream##*:}"
-    if [[ "$archery_upstream" != *:* ]] || ! is_private_ipv4 "${archery_upstream%:*}" \
-      || ! [[ "$port" =~ ^[0-9]{1,5}$ ]] || [ "$((10#$port))" -lt 1 ] || [ "$((10#$port))" -gt 65535 ]; then
-      echo "compose-files: ARCHERY_UPSTREAM='$archery_upstream' must be an intranet IPv4:port, e.g. 172.16.1.185:9123" >&2
-      return 2
-    fi
-    COMPOSE_ARGS+=(-f "$DEPLOY_DIR/compose.archery.yaml")
-  fi
+  add_intranet_site ARCHERY compose.archery.yaml 172.16.1.185:9123 || return
+  add_intranet_site MONITOR compose.monitor.yaml 172.16.1.185:18080 || return
 }
 
 # compose_file_value: the files of COMPOSE_ARGS as a COMPOSE_FILE value (relative to
