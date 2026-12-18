@@ -1,0 +1,341 @@
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  bearertokenauth:
+    scheme: Bearer
+    token: ${env:MONITOR_INGRESS_TOKEN}
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        max_request_body_size: 4194304
+        auth:
+          authenticator: bearertokenauth
+  hostmetrics:
+    root_path: /hostfs
+    collection_interval: 30s
+    scrapers:
+      cpu: {}
+      memory: {}
+      load: {}
+      disk: {}
+      filesystem:
+        exclude_mount_points:
+          mount_points:
+          - /dev/*
+          - /proc/*
+          - /sys/*
+          - /run/*
+          match_type: regexp
+      network: {}
+      paging: {}
+  docker_stats:
+    endpoint: http://docker-proxy:2375
+    collection_interval: 30s
+    timeout: 3s
+    container_labels_to_resource_attributes:
+    - strict: com.docker.compose.service
+    - strict: com.docker.compose.project
+    metrics:
+      container.restarts:
+        enabled: true
+      container.uptime:
+        enabled: true
+      container.state.status:
+        enabled: true
+      container.state.health.status:
+        enabled: true
+      container.memory.percent:
+        enabled: true
+  sqlquery/business:
+    driver: postgres
+    datasource: ${env:MONITOR_PROBE_DSN}
+    collection_interval: 30s
+    timeout: 2s
+    max_open_conn: 1
+    queries:
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_ocr_jobs'
+      metrics:
+      - metric_name: saiflow_ocr_jobs
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_ocr_queue_oldest_age_seconds'
+      metrics:
+      - metric_name: saiflow_ocr_queue_oldest_age_seconds
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_ocr_recent_failed_jobs'
+      metrics:
+      - metric_name: saiflow_ocr_recent_failed_jobs
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_sync_runtime_enabled'
+      metrics:
+      - metric_name: saiflow_sync_runtime_enabled
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_sync_due_events'
+      metrics:
+      - metric_name: saiflow_sync_due_events
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_payment_unactivated_paid_orders'
+      metrics:
+      - metric_name: saiflow_payment_unactivated_paid_orders
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_consumption_records'
+      metrics:
+      - metric_name: saiflow_consumption_records
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_monitor_snapshot_timestamp_seconds'
+      metrics:
+      - metric_name: saiflow_monitor_snapshot_timestamp_seconds
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_db_connections'
+      metrics:
+      - metric_name: saiflow_db_connections
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_db_max_connections'
+      metrics:
+      - metric_name: saiflow_db_max_connections
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_db_deadlocks'
+      metrics:
+      - metric_name: saiflow_db_deadlocks
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_db_xact_commit'
+      metrics:
+      - metric_name: saiflow_db_xact_commit
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_db_xact_rollback'
+      metrics:
+      - metric_name: saiflow_db_xact_rollback
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_db_cache_hit_ratio'
+      metrics:
+      - metric_name: saiflow_db_cache_hit_ratio
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+    - sql: SELECT value, status FROM monitoring.snapshot() WHERE metric='saiflow_db_size_bytes'
+      metrics:
+      - metric_name: saiflow_db_size_bytes
+        value_column: value
+        attribute_columns:
+        - status
+        data_type: gauge
+        value_type: double
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 300
+    spike_limit_mib: 48
+  resource/environment:
+    attributes:
+    - key: deployment.environment.name
+      value: test
+      action: upsert
+    - key: environment
+      value: test
+      action: upsert
+  transform/privacy:
+    error_mode: propagate
+    trace_statements:
+    - set(span.name, "Instrumented operation")
+    - set(span.name, "HTTP request") where span.attributes["http.request.method"]
+      != nil or span.attributes["http.method"] != nil
+    - set(span.name, Concat(["HTTP ", span.attributes["http.route"]], "")) where span.attributes["http.route"]
+      != nil
+    - set(span.name, "Database operation") where span.attributes["db.system.name"]
+      != nil or span.attributes["db.system"] != nil
+    - set(span.status.message, "")
+    - keep_keys(span.attributes, ["http.route", "http.request.method", "http.method",
+      "http.response.status_code", "http.status_code", "db.system.name", "db.system",
+      "db.operation.name", "db.operation", "error.type"])
+    - keep_keys(resource.attributes, ["service.name", "deployment.environment.name",
+      "environment", "host_ip"])
+    log_statements:
+    - keep_keys(log.attributes, ["http.method", "http.status_code", "error.code"])
+    - keep_keys(resource.attributes, ["service.name", "deployment.environment.name",
+      "environment", "host_ip"])
+    metric_statements:
+    - keep_keys(datapoint.attributes, ["http.route", "http.request.method", "http.method",
+      "http.response.status_code", "http.status_code", "db.system.name", "db.operation.name",
+      "error.type", "state", "direction", "device", "mountpoint", "type", "mode",
+      "protocol", "cpu", "status", "container.state.status", "container.state.health.state",
+      "interface"])
+  batch:
+    timeout: 2s
+    send_batch_size: 128
+    send_batch_max_size: 256
+  filter/traces:
+    error_mode: propagate
+    traces:
+      span:
+      - not IsMatch(scope.name, "^opentelemetry[.]instrumentation[.](fastapi|asgi|sqlalchemy|httpx|psycopg)$")
+      - not IsMatch(resource.attributes["service.name"], "^saiflow-be-(api|query-[12]|ocr|sync|reminders)$")
+      spanevent:
+      - 'true'
+  resource/host:
+    attributes:
+    - key: host_ip
+      value: 172.16.1.185
+      action: insert
+  transform/docker:
+    error_mode: propagate
+    metric_statements:
+    - set(resource.attributes["service.name"], resource.attributes["container.label.com.docker.compose.service"])
+      where resource.attributes["container.label.com.docker.compose.service"] != nil
+    - keep_keys(resource.attributes, ["container.name", "service.name", "host_ip",
+      "environment", "deployment.environment.name"])
+  filter/safe-log:
+    error_mode: propagate
+    logs:
+      log_record:
+      - 'not IsString(log.body) or not IsMatch(log.body, "^(Application error; raw
+        text omitted for privacy|HTTP access; method/status retained, URL omitted|OCR
+        error category: TEXTIN_ERROR_[0-9]{3,8})$")'
+  resource/business:
+    attributes:
+    - key: host_ip
+      value: 172.16.1.151
+      action: upsert
+    - key: service.name
+      value: postgres-business-aggregate
+      action: upsert
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_constant_labels:
+      included:
+      - environment
+      - host_ip
+      - service.name
+      - container.name
+    metric_expiration: 90s
+    translation_strategy: UnderscoreEscapingWithoutSuffixes
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+    sending_queue:
+      queue_size: 128
+    retry_on_failure:
+      max_elapsed_time: 30s
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+    sending_queue:
+      queue_size: 128
+    retry_on_failure:
+      max_elapsed_time: 30s
+service:
+  extensions:
+  - health_check
+  - bearertokenauth
+  telemetry:
+    metrics:
+      readers:
+      - pull:
+          exporter:
+            prometheus:
+              host: 0.0.0.0
+              port: 8888
+  pipelines:
+    metrics:
+      receivers:
+      - otlp
+      - hostmetrics
+      - docker_stats
+      processors:
+      - memory_limiter
+      - resource/environment
+      - resource/host
+      - transform/docker
+      - transform/privacy
+      - batch
+      exporters:
+      - prometheus
+    logs:
+      receivers:
+      - otlp
+      processors:
+      - memory_limiter
+      - resource/environment
+      - resource/host
+      - filter/safe-log
+      - transform/privacy
+      - batch
+      exporters:
+      - otlphttp/loki
+    traces:
+      receivers:
+      - otlp
+      processors:
+      - memory_limiter
+      - resource/environment
+      - resource/host
+      - filter/traces
+      - transform/privacy
+      - batch
+      exporters:
+      - otlp/tempo
+    metrics/business:
+      receivers:
+      - sqlquery/business
+      processors:
+      - memory_limiter
+      - resource/environment
+      - resource/business
+      - batch
+      exporters:
+      - prometheus

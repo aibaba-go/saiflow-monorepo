@@ -1,0 +1,12 @@
+apiVersion: 1
+providers:
+- name: SaiFlow TEST
+  orgId: 1
+  folder: SaiFlow TEST
+  folderUid: saiflow-test
+  type: file
+  disableDeletion: true
+  allowUiUpdates: true
+  updateIntervalSeconds: 60
+  options:
+    path: /etc/grafana/dashboards

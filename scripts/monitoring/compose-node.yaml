@@ -1,0 +1,74 @@
+name: saiflow-observe-test
+services:
+  collector:
+    restart: unless-stopped
+    init: true
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: '2'
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    user: 0:0
+    command:
+    - --config=/etc/otelcol/config.yaml
+    read_only: true
+    tmpfs:
+    - /tmp
+    mem_limit: 384m
+    cpus: 0.5
+    environment:
+      MONITOR_CENTRAL_OTLP: ${MONITOR_CENTRAL_OTLP:?}
+      MONITOR_INGRESS_TOKEN: ${MONITOR_INGRESS_TOKEN:?}
+    ports:
+    - 127.0.0.1:4318:4318
+    - ${MONITOR_PRIVATE_BIND:?}:8889:8889
+    - ${MONITOR_PRIVATE_BIND:?}:8888:8888
+    volumes:
+    - ./collector-node.yaml:/etc/otelcol/config.yaml:ro
+    - /:/hostfs:ro,rslave
+    - ${MONITOR_DOCKER_ROOT:?}/containers:/var/log/docker:ro
+    - collector-offsets:/var/lib/otelcol
+    networks:
+      business:
+        aliases:
+        - saiflow-observe-collector
+      docker-read: null
+  docker-proxy:
+    restart: unless-stopped
+    init: true
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: '2'
+    image: haproxy:3.2-alpine
+    mem_limit: 64m
+    cpus: 0.15
+    user: 0:0
+    read_only: true
+    tmpfs:
+    - /tmp
+    volumes:
+    - ./docker-proxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+    - docker-read
+networks:
+  business:
+    external: true
+    name: ${MONITOR_BUSINESS_NETWORK:-saiflow_default}
+  docker-read:
+    internal: true
+volumes:
+  collector-offsets: {}

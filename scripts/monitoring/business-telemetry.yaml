@@ -1,0 +1,58 @@
+x-telemetry: &telemetry
+  MONITOR_OTLP_ENDPOINT: ""
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://saiflow-observe-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_EXPORTER_OTLP_TIMEOUT: "1"
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_METRICS_EXPORTER: otlp
+  OTEL_LOGS_EXPORTER: none
+  OTEL_TRACES_SAMPLER: parentbased_traceidratio
+  OTEL_TRACES_SAMPLER_ARG: "0.1"
+  OTEL_PROPAGATORS: tracecontext,baggage
+  OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=test,environment=test,host_ip=172.16.1.151
+  OTEL_BSP_MAX_QUEUE_SIZE: "256"
+  OTEL_BSP_MAX_EXPORT_BATCH_SIZE: "64"
+  OTEL_BSP_SCHEDULE_DELAY: "2000"
+  OTEL_BSP_EXPORT_TIMEOUT: "1000"
+  OTEL_METRIC_EXPORT_INTERVAL: "30000"
+  OTEL_METRIC_EXPORT_TIMEOUT: "1000"
+  OTEL_PYTHON_INSTRUMENTATION_DBAPI_CAPTURE_PARAMETERS: "false"
+  OTEL_PYTHON_SQLCOMMENTER_ENABLED: "false"
+  OTEL_SEMCONV_STABILITY_OPT_IN: http,database
+services:
+  saiflow-be-api:
+    image: ${OTEL_BUSINESS_IMAGE:?}
+    command: [opentelemetry-instrument, uvicorn, app.main:app, --host, 0.0.0.0, --port, "8000", --no-access-log]
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: saiflow-be-api
+  saiflow-be-query-1:
+    image: ${OTEL_BUSINESS_IMAGE:?}
+    command: [opentelemetry-instrument, uvicorn, app.query_main:app, --host, 0.0.0.0, --port, "8000"]
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: saiflow-be-query-1
+  saiflow-be-query-2:
+    image: ${OTEL_BUSINESS_IMAGE:?}
+    command: [opentelemetry-instrument, uvicorn, app.query_main:app, --host, 0.0.0.0, --port, "8000"]
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: saiflow-be-query-2
+  saiflow-be-ocr:
+    image: ${OTEL_BUSINESS_IMAGE:?}
+    command: [opentelemetry-instrument, python, -m, app.cli, ocr-worker-loop]
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: saiflow-be-ocr
+  saiflow-be-sync:
+    image: ${OTEL_BUSINESS_IMAGE:?}
+    command: [opentelemetry-instrument, python, -m, app.cli, sync-worker-loop]
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: saiflow-be-sync
+  saiflow-be-reminders:
+    image: ${OTEL_BUSINESS_IMAGE:?}
+    command: [opentelemetry-instrument, python, -m, app.cli, reminders-loop]
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: saiflow-be-reminders

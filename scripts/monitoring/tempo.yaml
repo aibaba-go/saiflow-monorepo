@@ -1,0 +1,53 @@
+server:
+  http_listen_port: 3200
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+compactor:
+  compaction:
+    block_retention: 168h
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /var/tempo/wal
+    local:
+      path: /var/tempo/blocks
+metrics_generator:
+  processor:
+    service_graphs:
+      wait: 10s
+      max_items: 1000
+      workers: 2
+      dimensions: []
+      database_name_attributes:
+      - db.system.name
+      - db.system
+      peer_attributes:
+      - db.system.name
+      - db.system
+  registry:
+    collection_interval: 30s
+    external_labels:
+      environment: test
+  storage:
+    path: /var/tempo/generator
+    remote_write:
+    - url: http://prometheus:9090/api/v1/write
+      remote_timeout: 5s
+      queue_config:
+        capacity: 1000
+        max_shards: 2
+        max_samples_per_send: 500
+        batch_send_deadline: 5s
+overrides:
+  defaults:
+    metrics_generator:
+      processors:
+      - service-graphs
+      max_active_series: 10000

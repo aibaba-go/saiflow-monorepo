@@ -1,0 +1,594 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: SaiFlow TEST 原生规则
+  folder: SaiFlow TEST
+  interval: 30s
+  rules:
+  - uid: sf-collector-down
+    title: Collector 抓取失联
+    condition: C
+    for: 2m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: Collector 抓取失联
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: warning
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: 1 - up{job="collector",environment="test"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: &id001
+          type: prometheus
+          uid: saiflow-prometheus
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-cpu-high
+    title: 主机 CPU 持续偏高
+    condition: C
+    for: 5m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: 主机 CPU 持续偏高
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: warning
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: 100 * (1 - sum by(host_ip)(rate(system_cpu_time{environment="test",state="idle"}[5m])) / sum by(host_ip)(rate(system_cpu_time{environment="test"}[5m])))
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 85
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-memory-high
+    title: 主机内存持续偏高
+    condition: C
+    for: 5m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: 主机内存持续偏高
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: warning
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: 100 * sum by(host_ip)(system_memory_usage{environment="test",state="used"})
+          / sum by(host_ip)(system_memory_usage{environment="test"})
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 85
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-entry-down
+    title: 业务入口探测失败
+    condition: C
+    for: 2m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: 业务入口探测失败
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: critical
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: 1 - probe_success{environment="test"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-business-stale
+    title: 业务聚合采集过期
+    condition: C
+    for: 2m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: 业务聚合采集过期
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: warning
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: time() - saiflow_monitor_snapshot_timestamp_seconds{environment="test"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 120
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-ocr-recent
+    title: OCR 最近 15 分钟有失败任务
+    condition: C
+    for: 1m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: OCR 最近 15 分钟有失败任务
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: warning
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: saiflow_ocr_recent_failed_jobs{environment="test"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-ocr-history
+    title: OCR 历史失败任务待检查
+    condition: C
+    for: 1m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: OCR 历史失败任务待检查
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: warning
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: saiflow_ocr_jobs{environment="test",status="FAILED"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-ocr-queue
+    title: OCR 排队超过 5 分钟
+    condition: C
+    for: 2m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: OCR 排队超过 5 分钟
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: warning
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: saiflow_ocr_queue_oldest_age_seconds{environment="test"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 300
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-sync-backlog
+    title: 同步可执行积压超过 20
+    condition: C
+    for: 5m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: 同步可执行积压超过 20
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: warning
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: saiflow_sync_due_events{environment="test"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 20
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-paid-unactivated
+    title: 已支付超过 5 分钟未开通
+    condition: C
+    for: 2m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: 已支付超过 5 分钟未开通
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: critical
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: saiflow_payment_unactivated_paid_orders{environment="test"}
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__
+  - uid: sf-tls-expiry
+    title: 入口 TLS 证书不足 14 天
+    condition: C
+    for: 5m
+    noDataState: NoData
+    execErrState: Error
+    annotations:
+      summary: 入口 TLS 证书不足 14 天
+      description: 检查真实指标和来源；无数据不视为恢复。通知渠道尚未配置。
+    labels:
+      environment: test
+      severity: warning
+    isPaused: false
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: saiflow-prometheus
+      model:
+        refId: A
+        expr: 14 - (probe_ssl_earliest_cert_expiry{environment="test"} - time()) /
+          86400
+        instant: true
+        range: false
+        intervalMs: 30000
+        maxDataPoints: 43200
+        datasource: *id001
+    - refId: C
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          reducer:
+            type: last
+            params: []
+          type: query
+          query:
+            params:
+            - C
+        datasource:
+          type: __expr__
+          uid: __expr__

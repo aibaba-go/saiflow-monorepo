@@ -1,0 +1,366 @@
+{
+  "uid": "saiflow-containers",
+  "title": "SaiFlow · 容器资源与状态",
+  "schemaVersion": 39,
+  "version": 2,
+  "editable": true,
+  "tags": [
+    "SaiFlow",
+    "TEST"
+  ],
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "SaiFlow 仪表盘",
+      "type": "dashboards",
+      "tags": [
+        "SaiFlow"
+      ],
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "环境",
+        "type": "custom",
+        "query": "test",
+        "current": {
+          "text": "test",
+          "value": "test"
+        },
+        "options": [
+          {
+            "text": "test",
+            "value": "test",
+            "selected": true
+          }
+        ]
+      },
+      {
+        "name": "host_ip",
+        "label": "主机 IP",
+        "type": "custom",
+        "query": "172.16.1.151,172.16.1.185",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [
+          {
+            "text": "172.16.1.151",
+            "value": "172.16.1.151"
+          },
+          {
+            "text": "172.16.1.185",
+            "value": "172.16.1.185"
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "采集范围与边界",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "已启用官方 Python 自动插装；HTTP/数据库调用链在 Tempo 查询，标准 HTTP 指标由 Prometheus 拉取。SQL 正文、参数、URL 和异常正文在源 Collector 过滤。日志是辅助证据，容器在线不等同业务进展；用户旅程与 Worker 业务步骤未自动生成。通知渠道尚未配置，需在 Grafana Alerting 设置。无数据不代表正常。"
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "容器 CPU 使用",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "saiflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "container_cpu_utilization{environment=~\"$environment\",host_ip=~\"$host_ip\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "saiflow-prometheus"
+          },
+          "legendFormat": "{{host_ip}} {{service_name}} {{status}} {{state}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "无数据 / 未接入",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "容器内存用量",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "saiflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "container_memory_usage_total{environment=~\"$environment\",host_ip=~\"$host_ip\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "saiflow-prometheus"
+          },
+          "legendFormat": "{{host_ip}} {{service_name}} {{status}} {{state}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "无数据 / 未接入",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "容器内存百分比",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "saiflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "container_memory_percent{environment=~\"$environment\",host_ip=~\"$host_ip\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "saiflow-prometheus"
+          },
+          "legendFormat": "{{host_ip}} {{service_name}} {{status}} {{state}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "无数据 / 未接入",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "容器重启次数",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "saiflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "container_restarts{environment=~\"$environment\",host_ip=~\"$host_ip\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "saiflow-prometheus"
+          },
+          "legendFormat": "{{host_ip}} {{service_name}} {{status}} {{state}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "无数据 / 未接入",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "容器状态（非运行状态不表示正常）",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "saiflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "container_state_status{environment=~\"$environment\",host_ip=~\"$host_ip\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "saiflow-prometheus"
+          },
+          "legendFormat": "{{host_ip}} {{container_state_status}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "无数据 / 未接入",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "容器运行时长",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "saiflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "container_uptime{environment=~\"$environment\",host_ip=~\"$host_ip\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "saiflow-prometheus"
+          },
+          "legendFormat": "{{host_ip}} {{service_name}} {{status}} {{state}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "无数据 / 未接入",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}

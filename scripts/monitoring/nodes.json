@@ -1,0 +1,12 @@
+[
+  {
+    "targets": [
+      "172.16.1.151"
+    ],
+    "labels": {
+      "environment": "test",
+      "node": "saiflow-test",
+      "host_ip": "172.16.1.151"
+    }
+  }
+]

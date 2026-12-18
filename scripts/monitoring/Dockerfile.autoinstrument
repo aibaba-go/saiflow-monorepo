@@ -1,0 +1,6 @@
+ARG BUSINESS_IMAGE
+FROM ${BUSINESS_IMAGE}
+USER root
+COPY requirements-autoinstrument.txt /opt/otel/requirements.txt
+RUN uv pip install --python /app/.venv/bin/python -r /opt/otel/requirements.txt
+USER app

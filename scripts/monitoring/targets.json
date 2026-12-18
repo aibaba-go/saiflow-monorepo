@@ -1,0 +1,12 @@
+[
+  {
+    "targets": [
+      "https://dev-saiflow-app.aibaba.asia/",
+      "https://dev-saiflow-admin.aibaba.asia/",
+      "https://dev-saiflow-line.aibaba.asia/"
+    ],
+    "labels": {
+      "environment": "test"
+    }
+  }
+]
