@@ -150,8 +150,9 @@ processors:
     - merge_maps(log.attributes, ExtractPatterns(log.body, "(?P<http_method>GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)[ ]+[^\n]*[ ](?P<http_status>[1-5][0-9]{2})[ ]+[0-9]+ms"), "upsert") where IsString(log.body) and IsMatch(log.body, "app[.]access")
     - merge_maps(log.attributes, ExtractPatterns(log.body, "(?P<error_code>TEXTIN_ERROR_[0-9]{3,8})"),
       "upsert") where IsString(log.body)
+    - 'merge_maps(log.attributes, ExtractPatterns(log.body, "\"message\": ?\"(?P<ocr_failure>OCR engine failure: engine=(textin|google_docai|unknown) error_code=(TEXTIN_ERROR_(-1|[0-9]{3}|[0-9]{5})|DOCAI_ERROR_([1-5][0-9]{2}|CREDENTIALS|RESPONSE|DOCUMENT)|VENDOR_(TIMEOUT|TRANSPORT|ERROR)|OCR_CONTENT_FAILED) action=(retry|switch|stop))\""), "upsert") where IsString(log.body) and resource.attributes["service.name"] == "saiflow-be-ocr"'
     - set(log.attributes["monitor.safe"], true) where log.attributes["http_status"]
-      != nil or log.attributes["error_code"] != nil or IsMatch(log.body, "(?i)(ERROR|exception|traceback)")
+      != nil or log.attributes["error_code"] != nil or log.attributes["ocr_failure"] != nil or IsMatch(log.body, "(?i)(ERROR|exception|traceback)")
     - set(log.severity_number, 17) where log.attributes["monitor.safe"] == true
     - set(log.severity_text, "ERROR") where log.attributes["monitor.safe"] == true
     - set(log.body, "Application error; raw text omitted for privacy") where log.attributes["monitor.safe"]
@@ -170,6 +171,7 @@ processors:
       != nil
     - 'set(log.body, Concat(["OCR error category: ", log.attributes["error_code"]],
       "")) where log.attributes["error_code"] != nil'
+    - set(log.body, log.attributes["ocr_failure"]) where log.attributes["ocr_failure"] != nil
 exporters:
   prometheus:
     endpoint: 0.0.0.0:8889

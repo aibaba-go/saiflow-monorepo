@@ -1,9 +1,15 @@
 """User-facing OCR failure reasons (FR-OCR-029): vendor codes stay internal."""
 
+from unittest.mock import AsyncMock
+
 import pytest
 
-from app.ocr.engines import TEXTIN_CONTENT
+from app.clock import utcnow
+from app.ocr import engines
+from app.ocr.engines import TEXTIN_CONTENT, EngineFailure, EngineResult
 from app.ocr.failure_reasons import REASON_CODES, public_code, reason_code
+from app.ocr.textin.errors import TextInAPIError
+from app.services.ocr_settings_service import OcrSettings
 
 ALL = {
     "OCR_UNAVAILABLE",
@@ -108,3 +114,53 @@ def test_unknown_and_missing():
     assert reason_code("SOMETHING_NEW", "service") == "OCR_UNAVAILABLE"
     assert reason_code("", "service") == "OCR_UNAVAILABLE"
     assert public_code(None) is None
+
+
+@pytest.mark.parametrize(
+    ("vendor_code", "backup_engine", "expected"),
+    [
+        (
+            "40431",
+            "google_docai",
+            [("TEXTIN_ERROR_40431", "retry"), ("TEXTIN_ERROR_40431", "switch")],
+        ),
+        ("40423", "google_docai", [("TEXTIN_ERROR_40423", "stop")]),
+        ("private-code\nfile.jpg", "none", [("VENDOR_ERROR", "retry"), ("VENDOR_ERROR", "stop")]),
+    ],
+)
+async def test_engine_failure_emits_only_safe_code_and_next_action(
+    vendor_code, backup_engine, expected, monkeypatch, caplog
+):
+    class TextInFailure:
+        def run(self, **_):
+            raise TextInAPIError(vendor_code, "private document content", http_status=200)
+
+    class BackupSuccess:
+        def run(self, **_):
+            return EngineResult("google_docai", {}, None, 1)
+
+    monkeypatch.setattr(engines, "_health", AsyncMock(return_value=None))
+    monkeypatch.setattr(engines, "_update_health", AsyncMock())
+    settings = OcrSettings("textin", backup_engine, 1, 5, 300, "", "")
+    run = engines.recognise(
+        None,
+        kind="jpg",
+        content=b"private document content",
+        filename="file.jpg",
+        pages=1,
+        settings=settings,
+        engines={"textin": TextInFailure(), "google_docai": BackupSuccess()},
+        now=utcnow(),
+        sleep=AsyncMock(),
+    )
+    if expected[-1][1] == "switch":
+        assert (await run).engine == "google_docai"
+    else:
+        with pytest.raises(EngineFailure):
+            await run
+    records = [record for record in caplog.records if record.name == "app.ocr.engines"]
+    assert [record.getMessage() for record in records] == [
+        f"OCR engine failure: engine=textin error_code={code} action={action}"
+        for code, action in expected
+    ]
+    assert all(record.exc_info is None for record in records)

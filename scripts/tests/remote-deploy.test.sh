@@ -15,7 +15,7 @@ setup() {
   # shellcheck disable=SC2016  # $FAKE_LOG and $FAKE_BACKUP_FAIL expand when the stand-in runs
   printf '#!/usr/bin/env bash\necho "backup.sh" >>"$FAKE_LOG"\n[ -z "${FAKE_BACKUP_FAIL:-}" ]\n' \
     >"$work/backup.sh"
-  export DEPLOY_DIR="$work" FAKE_LOG="$work/calls.log" PATH="$here/fakes:$PATH"
+  export DEPLOY_DIR="$work" MONITOR_DIR="$work/monitor" FAKE_LOG="$work/calls.log" PATH="$here/fakes:$PATH"
   unset FAKE_MIGRATE_FAIL FAKE_ROLES_FAIL FAKE_BACKUP_FAIL FAKE_DB_PORT
   : >"$FAKE_LOG"
 }
@@ -156,5 +156,27 @@ token-123
 ' | bash "$script" newsha >/dev/null 2>&1; code=$?
 check "unconfigured deploy exits 0" test "$code" -eq 0
 check "unconfigured deploy drops a stale COMPOSE_FILE" bash -c "! grep -q '^COMPOSE_FILE=' '$work/.env'"
+rm -rf "$work"
+setup
+mkdir -p "$MONITOR_DIR"
+printf 'services: {}\n' >"$MONITOR_DIR/business-telemetry.yaml"
+cp "$here/../monitoring/Dockerfile.autoinstrument" "$here/../monitoring/requirements-autoinstrument.txt" "$work/"
+printf 'bot\ntoken-123\n' | bash "$script" newsha-test >/dev/null 2>&1; code=$?
+check "instrumented TEST deploy exits 0" test "$code" -eq 0
+check "instrumented image rebuilt from the selected release" grep -q 'build.*BUSINESS_IMAGE=ghcr.io/aibaba-go/saiflow-be-api:newsha-test.*saiflow-be-auto:newsha-test' "$FAKE_LOG"
+check "instrumented TEST uses the telemetry override" grep -q 'business-telemetry.yaml.*up -d --remove-orphans' "$FAKE_LOG"
+check "instrumented TEST persists the new image" grep -qx 'OTEL_BUSINESS_IMAGE=saiflow-be-auto:newsha-test' "$work/.env"
+check "instrumented TEST persists the telemetry override" grep -q '^COMPOSE_FILE=.*business-telemetry.yaml' "$work/.env"
+p=$(order_of 'compose.* pull'); b=$(order_of 'docker build'); u=$(order_of 'up -d --remove-orphans')
+check "instrumented image built after pull and before restart" test -n "$b" -a "$p" -lt "$b" -a "$b" -lt "$u"
+rm -rf "$work"
+
+setup
+mkdir -p "$MONITOR_DIR"
+printf 'services: {}\n' >"$MONITOR_DIR/business-telemetry.yaml"
+cp "$here/../monitoring/Dockerfile.autoinstrument" "$here/../monitoring/requirements-autoinstrument.txt" "$work/"
+printf 'bot\ntoken-123\n' | bash "$script" newsha-production >/dev/null 2>&1; code=$?
+check "production keeps standard deploy behavior" test "$code" -eq 0
+check "production never activates the TEST telemetry override" bash -c "! grep -q -e 'docker build' -e 'business-telemetry.yaml' '$FAKE_LOG'"
 rm -rf "$work"
 finish

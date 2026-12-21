@@ -120,6 +120,7 @@ jobs:
             scripts/deploy/remote-deploy.sh scripts/deploy/backup.sh scripts/deploy/restore-check.sh \
             scripts/deploy/db-roles.sh scripts/deploy/db-roles.sql scripts/deploy/sync-db.sql \
             scripts/deploy/secrets-perms.sh scripts/deploy/secrets-fix.sh \
+            scripts/monitoring/Dockerfile.autoinstrument scripts/monitoring/requirements-autoinstrument.txt \
             vps:/opt/saiflow/
 
       - name: pull, migrate and restart on the VPS
