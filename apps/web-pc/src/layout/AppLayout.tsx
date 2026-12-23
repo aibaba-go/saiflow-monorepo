@@ -5,6 +5,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useIdentity, useMyTenants } from "../auth/session";
 import { pendingPayment, usePaymentOrders } from "../billing/payments";
 import { ErrorText } from "../components/ErrorText";
+import { demoDashboardsEnabled } from "../config";
 import { useT, type MessageKey } from "../i18n";
 import { anyConfirmPending } from "../ocr/confirmAfterLogin";
 import { BellBadge } from "../notifications/BellBadge";
@@ -45,11 +46,30 @@ export const MENU: MenuItem[] = [
   { key: "profile", path: "/profile", label: "nav.profile" },
 ];
 
+/** The mock-data demo dashboards, right after Home while the switch is on (FR-SYS-201). */
+export const DEMO_MENU: MenuItem[] = [
+  { key: "demoOverview", path: "/dashboard", label: "nav.demoOverview" },
+  { key: "demoExpense", path: "/dashboard/expense", label: "nav.demoExpense" },
+  { key: "demoSales", path: "/dashboard/sales", label: "nav.demoSales" },
+];
+
+/** MENU with the demo dashboards inserted when the switch is on. */
+export function menuItems(): MenuItem[] {
+  return demoDashboardsEnabled() ? [MENU[0]!, ...DEMO_MENU, ...MENU.slice(1)] : MENU;
+}
+
+/** The menu item whose path is the longest prefix of the address ("/dashboard/sales" is
+ * Sales, not Overview). */
+function matchMenu(pathname: string): MenuItem | undefined {
+  return menuItems()
+    .filter((m) => m.path !== "/" && (pathname === m.path || pathname.startsWith(`${m.path}/`)))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+}
+
 export function selected(pathname: string): string {
   // a document detail is opened from the library, so the library stays selected (prototype)
   if (pathname.startsWith("/documents/")) return "library";
-  const match = MENU.find((m) => m.path !== "/" && (pathname === m.path || pathname.startsWith(`${m.path}/`)));
-  return match?.key ?? "home";
+  return matchMenu(pathname)?.key ?? "home";
 }
 
 /** The company behind SaiFlow, linked from the sidebar footer (FR-SYS-135). */
@@ -59,10 +79,13 @@ export const AIBABA_URL = "https://www.aibaba.asia/";
 const GUEST_MENU = new Set(["home", "upload", "verify"]);
 
 /** Menu keys under the "workspace" heading; the rest sit under "organization & settings". */
-const WORKSPACE = new Set(["home", "upload", "verify", "library", "reviews", "reportView"]);
+const WORKSPACE = new Set(["home", "demoOverview", "demoExpense", "demoSales", "upload", "verify", "library", "reviews", "reportView"]);
 
 const ICONS: Record<string, IconName> = {
   home: "home",
+  demoOverview: "spark",
+  demoExpense: "cart",
+  demoSales: "store",
   upload: "upload",
   verify: "verify",
   library: "library",
@@ -82,6 +105,9 @@ const ICONS: Record<string, IconName> = {
 /** The colour of each menu item's icon chip (FR-SYS-132): neighbouring items differ. */
 const TONES: Record<string, string> = {
   home: "blue",
+  demoOverview: "indigo",
+  demoExpense: "amber",
+  demoSales: "emerald",
   upload: "cyan",
   verify: "amber",
   library: "emerald",
@@ -103,8 +129,7 @@ export function pageTitle(pathname: string): MessageKey | null {
   if (pathname === "/") return "nav.home";
   if (pathname.startsWith("/documents/")) return "layout.documentDetail";
   if (pathname === "/data") return "nav.library";
-  const match = MENU.find((m) => m.path !== "/" && (pathname === m.path || pathname.startsWith(`${m.path}/`)));
-  return match?.label ?? null;
+  return matchMenu(pathname)?.label ?? null;
 }
 
 /** Up to two letters of the display name for the avatar (decorative). */
@@ -189,7 +214,7 @@ export function AppLayout() {
       </Link>
     ),
   });
-  const visible = MENU.filter((m) => !hidden.includes(m.key) && (!guest || GUEST_MENU.has(m.key)));
+  const visible = menuItems().filter((m) => !hidden.includes(m.key) && (!guest || GUEST_MENU.has(m.key)));
   const items = [
     { type: "group" as const, key: "g-work", label: t("layout.navWorkspace"), children: visible.filter((m) => WORKSPACE.has(m.key)).map(item) },
     { type: "group" as const, key: "g-manage", label: t("layout.navManage"), children: visible.filter((m) => !WORKSPACE.has(m.key)).map(item) },

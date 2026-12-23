@@ -65,6 +65,8 @@ jobs:
           LINE_CHANNEL_ID: ${{ inputs.environment == 'production' && vars.LINE_CHANNEL_ID || vars.TEST_LINE_CHANNEL_ID }}
           # Fixed by target so production cannot inherit a test override (FR-SYS-040).
           LINE_LOGIN: ${{ inputs.environment == 'production' && 'on' || 'off' }}
+          # Mock-data demo dashboards: TEST only, never inherited by production (FR-SYS-201).
+          DEMO_DASHBOARDS: ${{ inputs.environment == 'production' && 'off' || 'on' }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
           docker build -t "$REGISTRY/saiflow-be-api:$IMAGE_TAG" --build-arg APP_VERSION="$SHA" services/api
@@ -72,7 +74,7 @@ jobs:
           for app in web-pc web-admin line-mini; do
             docker build -f scripts/docker/frontend.Dockerfile --build-arg APP="$app" \
               --build-arg VITE_LIFF_ID="$LIFF_ID" --build-arg VITE_LINE_CHANNEL_ID="$LINE_CHANNEL_ID" \
-              --build-arg VITE_LINE_LOGIN="$LINE_LOGIN" \
+              --build-arg VITE_LINE_LOGIN="$LINE_LOGIN" --build-arg VITE_DEMO_DASHBOARDS="$DEMO_DASHBOARDS" \
               -t "$REGISTRY/saiflow-fe-$app:$IMAGE_TAG" .
             docker push "$REGISTRY/saiflow-fe-$app:$IMAGE_TAG"
           done

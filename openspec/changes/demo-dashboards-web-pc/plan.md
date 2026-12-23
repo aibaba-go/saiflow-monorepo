@@ -45,14 +45,14 @@
 
 ### Task 1: 开关、路由与菜单（FR-SYS-201）
 
-**Files:** `apps/web-pc/src/config.ts`、`src/App.tsx`、`src/layout/AppLayout.tsx`、`src/layout/icons.tsx`（如需新图标）、`vite.config.ts`（测试环境变量）、`scripts/docker/frontend.Dockerfile`、`.github/workflows/deploy.yml`、`scripts/tests/workflow-config.test.sh`；测试 `src/pages/demo-dashboards.shell.test.tsx`。
+**Files:** `apps/web-pc/src/config.ts`、`src/App.tsx`、`src/layout/AppLayout.tsx`、`src/layout/icons.tsx`（如需新图标）、`scripts/docker/frontend.Dockerfile`、`.github/workflows/deploy.yml`、`scripts/tests/workflow-config.test.sh`；测试 `src/pages/demo-dashboards.shell.test.tsx`。
 
 **Interfaces:** `config.ts` 导出 `demoDashboardsAllowed(flag: string | undefined): boolean`（仅 `"on"` 为真）与 `demoDashboardsEnabled()`。`AppLayout` 的 `MENU` 在开关打开时插入 `demoOverview` / `demoExpense` / `demoSales` 三项，不在 `GUEST_MENU`，属于 `WORKSPACE`；`selected()` 对 `/dashboard/*` 返回对应键。
 
-- [ ] 写测试并确认红灯：开关关闭时菜单无三项、访问 `/dashboard/expense` 渲染 NotFound、首页不变（AC-FR-SYS-201-01）；开关打开时个人租户用户与只有"数据浏览"的成员都看到三项并能打开，游客菜单无三项且地址按游客规则处理（AC-FR-SYS-201-02）。
-- [ ] 实现开关读取、条件路由（`RequireUser` 内）与菜单项；三项不受权限点过滤。
-- [ ] Dockerfile 增加 `ARG/ENV VITE_DEMO_DASHBOARDS`；`deploy.yml` 增加 `DEMO_DASHBOARDS: ${{ inputs.environment == 'production' && 'off' || 'on' }}` 与对应 `--build-arg`；`workflow-config.test.sh` 增加三条检查（读取、传入、Production 固定 off）。
-- [ ] 运行 `pnpm test`、`bash scripts/tests/workflow-config.test.sh`。
+- [x] 写测试并确认红灯：开关关闭时菜单无三项、访问 `/dashboard/expense` 渲染 NotFound、首页不变（AC-FR-SYS-201-01）；开关打开时个人租户用户与只有"数据浏览"的成员都看到三项并能打开，游客菜单无三项且地址按游客规则处理（AC-FR-SYS-201-02）。
+- [x] 实现开关读取、条件路由（`RequireUser` 内）与菜单项；三项不受权限点过滤。
+- [x] Dockerfile 增加 `ARG/ENV VITE_DEMO_DASHBOARDS`；`deploy.yml` 增加 `DEMO_DASHBOARDS: ${{ inputs.environment == 'production' && 'off' || 'on' }}` 与对应 `--build-arg`；`workflow-config.test.sh` 增加三条检查（读取、传入、Production 固定 off）。
+- [x] 运行 `pnpm test`、`bash scripts/tests/workflow-config.test.sh`。
 
 ### Task 2: 模拟数据（FR-SYS-202）
 

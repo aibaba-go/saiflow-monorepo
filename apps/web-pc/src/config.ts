@@ -45,3 +45,15 @@ export function devLoginEnabled(): boolean {
     apiBase: apiBaseUrl,
   });
 }
+
+/** The demo dashboards switch (FR-SYS-201): exactly "on" opens the mock-data General,
+ * Expense and Sales dashboards; deploy.yml fixes it to "on" for TEST and "off" for
+ * Production, so Production cannot inherit a test value. */
+export function demoDashboardsAllowed(flag: string | undefined): boolean {
+  return flag === "on";
+}
+
+/** Read at render time, so tests can switch it with vi.stubEnv. */
+export function demoDashboardsEnabled(): boolean {
+  return demoDashboardsAllowed(import.meta.env.VITE_DEMO_DASHBOARDS as string | undefined);
+}

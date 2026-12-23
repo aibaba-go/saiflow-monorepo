@@ -1,5 +1,6 @@
 // Ported from apps/line-mini/src/i18n/en.ts (web-pc-account plan: copied, not shared).
 import { paymentsEn } from "./payments.en";
+import { demoDashboardsEn } from "./demoDashboards.en";
 import { reportsEn } from "./reports.en";
 import { templatesEn } from "./templates.en";
 
@@ -644,6 +645,7 @@ export const en = {
   ...templatesEn,
   ...paymentsEn,
   ...reportsEn,
+  ...demoDashboardsEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

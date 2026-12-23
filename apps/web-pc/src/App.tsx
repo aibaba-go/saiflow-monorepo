@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { createBrowserRouter, Navigate, Outlet, Route, RouterProvider, Routes } from "react-router-dom";
 
 import { AppConfig } from "./AppConfig";
+import { demoDashboardsEnabled } from "./config";
 import { ImpersonatePage } from "./auth/ImpersonatePage";
 import { RequireUser } from "./auth/RequireUser";
 import { RequireVisitor } from "./auth/RequireVisitor";
@@ -12,6 +13,7 @@ import { useT } from "./i18n";
 import { AppLayout } from "./layout/AppLayout";
 import { ApplyOrgPage } from "./pages/ApplyOrgPage";
 import { DataSourcesPage } from "./pages/DataSourcesPage";
+import { DemoExpensePage, DemoOverviewPage, DemoSalesPage } from "./pages/DemoDashboardPages";
 import { DocumentPage } from "./pages/DocumentPage";
 import { HealthPage } from "./pages/HealthPage";
 import { HomeRoute } from "./pages/HomePage";
@@ -120,6 +122,12 @@ export function AppRoutes() {
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/library" element={<LibraryPage />} />
+                {/* mock-data demo dashboards: only while the switch is on (FR-SYS-201) */}
+                {demoDashboardsEnabled() && <>
+                  <Route path="/dashboard" element={<DemoOverviewPage />} />
+                  <Route path="/dashboard/expense" element={<DemoExpensePage />} />
+                  <Route path="/dashboard/sales" element={<DemoSalesPage />} />
+                </>}
                 <Route path="/documents/:id" element={<DocumentPage />} />
                 <Route path="/data" element={<Navigate to="/library" replace />} />
                 <Route path="*" element={<NotFound />} />

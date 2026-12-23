@@ -11,6 +11,9 @@ ENV VITE_LINE_CHANNEL_ID=$VITE_LINE_CHANNEL_ID
 # line-mini only: "off" builds the mini app without LINE (test environment, FR-SYS-040).
 ARG VITE_LINE_LOGIN
 ENV VITE_LINE_LOGIN=$VITE_LINE_LOGIN
+# web-pc only: "on" opens the mock-data demo dashboards (test environment, FR-SYS-201).
+ARG VITE_DEMO_DASHBOARDS
+ENV VITE_DEMO_DASHBOARDS=$VITE_DEMO_DASHBOARDS
 RUN test -n "$APP" && corepack enable
 WORKDIR /repo
 COPY . .

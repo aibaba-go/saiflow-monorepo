@@ -1,5 +1,6 @@
 // Ported from apps/line-mini/src/i18n/zh.ts (web-pc-account plan: copied, not shared).
 import { paymentsZh } from "./payments.zh";
+import { demoDashboardsZh } from "./demoDashboards.zh";
 import { reportsZh } from "./reports.zh";
 import { templatesZh } from "./templates.zh";
 import type { MessageKey } from "./en";
@@ -645,4 +646,5 @@ export const zh: Record<MessageKey, string> = {
   ...templatesZh,
   ...paymentsZh,
   ...reportsZh,
+  ...demoDashboardsZh,
 };
