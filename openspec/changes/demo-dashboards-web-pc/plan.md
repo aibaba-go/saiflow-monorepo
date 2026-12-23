@@ -40,8 +40,8 @@
 
 **Files:** `apps/web-pc/package.json`、`pnpm-lock.yaml`。
 
-- [ ] 负责人确认 Decision 1 后，在 `apps/web-pc` 执行 `pnpm add xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`。
-- [ ] 运行 `pnpm test`、`pnpm build`，确认安装不影响现有测试与构建。
+- [x] 负责人确认 Decision 1 后，在 `apps/web-pc` 执行 `pnpm add xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`。
+- [x] 运行 `pnpm test`、`pnpm build`，确认安装不影响现有测试与构建。
 
 ### Task 1: 开关、路由与菜单（FR-SYS-201）
 
