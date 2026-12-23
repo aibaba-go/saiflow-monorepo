@@ -56,13 +56,13 @@
 
 ### Task 2: 模拟数据（FR-SYS-202）
 
-**Files:** `src/demo-dashboards/mockData.ts`、`src/demo-dashboards/types.ts`、`src/demo-dashboards/mockData.test.ts`。
+**Files:** `src/demo-dashboards/mockData.ts`、`src/demo-dashboards/types.ts`、`src/demo-dashboards/dates.ts`、`src/demo-dashboards/mockData.test.ts`。
 
 **Interfaces:** `DemoDoc { id, no, type, cat, party, taxId, prod?, day, amount, site, status, exported, poStatus?, due?, paidDay? }`（`day` 为曼谷日序号）；`generateDemoDocs(today: number): DemoDoc[]`（按日期升序、固定种子、按今日缓存）；`lineItems(doc)` 返回明细与未税 / 增值税合计。生成规则移植自演示页：月度数量与金额目标、季节因子、Zipf 往来方、类型与类别权重、站点、流程 / 履约 / 收款状态。
 
-- [ ] 写测试并确认红灯：同一 `today` 两次生成完全相同；覆盖 `today` 之前 24 个月且无未来日期；单据号按类型与月份递增且唯一；每张单据 `lineItems` 明细之和 = 未税合计、未税 + 增值税 = 金额（AC-FR-SYS-209-01 的数据前提）。
-- [ ] 移植生成器，去掉演示页的固定日期，改为以参数 `today` 为锚点。
-- [ ] 测试生成耗时（4.6 万单据）在 jsdom 中低于 500 ms，超出则按月懒生成。
+- [x] 写测试并确认红灯：同一 `today` 两次生成完全相同；覆盖 `today` 之前 24 个月且无未来日期；单据号按类型与月份递增且唯一；每张单据 `lineItems` 明细之和 = 未税合计、未税 + 增值税 = 金额（AC-FR-SYS-209-01 的数据前提）。
+- [x] 移植生成器，去掉演示页的固定日期，改为以参数 `today` 为锚点。
+- [x] 测试生成耗时（约 4.8 万单据）在 jsdom 中低于 500 ms（实测约 70–190 ms），无需按月懒生成。
 
 ### Task 3: 统计与洞察（FR-SYS-203～205、207）
 
