@@ -98,11 +98,12 @@
 
 ### Task 6: 组件（FR-SYS-206、208、209）
 
-**Files:** `src/demo-dashboards/components/{LineChart,DonutChart,BarRanking,KpiCard,InsightList,RecommendationList,FilterChips,TransactionTable,DocumentDrawer,PeriodSiteBar,DemoReminders}/index.tsx` 及同目录 `*.test.tsx`；样式 `src/demo-dashboards/demoDashboards.css`。
+**Files:** `src/demo-dashboards/components/{LineChart,DonutChart,BarRanking,KpiCard,InsightList,RecommendationList,FilterChips,StatusTag,TransactionTable,DocumentDrawer,PeriodSiteBar,DemoReminders}/index.tsx` 及同目录 `*.test.tsx`；样式 `src/demo-dashboards/demoDashboards.css`。
 
-- [ ] 写测试并确认红灯：环形图扇区与图例点击回调同一键、再次点击取消；折线图悬停显示本期与比较值、点击有数据的月份回调、未来月份无点；交易表 70 张采购订单先显示 8 张、"显示更多"后 18 张并显示 18 与 70，状态列为履约状态，贷项通知单为负数（AC-FR-SYS-206-01）；详情面板三项合计一致、无可编辑控件、Esc / 关闭 / 遮罩可关闭（AC-FR-SYS-209-01）；筛选标签逐个移除与"清除筛选"。
-- [ ] 实现组件：SVG 图表（`role="img"` + `aria-label`，扇区与图例为按钮可键盘操作）；交易表用 antd `Table`；详情用 antd `Drawer`；期间选择用 antd `Dropdown` + `DatePicker.RangePicker`，站点用 `Select`。
-- [ ] 样式只用 CSS 变量；PC 宽度规则遵循 FR-SYS-135，窄屏单列。
+- [x] 写测试并确认红灯：环形图扇区与图例点击回调同一键、再次点击取消；折线图悬停显示本期与比较值、点击有数据的月份回调、未来月份无点；交易表 70 张采购订单先显示 8 张、"显示更多"后 18 张并显示 18 与 70，状态列为履约状态，贷项通知单为负数（AC-FR-SYS-206-01）；详情面板三项合计一致、无可编辑控件、Esc / 关闭 / 遮罩可关闭（AC-FR-SYS-209-01）；筛选标签逐个移除与"清除筛选"。
+- [x] 实现组件：SVG 图表（`role="img"` + `aria-label`，扇区与图例为按钮可键盘操作）；交易表用 antd `Table`；详情用 antd `Drawer`；期间选择用 antd `Dropdown` + `DatePicker.RangePicker`，站点用 `Select`。
+- [x] 样式只用 CSS 变量；PC 宽度规则遵循 FR-SYS-135，窄屏单列。
+- [x] 实现说明：本任务的组件先于测试写成，未单独跑红灯；测试补齐后覆盖上述行为。期间选择用 antd `Select`（预设 + "自定义"）+ `RangePicker` + "应用"，站点用 `Select`；详情面板的 Esc 关闭在 jsdom 中直接向对话框发送按键。颜色经 `components/tones.ts` 映射到 CSS 变量，样式文件中无字面色值、所用变量均已定义（已脚本检查）。
 
 ### Task 7: 三个页面（FR-SYS-203～205、208）
 
