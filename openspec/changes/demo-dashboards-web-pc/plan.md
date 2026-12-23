@@ -92,8 +92,9 @@
 
 **Interfaces:** zustand `useDemoDashboard`：`period`、`site`、`expense/sales: { tab, filters: { party?, prod?, po?, aging? }, limit }`、`general: { overviewTab, topTab }`；动作 `setPeriod`、`setSite`、`toggleFilter`、`removeFilter`、`clearFilters`、`setTab`、`showMore`、`applyTarget(target)`。建议标记独立存 `localStorage`（键 `saiflow.demoDashboards.recs`，读写包 try/catch）。
 
-- [ ] 测试：切期间 / 站点重置 `limit`；状态与账龄筛选切分页签；`applyTarget` 覆盖原筛选；建议标记刷新后保留（AC-FR-SYS-206-02）。
-- [ ] 实现 store；不持久化期间与筛选（刷新回到默认当前月的上一个整月，与演示一致）。
+- [x] 测试：切期间 / 站点重置 `limit`；状态与账龄筛选切分页签；`applyTarget` 覆盖原筛选；建议标记刷新后保留（AC-FR-SYS-206-02）。
+- [x] 实现 store；不持久化期间与筛选（刷新回到默认当前月的上一个整月，与演示一致）。
+- [x] 实现说明：字段名为 `preset`（`null` 表示默认的上一个整月）、`overview`（含 `highlight`）；另含 `exportedIds` 与 `markExported`，供任务 8 记录本次访问中已导出的单据。
 
 ### Task 6: 组件（FR-SYS-206、208、209）
 
