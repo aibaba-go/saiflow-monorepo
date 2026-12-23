@@ -107,10 +107,11 @@
 
 ### Task 7: 三个页面（FR-SYS-203～205、208）
 
-**Files:** `src/pages/DemoOverviewPage.tsx`、`DemoExpensePage.tsx`、`DemoSalesPage.tsx`（支出 / 销售共用 `src/demo-dashboards/CategoryDashboard.tsx`）；测试 `src/pages/demo-dashboards.test.tsx`。
+**Files:** `src/pages/DemoDashboardPages.tsx`（三个页面入口）；`src/demo-dashboards/{OverviewDashboard,CategoryDashboard,DemoFrame}.tsx`、`useDemoData.ts`、`useGoTo.ts`、`text.ts`；测试 `src/pages/demo-dashboards.test.tsx`。
 
-- [ ] 写测试并确认红灯：标题旁"演示数据"标记与底部说明；刷新与切换语言后数字不变（AC-FR-SYS-202-02）；切换租户数字不变且 `fetch` 未被调用于任务 / 单据 / 报表（AC-FR-SYS-202-01）；总览业务概览切"支出"显示四类图块、排行切"主要供应商"、最近动态状态只为三种（AC-FR-SYS-203-02）；点"原材料"再点供应商第 1 名再移除标签的交易表结果（AC-FR-SYS-208-01）；总览点逾期风险洞察跳到销售"发票"且行数等于 N（AC-FR-SYS-208-02）；点趋势 9 月后三页都为 9 月（AC-FR-SYS-208-03）；选站点后切到总览沿用（AC-FR-SYS-207-02）；销售"发票"分页签只列销售发票且状态为收款状态（AC-FR-SYS-204-02）。
-- [ ] 按演示页布局实现；页头含期间 / 站点、"导出报表"、"演示提醒"（Decision 4）；使用现有 `Page` 组件。
+- [x] 写测试并确认红灯：标题旁"演示数据"标记与底部说明；刷新与切换语言后数字不变（AC-FR-SYS-202-02）；切换租户数字不变且 `fetch` 未被调用于任务 / 单据 / 报表（AC-FR-SYS-202-01）；总览业务概览切"支出"显示四类图块、排行切"主要供应商"、最近动态状态只为三种（AC-FR-SYS-203-02）；点"原材料"再点供应商第 1 名再移除标签的交易表结果（AC-FR-SYS-208-01）；总览点逾期风险洞察跳到销售"发票"且行数等于 N（AC-FR-SYS-208-02）；点趋势 9 月后三页都为 9 月（AC-FR-SYS-208-03）；选站点后切到总览沿用（AC-FR-SYS-207-02）；销售"发票"分页签只列销售发票且状态为收款状态（AC-FR-SYS-204-02）。
+- [x] 按演示页布局实现；页头含期间 / 站点、"导出报表"、"演示提醒"（Decision 4）；使用现有 `Page` 组件。
+- [x] 实现说明：页面测试以 `vi.useFakeTimers({ toFake: ["Date"] })` 固定"今日"为 2026-12-23。三个页面改为懒加载（独立 chunk 约 44 KB），开关关闭的构建不加载其代码；主包仅增加三语文案等约 25 KB。导出按钮与行下载在任务 8 接入。
 
 ### Task 8: 导出 xlsx（FR-SYS-210）
 

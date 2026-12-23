@@ -12,6 +12,9 @@ export const demoDashboardsEn = {
   "demo.sales.title": "Sales Dashboard",
   "demo.sales.desc": "Monitor sales, customers, receivables and revenue with OCR and AI",
   "demo.badge": "Demo data",
+  "demo.banner.title": "Turn your documents into business opportunities",
+  "demo.banner.body": "With SaiFlow, get real-time insights and smarter decisions.",
+  "demo.banner.action": "Explore sales",
   "demo.footer": "All figures on this page are simulated demo data. Amounts are invoices net of credit notes.",
 
   "demo.kpi.totalDocs": "Total documents",

@@ -12,6 +12,9 @@ export const demoDashboardsZh: Record<DemoDashboardsKey, string> = {
   "demo.sales.title": "销售看板",
   "demo.sales.desc": "用 OCR 与 AI 跟踪销售、客户、应收与收入",
   "demo.badge": "演示数据",
+  "demo.banner.title": "让单据变成商机",
+  "demo.banner.body": "SaiFlow 提供实时洞察，帮助你做出更好的决策。",
+  "demo.banner.action": "查看销售",
   "demo.footer": "本页所有数字均为模拟演示数据。金额为发票扣除贷项通知单后的净额。",
 
   "demo.kpi.totalDocs": "单据总数",

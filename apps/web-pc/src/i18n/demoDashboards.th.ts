@@ -12,6 +12,9 @@ export const demoDashboardsTh: Record<DemoDashboardsKey, string> = {
   "demo.sales.title": "แดชบอร์ดการขาย",
   "demo.sales.desc": "ติดตามยอดขาย ลูกค้า ลูกหนี้ และรายได้ ด้วย OCR และ AI",
   "demo.badge": "ข้อมูลตัวอย่าง",
+  "demo.banner.title": "เปลี่ยนเอกสารให้เป็นโอกาสทางธุรกิจ",
+  "demo.banner.body": "SaiFlow ให้ข้อมูลเชิงลึกแบบเรียลไทม์ เพื่อการตัดสินใจที่ดีกว่า",
+  "demo.banner.action": "ดูการขาย",
   "demo.footer": "ตัวเลขทั้งหมดในหน้านี้เป็นข้อมูลจำลองเพื่อการสาธิต มูลค่าคือใบกำกับภาษีหักใบลดหนี้",
 
   "demo.kpi.totalDocs": "เอกสารทั้งหมด",

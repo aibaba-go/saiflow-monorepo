@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { App as AntApp, Result } from "antd";
-import { useEffect } from "react";
+import { App as AntApp, Result, Spin } from "antd";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet, Route, RouterProvider, Routes } from "react-router-dom";
 
 import { AppConfig } from "./AppConfig";
@@ -13,7 +13,6 @@ import { useT } from "./i18n";
 import { AppLayout } from "./layout/AppLayout";
 import { ApplyOrgPage } from "./pages/ApplyOrgPage";
 import { DataSourcesPage } from "./pages/DataSourcesPage";
-import { DemoExpensePage, DemoOverviewPage, DemoSalesPage } from "./pages/DemoDashboardPages";
 import { DocumentPage } from "./pages/DocumentPage";
 import { HealthPage } from "./pages/HealthPage";
 import { HomeRoute } from "./pages/HomePage";
@@ -67,6 +66,12 @@ function SessionWatcher() {
   }, [queryClient, setExpired, message, t]);
   return null;
 }
+
+// The demo dashboards load as their own chunk, only when opened (FR-SYS-201).
+const DemoOverviewPage = lazy(() => import("./pages/DemoDashboardPages").then((m) => ({ default: m.DemoOverviewPage })));
+const DemoExpensePage = lazy(() => import("./pages/DemoDashboardPages").then((m) => ({ default: m.DemoExpensePage })));
+const DemoSalesPage = lazy(() => import("./pages/DemoDashboardPages").then((m) => ({ default: m.DemoSalesPage })));
+const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<Spin />}>{children}</Suspense>;
 
 function NotFound() {
   const t = useT();
@@ -124,9 +129,9 @@ export function AppRoutes() {
                 <Route path="/library" element={<LibraryPage />} />
                 {/* mock-data demo dashboards: only while the switch is on (FR-SYS-201) */}
                 {demoDashboardsEnabled() && <>
-                  <Route path="/dashboard" element={<DemoOverviewPage />} />
-                  <Route path="/dashboard/expense" element={<DemoExpensePage />} />
-                  <Route path="/dashboard/sales" element={<DemoSalesPage />} />
+                  <Route path="/dashboard" element={<Lazy><DemoOverviewPage /></Lazy>} />
+                  <Route path="/dashboard/expense" element={<Lazy><DemoExpensePage /></Lazy>} />
+                  <Route path="/dashboard/sales" element={<Lazy><DemoSalesPage /></Lazy>} />
                 </>}
                 <Route path="/documents/:id" element={<DocumentPage />} />
                 <Route path="/data" element={<Navigate to="/library" replace />} />
