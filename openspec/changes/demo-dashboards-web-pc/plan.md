@@ -82,8 +82,9 @@
 
 **Files:** `src/i18n/demoDashboards.{en,th,zh}.ts`，并展开进 `en.ts` / `th.ts` / `zh.ts`；`src/demo-dashboards/format.ts`（฿ 金额、百万、百分比、按语言的月份与日期）。
 
-- [ ] 由演示页的三语字典迁移，键统一前缀 `demo.`；类型 / 类别 / 状态 / 站点名称也作为键。
-- [ ] 依靠现有 `i18n.test.ts` 的三语键一致检查；补 `format.test.ts`（泰语月份缩写、中文日期、负数与百万格式）。
+- [x] 由演示页的三语字典迁移，键统一前缀 `demo.`；类型 / 类别 / 状态 / 站点名称也作为键。
+- [x] 依靠现有 `i18n.test.ts` 的三语键一致检查；补 `format.test.ts`（泰语月份缩写、中文日期、负数与百万格式）。
+- [x] 另增 `src/demo-dashboards/labels.ts`（类型 / 分类 / 状态 / 站点等代码的名称查找）及测试，确保每个代码都有三语文案。
 
 ### Task 5: 共享状态（FR-SYS-207、208）
 
