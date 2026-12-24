@@ -1,6 +1,6 @@
 # Stripe recurring subscriptions — local verification
 
-Date: 2026-12-24. Base: `0f21091`, current `develop` checkout. Proposal and implementation plan approved by the user. No commit, push, deployment, spec synchronization/archive, real Stripe configuration change, charge, refund or subscription cancellation was performed.
+Date: 2026-12-24. Base: `0f21091`. Proposal and implementation plan approved by the user. The local verification snapshot below preceded submission; the subsequent authorized submission and release results are recorded separately. No spec synchronization/archive, real Stripe configuration change, charge, refund or subscription cancellation was performed.
 
 ## Status
 
@@ -29,6 +29,14 @@ The serial local suite loaded pre-fix migration tests and reported seven failure
 - `test_sync_migration_roundtrip`
 
 The old local full runner's outcome is not a passing latest-source result; clean committed-source CI remains the mandatory deployment gate.
+
+## Submission results and CI correction
+
+- Feature commit: `46e8bfb295bcccc85782b5804e7dc78dae741d49` (92 owned files). The original worktree's unrelated content was not staged.
+- Remote `develop` had advanced to `5954f5f` with published OCR logging and TEST telemetry fixes. A detached release worktree under `temp/stripe-recurring-subscriptions/release-worktree` merged those changes without touching the original uncommitted content. Integrated commit `a1ec1a9262efe05e51a1d6d9b6332f93cd2c1cc0` was pushed normally.
+- CI run `51543648606` stopped the backend at `ruff check .`: 11 E501 line-length violations in migration `0035`. The earlier local check covered `app tests`, not the migration directory; it was not equivalent to CI. Deployment was gated off. Contract and scripts jobs passed at the observed checkpoint.
+- The migration was formatted with Ruff only; no SQL or behavior changed. Exact CI-scope `ruff check .` and `ruff format --check .` passed (499 files). Clean integrated-source unit suite: **1,277 passed in 29.50s**; migration/recurring-schema integration regression: **16 passed in 22.46s** on the separate disposable review database.
+- A new correction commit and clean full CI are required before automatic TEST deployment. No gate is bypassed or manual deployment substituted.
 
 ## Tests and builds
 

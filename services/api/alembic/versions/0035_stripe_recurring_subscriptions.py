@@ -14,16 +14,32 @@ def upgrade() -> None:
     op.add_column("payment_links", sa.Column("stripe_price_id", sa.Text()), schema=S)
     op.add_column("payment_links", sa.Column("interval", sa.Text()), schema=S)
     op.add_column("payment_links", sa.Column("interval_count", sa.BigInteger()), schema=S)
-    op.add_column("payment_orders", sa.Column("billing_mode", sa.Text(), nullable=False, server_default="one_time"), schema=S)
+    op.add_column(
+        "payment_orders",
+        sa.Column("billing_mode", sa.Text(), nullable=False, server_default="one_time"),
+        schema=S,
+    )
     op.add_column("payment_orders", sa.Column("stripe_price_id", sa.Text()), schema=S)
     op.add_column("payment_orders", sa.Column("checkout_state", sa.Text()), schema=S)
     op.add_column("payment_orders", sa.Column("checkout_idempotency_key", sa.Text()), schema=S)
     op.add_column("payment_orders", sa.Column("checkout_started_at", TS), schema=S)
     op.add_column("payment_orders", sa.Column("checkout_request", JSONB()), schema=S)
     op.add_column("payment_orders", sa.Column("checkout_expires_at", TS), schema=S)
-    op.create_unique_constraint("payment_orders_checkout_key", "payment_orders", ["checkout_idempotency_key"], schema=S)
-    op.create_check_constraint("payment_orders_mode", "payment_orders", "billing_mode in ('one_time','subscription')", schema=S)
-    op.create_check_constraint("payment_orders_checkout_state", "payment_orders", "checkout_state in ('reserved','creating','ready','unknown','failed','closed')", schema=S)
+    op.create_unique_constraint(
+        "payment_orders_checkout_key", "payment_orders", ["checkout_idempotency_key"], schema=S
+    )
+    op.create_check_constraint(
+        "payment_orders_mode",
+        "payment_orders",
+        "billing_mode in ('one_time','subscription')",
+        schema=S,
+    )
+    op.create_check_constraint(
+        "payment_orders_checkout_state",
+        "payment_orders",
+        "checkout_state in ('reserved','creating','ready','unknown','failed','closed')",
+        schema=S,
+    )
     op.create_table(
         "stripe_customers",
         sa.Column("id", sa.BigInteger(), sa.Identity(), primary_key=True),
@@ -35,7 +51,10 @@ def upgrade() -> None:
         sa.Column("creation_started_at", TS),
         sa.Column("created_at", TS, server_default=sa.func.now(), nullable=False),
         sa.Column("updated_at", TS, server_default=sa.func.now(), nullable=False),
-        sa.CheckConstraint("creation_state in ('reserved','creating','ready','unknown','failed')", name="stripe_customers_creation_state"),
+        sa.CheckConstraint(
+            "creation_state in ('reserved','creating','ready','unknown','failed')",
+            name="stripe_customers_creation_state",
+        ),
         sa.UniqueConstraint("tenant_id", "livemode", name="stripe_customers_tenant_mode"),
         sa.UniqueConstraint("livemode", "stripe_customer_id", name="stripe_customers_external"),
         schema=S,
@@ -45,8 +64,19 @@ def upgrade() -> None:
         sa.Column("id", sa.BigInteger(), sa.Identity(), primary_key=True),
         sa.Column("tenant_id", sa.BigInteger(), sa.ForeignKey(f"{S}.tenants.id"), nullable=False),
         sa.Column("livemode", sa.Boolean(), nullable=False),
-        sa.Column("customer_id", sa.BigInteger(), sa.ForeignKey(f"{S}.stripe_customers.id"), nullable=False),
-        sa.Column("initial_order_id", sa.BigInteger(), sa.ForeignKey(f"{S}.payment_orders.id"), unique=True, nullable=False),
+        sa.Column(
+            "customer_id",
+            sa.BigInteger(),
+            sa.ForeignKey(f"{S}.stripe_customers.id"),
+            nullable=False,
+        ),
+        sa.Column(
+            "initial_order_id",
+            sa.BigInteger(),
+            sa.ForeignKey(f"{S}.payment_orders.id"),
+            unique=True,
+            nullable=False,
+        ),
         sa.Column("stripe_subscription_id", sa.Text()),
         sa.Column("stripe_subscription_item_id", sa.Text()),
         sa.Column("plan_code", sa.Text(), sa.ForeignKey(f"{S}.plans.code"), nullable=False),
@@ -71,13 +101,24 @@ def upgrade() -> None:
         sa.UniqueConstraint("livemode", "stripe_subscription_id", name="recurring_external"),
         schema=S,
     )
-    op.create_index("ix_recurring_blocking_tenant", "recurring_subscriptions", ["tenant_id"], unique=True, postgresql_where=sa.text("blocking"), schema=S)
+    op.create_index(
+        "ix_recurring_blocking_tenant",
+        "recurring_subscriptions",
+        ["tenant_id"],
+        unique=True,
+        postgresql_where=sa.text("blocking"),
+        schema=S,
+    )
     op.create_table(
         "stripe_invoices",
         sa.Column("id", sa.BigInteger(), sa.Identity(), primary_key=True),
         sa.Column("livemode", sa.Boolean(), nullable=False),
         sa.Column("stripe_invoice_id", sa.Text(), nullable=False),
-        sa.Column("recurring_subscription_id", sa.BigInteger(), sa.ForeignKey(f"{S}.recurring_subscriptions.id")),
+        sa.Column(
+            "recurring_subscription_id",
+            sa.BigInteger(),
+            sa.ForeignKey(f"{S}.recurring_subscriptions.id"),
+        ),
         sa.Column("billing_reason", sa.Text()),
         sa.Column("status", sa.Text(), nullable=False),
         sa.Column("amount_paid", sa.BigInteger(), nullable=False),
@@ -86,7 +127,9 @@ def upgrade() -> None:
         sa.Column("period_start", TS),
         sa.Column("period_end", TS),
         sa.Column("paid_at", TS),
-        sa.Column("subscription_id", sa.BigInteger(), sa.ForeignKey(f"{S}.subscriptions.id"), unique=True),
+        sa.Column(
+            "subscription_id", sa.BigInteger(), sa.ForeignKey(f"{S}.subscriptions.id"), unique=True
+        ),
         sa.Column("payment_intent_ids", JSONB(), server_default="[]", nullable=False),
         sa.Column("needs_attention", sa.Boolean(), server_default="false", nullable=False),
         sa.Column("reason", sa.Text()),
@@ -112,7 +155,15 @@ def downgrade() -> None:
     op.drop_constraint("payment_orders_checkout_state", "payment_orders", type_="check", schema=S)
     op.drop_constraint("payment_orders_mode", "payment_orders", type_="check", schema=S)
     op.drop_constraint("payment_orders_checkout_key", "payment_orders", type_="unique", schema=S)
-    for column in ("checkout_expires_at", "checkout_request", "checkout_started_at", "checkout_idempotency_key", "checkout_state", "stripe_price_id", "billing_mode"):
+    for column in (
+        "checkout_expires_at",
+        "checkout_request",
+        "checkout_started_at",
+        "checkout_idempotency_key",
+        "checkout_state",
+        "stripe_price_id",
+        "billing_mode",
+    ):
         op.drop_column("payment_orders", column, schema=S)
     for column in ("interval_count", "interval", "stripe_price_id"):
         op.drop_column("payment_links", column, schema=S)
