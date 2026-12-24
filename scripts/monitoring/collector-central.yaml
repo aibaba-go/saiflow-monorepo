@@ -242,9 +242,10 @@ processors:
     error_mode: propagate
     logs:
       log_record:
-      - 'not IsString(log.body) or not IsMatch(log.body, "^(Application error; raw
+      - 'not IsString(log.body) or (not IsMatch(log.body, "^(Application error; raw
         text omitted for privacy|HTTP access; method/status retained, URL omitted|OCR
-        error category: TEXTIN_ERROR_[0-9]{3,8})$")'
+        error category: TEXTIN_ERROR_[0-9]{3,8})$") and (resource.attributes["service.name"] != "saiflow-be-ocr" or
+        not IsMatch(log.body, "^OCR engine failure: engine=(textin|google_docai|unknown) error_code=(TEXTIN_ERROR_(-1|[0-9]{3}|[0-9]{5})|DOCAI_ERROR_([1-5][0-9]{2}|CREDENTIALS|RESPONSE|DOCUMENT)|VENDOR_(TIMEOUT|TRANSPORT|ERROR)|OCR_CONTENT_FAILED) action=(retry|switch|stop)$")))'
   resource/business:
     attributes:
     - key: host_ip

@@ -14,6 +14,8 @@ Engines are synchronous (moved TextIn code, httpx.Client); they run in a worker 
 """
 
 import asyncio
+import logging
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -29,6 +31,12 @@ from app.ocr.textin.errors import TextInAPIError
 from app.services.ocr_settings_service import OcrSettings
 
 Kind = Literal["service", "content"]
+log = logging.getLogger(__name__)
+SAFE_LOG_CODE = re.compile(
+    r"TEXTIN_ERROR_(?:-1|[0-9]{3}|[0-9]{5})|"
+    r"DOCAI_ERROR_(?:[1-5][0-9]{2}|CREDENTIALS|RESPONSE|DOCUMENT)|"
+    r"VENDOR_(?:TIMEOUT|TRANSPORT)|OCR_CONTENT_FAILED"
+)
 
 # TextIn's documented file/content problems; every other TextIn code is a service failure
 TEXTIN_CONTENT = {
@@ -182,7 +190,7 @@ async def recognise(
     plan = await _plan(sm, settings, engines, now)
     has_backup = settings.backup_engine != "none" and settings.backup_engine in engines
     last: EngineFailure | None = None
-    for name, attempts in plan:
+    for index, (name, attempts) in enumerate(plan):
         engine = engines[name]
         for attempt in range(attempts):
             if cancelled is not None and await cancelled():
@@ -196,6 +204,18 @@ async def recognise(
                     err
                     if isinstance(err, EngineFailure)
                     else EngineFailure(classify(err), error_code(name, err), str(err)[:300])
+                )
+                action = "stop"
+                if failure.kind == "service":
+                    if attempt < attempts - 1:
+                        action = "retry"
+                    elif index + 1 < len(plan):
+                        action = "switch"
+                log.error(
+                    "OCR engine failure: engine=%s error_code=%s action=%s",
+                    name if name in ("textin", "google_docai") else "unknown",
+                    failure.code if SAFE_LOG_CODE.fullmatch(failure.code) else "VENDOR_ERROR",
+                    action,
                 )
                 if failure.kind == "content":
                     raise failure from err

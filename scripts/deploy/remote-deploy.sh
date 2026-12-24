@@ -17,6 +17,14 @@ bash "$DEPLOY_DIR/db-roles.sh" --check
 source "$DEPLOY_DIR/compose-files.sh"
 compose_args || exit 2
 
+telemetry=""
+monitor_dir="${MONITOR_DIR:-/opt/saiflow-monitor}"
+if [[ "$tag" == *-test ]] && [ -f "$monitor_dir/business-telemetry.yaml" ]; then
+  telemetry="$monitor_dir/business-telemetry.yaml"
+  test -f "$DEPLOY_DIR/Dockerfile.autoinstrument"
+  test -f "$DEPLOY_DIR/requirements-autoinstrument.txt"
+fi
+
 IFS= read -r ghcr_user
 IFS= read -r ghcr_token
 if [ -z "$ghcr_user" ] || [ -z "$ghcr_token" ]; then
@@ -50,6 +58,34 @@ mv "$tmp" .env
 compose=(docker compose "${COMPOSE_ARGS[@]}")
 echo "remote-deploy: pulling $tag"
 "${compose[@]}" pull
+if [ -n "$telemetry" ]; then
+  registry="$(env_value IMAGE_REGISTRY)"
+  registry="${registry:-ghcr.io/aibaba-go}"
+  instrumented_image="saiflow-be-auto:$tag"
+  build_dir="$(mktemp -d "$DEPLOY_DIR/.otel-build.XXXXXX")"
+  cp "$DEPLOY_DIR/Dockerfile.autoinstrument" "$DEPLOY_DIR/requirements-autoinstrument.txt" "$build_dir/"
+  if ! docker build -f "$build_dir/Dockerfile.autoinstrument" \
+    --build-arg "BUSINESS_IMAGE=$registry/saiflow-be-api:$tag" \
+    -t "$instrumented_image" "$build_dir"; then
+    rm -rf "$build_dir"
+    exit 1
+  fi
+  rm -rf "$build_dir"
+  previous_instrumented_image="$(env_value OTEL_BUSINESS_IMAGE)"
+  export OTEL_BUSINESS_IMAGE="$instrumented_image"
+  COMPOSE_ARGS+=(-f "$telemetry")
+  compose=(docker compose "${COMPOSE_ARGS[@]}")
+  tmp="$(mktemp "$DEPLOY_DIR/.env.XXXXXX")"
+  grep -v -e '^OTEL_BUSINESS_IMAGE=' -e '^COMPOSE_FILE=' .env >"$tmp"
+  if [ -n "$previous_instrumented_image" ] && [ "$previous_instrumented_image" != "$instrumented_image" ]; then
+    sed -i '/^PREVIOUS_OTEL_BUSINESS_IMAGE=/d' "$tmp"
+    echo "PREVIOUS_OTEL_BUSINESS_IMAGE=$previous_instrumented_image" >>"$tmp"
+  fi
+  echo "OTEL_BUSINESS_IMAGE=$instrumented_image" >>"$tmp"
+  echo "COMPOSE_FILE=$(compose_file_value)" >>"$tmp"
+  chmod 600 "$tmp"
+  mv "$tmp" .env
+fi
 # The secrets folder and the backend's GCS key must belong to the image's user (ocr-scan-flow).
 bash "$DEPLOY_DIR/secrets-perms.sh"
 "${compose[@]}" up -d --wait postgres

@@ -296,3 +296,10 @@ Collector 0.167.0、Prometheus promtool 和 Caddy 官方容器校验通过。实
 
 - 服务图只覆盖启用后接收且满足边识别条件的安全跨度，不自动补算历史，不保证展示全部外部依赖；默认 10% parent-based 采样仍不等同全量流量，带 sampled parent 的验收请求也不应作为代表性流量。全量 HTTP 指标继续使用已有 SDK histogram；图中的速率是采样跨度速率。SQL 正文、参数、数据库地址/名称、请求正文及身份字段仍未开启。
 - 回滚时从上述备份恢复 `compose-central.yaml`、`tempo.yaml`、`grafana-provisioning/datasources/saiflow.yaml`，使用同一 `native.env` 和 project directory，仅执行上述两个服务的 up，再 POST reload datasource provisioning 并核对数据源健康和保护基线。保留 Tempo/Prometheus/Grafana 全部卷及原历史指标，不 down -v、不删除卷、不操作业务容器或数据库。
+
+## OCR 脱敏失败日志（2026-12-21，TEST，FR-OCR-021 / AC-FR-OBS-012-01）
+
+- TEST 应用版本 `9d7b048234c9d4d6e27de811d7e4f7265d19fffb` 已通过 CI 自动发布、三站健康检查与服务器版本核对；OCR 保留自动插装。失败消息只记录引擎、白名单错误码和下一步动作（`retry`、`switch`、`stop`），不更改业务重试，也不记录文件名或单据内容。
+- 使用官方 Collector 0.167.0 在隔离网络校验两份完整候选配置；只部署中心 `filter/safe-log` 与 TEST 源 `transform/safe-log`，先中心再源。两端健康检查均为 200，检查窗口内没有 Collector ERROR。原容器、卷、端口和其他配置保持不变，源日志读取偏移卷保留；仅两个 Collector 被重建。
+- Grafana/Loki 数据源健康为 OK，实际查询返回最多 100 条上线后真实 TEST 脱敏访问日志。查询 `{deployment_environment_name="test", service_name="saiflow-be-ocr"} |= "OCR engine failure"` 成功，但未返回上线后的真实 OCR 失败样本；未触发计费 OCR、注入合成日志或部署生产。
+- 回滚备份：中心 `/opt/saiflow-monitor/ocr-log-backup-20261221T100748Z`，TEST 源 `/opt/saiflow-monitor/ocr-log-backup-20261221T100830Z`。需要回滚时先恢复源 `collector-node.yaml` 并仅重建源 Collector，再恢复中心 `collector-central.yaml` 并仅重建中心 Collector；沿用各自 `native.env` 与 Compose，不移除卷或其他容器。
