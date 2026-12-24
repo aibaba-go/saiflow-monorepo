@@ -121,7 +121,7 @@ class StripeGateway:
             return [
                 s.to_dict()
                 async for s in page.auto_paging_iter()
-                if s.get("client_reference_id") == reference
+                if s.to_dict().get("client_reference_id") == reference
             ]
         except stripe.StripeError:
             raise unavailable() from None

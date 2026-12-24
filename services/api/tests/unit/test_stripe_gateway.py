@@ -262,6 +262,44 @@ async def test_checkout_gateway_sets_subscription_mode_and_stable_key():
     assert result["id"] == "cs_1"
 
 
+@pytest.mark.parametrize("reference", ["attempt_1", "not_found"])
+async def test_checkout_search_filters_real_sdk_sessions(reference):
+    import stripe
+
+    from app.integrations.stripe import StripeGateway
+
+    class Page:
+        def auto_paging_iter(self):
+            async def items():
+                for values in (
+                    {"id": "cs_other", "client_reference_id": "other_attempt"},
+                    {"id": "cs_original", "client_reference_id": "attempt_1"},
+                    {"id": "cs_without_reference"},
+                ):
+                    yield stripe.checkout.Session.construct_from(values, None)
+
+            return items()
+
+    class Sessions:
+        async def list_async(self, params):
+            assert params == {"customer": "cus_tenant", "limit": 100}
+            return Page()
+
+    gateway = StripeGateway("sk_test_placeholder")
+    gateway.client = SimpleNamespace(
+        v1=SimpleNamespace(checkout=SimpleNamespace(sessions=Sessions()))
+    )
+    try:
+        result = await gateway.find_checkout_sessions("cus_tenant", reference)
+    finally:
+        await gateway.close()
+    assert result == (
+        [{"id": "cs_original", "client_reference_id": "attempt_1"}]
+        if reference == "attempt_1"
+        else []
+    )
+
+
 async def test_portal_configuration_requires_period_end_cancellation():
     from copy import deepcopy
 
