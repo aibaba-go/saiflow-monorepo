@@ -137,6 +137,17 @@ async def get_final_coverage(db: AsyncSession, tenant_id: int) -> SubscriptionCo
     return final_coverage(await history(db, tenant_id), now)
 
 
+async def stripe_managed(db: AsyncSession, subscription_id: int) -> bool:
+    from app.models import StripeInvoice
+
+    return (
+        await db.scalar(
+            select(StripeInvoice.id).where(StripeInvoice.subscription_id == subscription_id)
+        )
+        is not None
+    )
+
+
 async def set_final_expiry(
     db: AsyncSession,
     *,
@@ -160,6 +171,8 @@ async def set_final_expiry(
         raise AppError(409, "subscription_inactive", "billing.subscription_inactive")
     sub = coverage.last
     old_end = sub.ends_at
+    if await stripe_managed(db, sub.id):
+        raise AppError(409, "stripe_period_managed", "billing.stripe_period_managed")
     if sub.id != expected_subscription_id or old_end != expected_ends_at:
         raise AppError(409, "expiry_changed", "billing.expiry_changed")
     if ends_at == old_end:

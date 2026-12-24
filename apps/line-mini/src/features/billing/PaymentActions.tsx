@@ -52,6 +52,8 @@ export function PaymentActions({ order }: { order: PaymentOrder }) {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["payments", tenant?.tenant_id] }),
         client.invalidateQueries({ queryKey: ["usage", tenant?.tenant_id] }),
+        client.invalidateQueries({ queryKey: ["recurring-billing", tenant?.tenant_id] }),
+        client.invalidateQueries({ queryKey: ["payment-invoices", tenant?.tenant_id] }),
       ]);
       if (current() && "payment_url" in result && result.payment_url) {
         const liff = authLiff();
@@ -71,7 +73,7 @@ export function PaymentActions({ order }: { order: PaymentOrder }) {
     {order.status === "confirming" && <p>{t("payments.confirmingHint")}</p>}
     <div className="flex flex-wrap gap-2">
       {pendingPayment(order) && <Button variant="primary" disabled={busy} loading={busy} onClick={() => void run("resume")}>{t("payments.resume")}</Button>}
-      {pendingPayment(order) && order.can_cancel && <Button variant="danger" disabled={busy} onClick={() => void run("cancel")}>{t("payments.cancel")}</Button>}
+      {order.status === "pending" && order.can_cancel && <Button variant="danger" disabled={busy} onClick={() => void run("cancel")}>{t("payments.cancel")}</Button>}
       {order.status === "confirming" && <Button disabled={busy} loading={busy} onClick={() => void run("recheck")}>{t("payments.refresh")}</Button>}
     </div>
     <ErrorText error={error} />

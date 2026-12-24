@@ -44,7 +44,8 @@ it.each(["month", "year"] as const)("routes the priced %s to Stripe and only off
   await userEvent.click(within(dialog).getByRole("radio", { name: en(period === "month" ? "plans.monthly" : "plans.yearly") }));
   expect(dialog).toHaveTextContent("$20.00");
   expect(dialog).toHaveTextContent(en("payments.test"));
-  expect(dialog).toHaveTextContent(en("payments.once"));
+  expect(dialog).toHaveTextContent("Automatically renews");
+  expect(dialog).toHaveTextContent("starts immediately");
   await userEvent.click(within(dialog).getByRole("button", { name: en("payments.continue") }));
   await waitFor(() => expect(backend.count("POST /api/v1/billing/payments")).toBe(1));
   expect(await within(dialog).findByText(en("err.payment_unavailable"))).toBeInTheDocument();
@@ -97,8 +98,8 @@ it.each(["permission", "application"] as const)("hides online entry when blocked
 });
 
 it.each([
-  ["en", "one-time"], ["th", "ครั้งเดียว"], ["zh", "一次性"],
-] as const)("describes online one-time payment in %s plan guidance (FR-SYS-183)", (language, wording) => {
+  ["en", "automatically"], ["th", "อัตโนมัติ"], ["zh", "自动续费"],
+] as const)("describes recurring payment in %s plan guidance (FR-SYS-183)", (language, wording) => {
   expect(translate(language, "plans.subtitle")).toContain(wording);
 });
 

@@ -243,7 +243,7 @@ export const zh: Record<MessageKey, string> = {
   "plans.pending": "{plan}（{period}）· 审核中 · 提交于 {date}",
   "plans.guestNote": "登录后可申请。套餐线下付款，我们会与您联系。",
   "plans.choose": "选择套餐",
-  "plans.subtitle": "已设价的周期使用一次性在线支付，不自动续费；未设价的周期可提交线下申请，我们会与您联系。",
+  "plans.subtitle": "已设价的周期按月或按年自动续费；未设价的周期可提交线下申请，我们会与您联系。",
   "plans.kindPersonal": "个人空间",
   "plans.kindOrganization": "组织空间",
   "plans.unavailable": "当前空间不可用",

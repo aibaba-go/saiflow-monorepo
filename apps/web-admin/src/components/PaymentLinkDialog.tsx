@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Form, Input, Modal, Space, Tag, Typography } from "antd";
+import { Button, Form, Input, Modal, Space, Tag, Typography } from "antd";
 import { useState } from "react";
 
 import { useT } from "../i18n";
@@ -27,7 +27,7 @@ export function PaymentLinkDialog({ code, period, link, onClose }: { code: strin
       <Form.Item label={t("payments.url")} htmlFor="payment-link-url" extra={t("payments.clearHint")} validateStatus={field ? "error" : undefined} help={field}>
         <Input id="payment-link-url" value={url} onChange={(e) => setUrl(e.target.value)} />
       </Form.Item>
-      {link && <><Typography.Text>{paymentAmount(link.amount, link.currency)}</Typography.Text> <Tag>{t(link.livemode ? "payments.live" : "payments.test")}</Tag>{!link.return_url_ok && <Alert type="warning" message={t("payments.returnWarning")} />}</>}
+      {link && <><Typography.Text>{paymentAmount(link.amount, link.currency)}</Typography.Text> <Tag>{t(link.livemode ? "payments.live" : "payments.test")}</Tag><Typography.Paragraph>{link.stripe_price_id} · {t(link.interval === "year" ? "period.year" : "period.month")}</Typography.Paragraph></>}
       <ErrorText error={formLevel(error)} />
     </Form>
   </Modal>;

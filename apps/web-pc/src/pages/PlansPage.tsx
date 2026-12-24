@@ -3,6 +3,9 @@ import { Alert, Button, Space, Spin } from "antd";
 import { useState } from "react";
 
 import { PlanPeriodDialog } from "../billing/PayDialog";
+import { RecurringSubscriptionSection } from "../billing/RecurringSubscriptionCard";
+import { useRecurringBilling } from "../billing/payments";
+import { useMe } from "../auth/session";
 import { PaymentReminder } from "../billing/PaymentReminder";
 import { formatTHB } from "../billing/money";
 import { applicableAction, type CatalogPlan } from "../billing/planRules";
@@ -101,6 +104,8 @@ export function PlansPage() {
   const client = useQueryClient();
   const { tenant } = useTenant();
   const usage = useUsage();
+  const recurring = useRecurringBilling();
+  const me = useMe();
   const catalog = useQuery({ queryKey: ["plans", tenant?.tenant_id], enabled: !!tenant, queryFn: () => call(api.GET("/api/v1/billing/plans")) });
   const applications = useQuery({
     queryKey: ["plan-applications", tenant?.tenant_id],
@@ -143,6 +148,8 @@ export function PlansPage() {
         )}
         {applications.isError && <ErrorText error={applications.error} />}
         {mayApply && <PaymentReminder key={tenant?.tenant_id} />}
+        {mayApply && <RecurringSubscriptionSection key={`${me.data?.user_id}:${tenantId}`} billing={recurring.data} />}
+        {mayApply && recurring.isError && <ErrorText error={recurring.error} />}
         <UsageCard showPlanExpiryAlert />
         <section className="pc-plans" aria-labelledby="plans-heading">
           <div className="pc-plans__intro">
@@ -156,7 +163,7 @@ export function PlansPage() {
                 plan={plan}
                 current={plan.code === current}
                 action={applicableAction(plan, tenant?.kind ?? "personal", usage.data, mayApply)}
-                pending={!!pending || !applications.isSuccess}
+                pending={!!pending || !applications.isSuccess || (mayApply && (!recurring.isSuccess || !!recurring.data?.subscription?.blocking))}
                 onChoose={() => setChoice({ tenantId, code: plan.code })}
               />
             ))}

@@ -3,8 +3,8 @@ doc_id: DES-001
 title: "SaiFlow — 系统架构"
 type: design
 status: active
-version: 3.18.0
-updated: 2026-12-17
+version: 3.19.0
+updated: 2026-12-24
 owner: Product Engineering
 source: "PRD-001 v3.3 §3.1, §3.2, §4, §4.9, §5; ADR-008"
 related: [DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, OCR-Pipeline, API-Spec, NFR-SEC, ADR-006, ADR-008, ADR-012]
@@ -34,6 +34,10 @@ doc_source: manual
 | 身份与消息入口 | LINE Login、LINE LIFF、LINE Official Account |
 | OCR 引擎 | TextIn、Google Document AI OCR（asia-southeast1 处理器；首选/备用，可配置） |
 | 大模型 | 可配置的大模型服务（地址与 AppKey 由平台 admin 配置） |
+
+## Stripe 自动续费边界
+
+在线购买由服务器创建租户绑定 Customer 的月／年订阅 Checkout，持久化唯一尝试后再联网。外部续费关系、账单与本地权益分离；只有核对成功的已付账单实际服务周期发放权益，旧权益保留不叠加，续费失败无额外宽限期。客户门户仅允许周期末取消并保留已付覆盖；普通历史 GET 不修改权益，返回标记走授权 POST 同步。租户级阻断、锁顺序、通知持久化及历史一次性付款边界见 [ADR-015](adr/ADR-015-stripe-recurring-subscriptions.md)。
 
 ## 1. 架构原则
 
@@ -202,6 +206,7 @@ v2 中列为 proposed 的 ADR-002（可插拔 OCR 引擎）已由 PRD §4.6 的�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 3.19.0 | 2026-12-24 | Product Engineering | 增加服务端 subscription Checkout、发票核验与客户门户的自动续费边界（ADR-015） |
 | 3.18.0 | 2026-12-17 | Product Engineering | Caddy 增加自研 Monitor 监控服务的内网入口（`monitor-entry`，ADR-008） |
 | 3.17.0 | 2026-12-10 | Product Engineering | 增加版本级下游处理、系统状态限定写入、有效分页与独立实时监控边界（FR-ENTRY-030..041，ADR-013） |
 | 3.16.0 | 2026-12-06 | Product Engineering | ADR-013 §4 修订：同步库查询默认复用写入账号的只读会话，独立只读账号可选 |

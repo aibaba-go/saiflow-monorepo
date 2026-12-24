@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.dependencies import (
     get_db,
+    get_optional_stripe_gateway,
     get_settings,
     get_tenant_context,
     require_csrf_header,
@@ -34,12 +35,13 @@ Tenant = Annotated[TenantContext, Depends(get_tenant_context)]
 
 @router.get("/plans", operation_id="listPlans", response_model=list[PlanOut])
 async def list_plans(
-    db: Db, ctx: Tenant, settings: Annotated[Settings, Depends(get_settings)]
+    db: Db,
+    ctx: Tenant,
+    settings: Annotated[Settings, Depends(get_settings)],
+    gateway: Annotated[object, Depends(get_optional_stripe_gateway)],
 ) -> list[PlanOut]:
     """The plan catalog with prices, for any customer session, guests included (FR-SYS-030)."""
-    options = await payment_link_service.availability(
-        db, ctx, payment_link_service.configured(settings)
-    )
+    options = await payment_link_service.availability(db, ctx, settings, gateway)
     return [
         PlanOut.model_validate(p, from_attributes=True).model_copy(
             update={"payments": [option for option in options if option["plan_code"] == p.code]}
@@ -50,14 +52,15 @@ async def list_plans(
 
 @router.get("/usage", operation_id="getUsage", response_model=UsageOut)
 async def get_usage(
-    ctx: Tenant, db: Db, settings: Annotated[Settings, Depends(get_settings)]
+    ctx: Tenant,
+    db: Db,
+    settings: Annotated[Settings, Depends(get_settings)],
+    gateway: Annotated[object, Depends(get_optional_stripe_gateway)],
 ) -> UsageOut:
     """Plan, validity, this month's scans and the free quota (FR-SYS-033)."""
     return UsageOut(
         **await metering_service.usage(db, ctx),
-        payments=await payment_link_service.availability(
-            db, ctx, payment_link_service.configured(settings)
-        ),
+        payments=await payment_link_service.availability(db, ctx, settings, gateway),
     )
 
 

@@ -28,8 +28,15 @@ def validate_link(found: dict, plan: Plan, period: str) -> dict:
         raise AppError(400, "payment_link_invalid", "payments.link_invalid", ["url"])
     item = rows[0]
     price = item["price"]
-    if price.get("type") != "one_time":
-        raise AppError(400, "payment_link_not_one_time", "payments.not_one_time", ["url"])
+    recurring = price.get("recurring") or {}
+    if (
+        price.get("type") != "recurring"
+        or not price.get("id")
+        or price.get("active") is False
+        or recurring.get("interval") != period
+        or recurring.get("interval_count") != 1
+    ):
+        raise AppError(400, "payment_link_not_recurring", "payments.not_recurring", ["url"])
     amount = price.get("unit_amount")
     adjustable_quantity = item.get("adjustable_quantity")
     if (
@@ -45,6 +52,9 @@ def validate_link(found: dict, plan: Plan, period: str) -> dict:
     if live and (currency != "thb" or listed_price is None or amount != listed_price * 100):
         raise AppError(400, "payment_link_amount_mismatch", "payments.amount_mismatch", ["url"])
     return {
+        "stripe_price_id": price["id"],
+        "interval": recurring["interval"],
+        "interval_count": recurring["interval_count"],
         "stripe_link_id": found["id"],
         "url": found["url"],
         "amount": amount,
@@ -110,9 +120,41 @@ def may_pay(ctx: TenantContext) -> bool:
     )
 
 
-async def availability(db: AsyncSession, ctx: TenantContext, configured: bool) -> list[dict]:
+async def portal_readiness(gateway) -> dict:
+    if gateway is None:
+        return {"ready": False, "reason": "payments_not_configured", "livemode": None}
+    try:
+        config = await gateway.retrieve_portal_configuration()
+    except AppError:
+        return {"ready": False, "reason": "payments_unavailable", "livemode": None}
+    features = config.get("features", {})
+    cancel = features.get("subscription_cancel", {})
+    ready = bool(
+        config.get("id")
+        and config.get("active")
+        and config.get("is_default")
+        and features.get("invoice_history", {}).get("enabled")
+        and features.get("payment_method_update", {}).get("enabled")
+        and not features.get("subscription_update", {}).get("enabled")
+        and cancel.get("enabled")
+        and cancel.get("mode") == "at_period_end"
+        and cancel.get("proration_behavior") == "none"
+    )
+    return {
+        "ready": ready,
+        "reason": None if ready else "payment_portal_not_ready",
+        "livemode": config.get("livemode"),
+        "configuration_id": config.get("id"),
+    }
+
+
+async def availability(
+    db: AsyncSession, ctx: TenantContext, settings: Settings, gateway
+) -> list[dict]:
+    readiness = await portal_readiness(gateway)
     if (
-        not configured
+        not configured(settings)
+        or not readiness["ready"]
         or not may_pay(ctx)
         or await payment_repo.pending_application(db, ctx.tenant_id)
     ):
@@ -127,12 +169,20 @@ async def availability(db: AsyncSession, ctx: TenantContext, configured: bool) -
         if subscription_service.is_active(sub, now) and sub.plan_code != plan.code:
             continue
         price = plan_service.price_for_period(plan, link.period)
-        if price is None or (
-            link.livemode and (link.currency != "thb" or link.amount != price * 100)
+        if (
+            not link.stripe_price_id
+            or link.interval != link.period
+            or link.interval_count != 1
+            or link.livemode != readiness["livemode"]
+            or price is None
+            or (link.livemode and (link.currency != "thb" or link.amount != price * 100))
         ):
             continue
         options.append(
             {
+                "stripe_price_id": link.stripe_price_id,
+                "interval": link.interval,
+                "interval_count": link.interval_count,
                 "plan_code": link.plan_code,
                 "period": link.period,
                 "amount": link.amount,
@@ -143,8 +193,12 @@ async def availability(db: AsyncSession, ctx: TenantContext, configured: bool) -
     return options
 
 
-async def list_config(db: AsyncSession, settings: Settings) -> dict:
+async def list_config(db: AsyncSession, settings: Settings, gateway) -> dict:
+    readiness = await portal_readiness(gateway)
     return {
+        "portal_ready": readiness["ready"],
+        "portal_reason": readiness["reason"],
+        "portal_livemode": readiness["livemode"],
         "configured": configured(settings),
         "secret_key_configured": bool(settings.stripe_secret_key),
         "webhook_secret_configured": bool(settings.stripe_webhook_secret),

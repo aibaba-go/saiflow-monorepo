@@ -20,8 +20,9 @@ import { planName, UsageCard } from "./UsageCard";
 import { useUsage } from "./useUsage";
 import { Alert } from "../../components/ui/alert";
 import { alertDialog, confirmDialog } from "../../components/ui/dialogs";
-import { paymentAmount, payments, pendingPayment, usePaymentOrders } from "./payments";
+import { paymentAmount, payments, pendingPayment, usePaymentOrders, useRecurringBilling } from "./payments";
 import { PaymentReminder } from "./PaymentReminder";
+import { RecurringSubscriptionSection } from "./RecurringSubscriptionCard";
 import { ApiError } from "../../services/errors";
 import { Button } from "../../components/ui/button";
 import { BottomSheet } from "../../components/ui/sheet";
@@ -121,6 +122,7 @@ export function PlansPage() {
   const { tenant } = useCurrentTenant();
   const usage = useUsage();
   const orders = usePaymentOrders();
+  const recurring = useRecurringBilling();
   const isUser = tenant !== null && tenant.kind !== "guest";
   const catalog = useQuery({
     queryKey: ["plans", tenant?.tenant_id],
@@ -164,7 +166,7 @@ export function PlansPage() {
     const labels = { plan: planName(plan.code, t), period: t(PERIOD_KEY[period]) };
     const confirmed = await confirmDialog({
       title: t(option ? "payments.confirm" : "plans.confirmTitle", labels),
-      content: option ? `${paymentAmount(option.amount, option.currency)} · ${t(option.livemode ? "payments.live" : "payments.test")}\n${t("payments.once")}` : undefined,
+      content: option ? `${paymentAmount(option.amount, option.currency)} · ${t(option.livemode ? "payments.live" : "payments.test")}\n${t("payments.recurring")}` : undefined,
       confirmText: t(option ? "payments.continue" : "plans.submitApplication"),
       cancelText: t("common.cancel"),
     }, controller.signal);
@@ -210,8 +212,6 @@ export function PlansPage() {
         <h1 className="page__title plans__title">{t("plans.title")}</h1>
         <p className="plans__subtitle">{t(isUser ? "plans.subtitle" : "plans.guestNote")}</p>
       </div>
-      {mayApply && <PaymentReminder key={`${userId}:${tenantId}`} />}
-      {isUser && <UsageCard />}
       {pending && (
         <Alert tone="warning">
           {t("plans.pending", {
@@ -221,6 +221,10 @@ export function PlansPage() {
           })}
         </Alert>
       )}
+      {mayApply && <PaymentReminder key={`${userId}:${tenantId}`} />}
+      {mayApply && <RecurringSubscriptionSection key={`recurring:${userId}:${tenantId}`} billing={recurring.data} />}
+      {mayApply && <ErrorText error={recurring.error} />}
+      {isUser && <UsageCard />}
       <ErrorText error={error?.tenantId === tenantId ? error?.cause : null} />
       {error && error.tenantId === tenantId && error.cause instanceof ApiError && error.cause.code === "payment_pending_exists" && <Link className="back-home" to="/orders">{t("payments.viewOrders")}</Link>}
       {applications.isError && <ErrorText error={applications.error} />}
@@ -232,7 +236,7 @@ export function PlansPage() {
             current={plan.code === current}
             action={applicableAction(plan, tenant?.kind ?? "guest", usage.data, mayApply)}
             mayApply={mayApply}
-            disabled={!!pending || !applications.isSuccess || submit.pending}
+            disabled={!!pending || !applications.isSuccess || submit.pending || (mayApply && (!recurring.isSuccess || !!recurring.data?.subscription?.blocking))}
             onChoose={() => setChoice({ tenantId, code: plan.code })}
           />
         ))}

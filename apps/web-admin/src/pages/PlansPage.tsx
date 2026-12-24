@@ -37,7 +37,7 @@ export function PlansPage() {
       key: `payment-${period}`,
       render: (_: unknown, plan: Plan) => {
         const link = config.data?.links.find((value) => value.plan_code === plan.code && value.period === period);
-        return <Space direction="vertical">{link ? <><Typography.Text style={{ maxWidth: 260, overflowWrap: "anywhere" }}>{link.url}</Typography.Text><Typography.Text>{paymentAmount(link.amount, link.currency)}</Typography.Text><Tag>{t(link.livemode ? "payments.live" : "payments.test")}</Tag>{!link.return_url_ok && <Typography.Text type="warning">{t("payments.returnWarning")}</Typography.Text>}</> : <Typography.Text>{t("payments.unset")}</Typography.Text>}<Button disabled={!config.data?.configured} onClick={() => setPaymentEditing({ code: plan.code, period })}>{t(period === "month" ? "payments.configureMonth" : "payments.configureYear")}</Button></Space>;
+        return <Space direction="vertical">{link ? <><Typography.Text style={{ maxWidth: 260, overflowWrap: "anywhere" }}>{link.url}</Typography.Text><Typography.Text>{paymentAmount(link.amount, link.currency)}</Typography.Text><Tag>{t(link.livemode ? "payments.live" : "payments.test")}</Tag><Typography.Text>{link.stripe_price_id} · {t(link.interval === "year" ? "period.year" : "period.month")}</Typography.Text></> : <Typography.Text>{t("payments.unset")}</Typography.Text>}<Button disabled={!config.data?.configured} onClick={() => setPaymentEditing({ code: plan.code, period })}>{t(period === "month" ? "payments.configureMonth" : "payments.configureYear")}</Button></Space>;
       },
     })),
     {
@@ -51,6 +51,7 @@ export function PlansPage() {
     <Page name="plans" title={t("nav.plans")}>
       <ErrorText error={list.error ?? config.error} />
       {config.data && <Alert type={config.data.configured ? "success" : "warning"} message={t(config.data.configured ? "payments.configured" : "payments.notConfigured")} style={{ marginBottom: 16 }} />}
+      {config.data?.configured && !config.data.portal_ready && <Alert type="warning" message={t("payments.portalNotReady")} description={config.data.portal_reason === "payments_unavailable" ? t("err.payments_unavailable") : t("payments.portalRequirements")} style={{ marginBottom: 16 }} />}
       <Table<Plan>
         rowKey="code"
         loading={list.isPending}

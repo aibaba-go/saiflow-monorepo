@@ -40,6 +40,8 @@ export function PaymentActions({ order }: { order: PaymentOrder }) {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["payments", tenant?.tenant_id] }),
         client.invalidateQueries({ queryKey: ["usage", tenant?.tenant_id] }),
+        client.invalidateQueries({ queryKey: ["recurring-billing", tenant?.tenant_id] }),
+        client.invalidateQueries({ queryKey: ["payment-invoices", tenant?.tenant_id] }),
       ]);
       if (current() && "payment_url" in result && result.payment_url) window.location.assign(result.payment_url);
     } catch (cause) {
@@ -56,7 +58,7 @@ export function PaymentActions({ order }: { order: PaymentOrder }) {
     {order.status === "confirming" && <p>{t("payments.confirmingHint")}</p>}
     <Space wrap>
       {pending && <Button type="primary" disabled={busy} loading={busy} onClick={() => void run("resume")}>{t("payments.resume")}</Button>}
-      {pending && order.can_cancel && <Button danger disabled={busy} onClick={() => setConfirm(true)}>{t("payments.cancel")}</Button>}
+      {order.status === "pending" && order.can_cancel && <Button danger disabled={busy} onClick={() => setConfirm(true)}>{t("payments.cancel")}</Button>}
       {order.status === "confirming" && <Button disabled={busy} loading={busy} onClick={() => void run("recheck")}>{t("payments.refresh")}</Button>}
     </Space>
     {!confirm && <ErrorText error={error} />}

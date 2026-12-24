@@ -1,24 +1,36 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.dependencies import (
     get_db,
+    get_optional_stripe_gateway,
     get_settings,
     get_stripe_gateway,
     get_tenant_context,
     require_csrf_header,
 )
+from app.errors import AppError
+from app.repositories import payment_repo
 from app.schemas.loose import ensure_text
 from app.schemas.payment import (
     PaymentCreatedOut,
     PaymentOrderIn,
     PaymentOrderOut,
     PaymentResumedOut,
+    PortalSessionOut,
+    RecurringBillingOut,
+    StripeInvoiceOut,
 )
-from app.services import customer_payment_service, payment_order_service, payment_webhook_service
+from app.services import (
+    customer_payment_service,
+    payment_order_service,
+    payment_portal_service,
+    payment_webhook_service,
+    recurring_payment_service,
+)
 from app.services.tenant_access import TenantContext
 
 router = APIRouter(
@@ -60,6 +72,48 @@ async def payment_result(
 ) -> dict:
     order = await payment_order_service.by_session(db, ctx, gateway, session_id)
     return await payment_order_service.serialize(db, order)
+
+
+@router.get("/subscription", operation_id="getRecurringBilling", response_model=RecurringBillingOut)
+async def recurring_billing(
+    ctx: Tenant, db: Db, gateway: Annotated[object, Depends(get_optional_stripe_gateway)]
+) -> dict:
+    return await recurring_payment_service.billing_snapshot(db, ctx, gateway)
+
+
+@router.get("/invoices", operation_id="listPaymentInvoices", response_model=list[StripeInvoiceOut])
+async def payment_invoices(ctx: Tenant, db: Db) -> list:
+    payment_order_service.require_payment(ctx)
+    return [
+        StripeInvoiceOut.model_validate(invoice, from_attributes=True)
+        for invoice in await payment_repo.invoices(db, ctx.tenant_id)
+    ]
+
+
+@router.post(
+    "/subscription/sync", operation_id="syncRecurringBilling", response_model=RecurringBillingOut
+)
+async def sync_billing(ctx: Tenant, db: Db, request: Request) -> dict:
+    payment_order_service.require_payment(ctx)
+    gateway = get_stripe_gateway(request)
+    await recurring_payment_service.sync_for_tenant(db, ctx, gateway)
+    return await recurring_payment_service.billing_snapshot(db, ctx, gateway)
+
+
+@router.post("/portal", operation_id="createPaymentPortal", response_model=PortalSessionOut)
+async def payment_portal(
+    ctx: Tenant,
+    db: Db,
+    request: Request,
+    response: Response,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> dict:
+    payment_order_service.require_payment(ctx)
+    if request.query_params or await request.body():
+        raise AppError(400, "validation_error", "error.validation")
+    url = await payment_portal_service.create(db, ctx, get_stripe_gateway(request), settings)
+    response.headers["Cache-Control"] = "no-store"
+    return {"url": url}
 
 
 @router.post("/{order_id}/resume", operation_id="resumePayment", response_model=PaymentResumedOut)

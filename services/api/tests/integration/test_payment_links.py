@@ -11,6 +11,7 @@ async def test_shared_test_link_and_clear(api, db):
     fake = install_stripe(api)
     admin = await admin_client(api, db)
     for code, period in [("kinder", "year"), ("starter", "month"), ("starter", "year")]:
+        fake.add_link(period=period)
         result = await admin.put(
             f"{BASE}/plans/{code}/payment-links/{period}", json={"url": TEST_URL}
         )
@@ -33,7 +34,7 @@ async def test_shared_test_link_and_clear(api, db):
 
 async def test_save_sandbox_link_with_null_adjustable_quantity(api, db):
     fake = install_stripe(api)
-    link = fake.add_link(amount=88800, currency="thb")
+    link = fake.add_link(amount=88800, currency="thb", period="year")
     link["line_items"]["data"][0]["adjustable_quantity"] = None
     admin = await admin_client(api, db)
 
@@ -55,7 +56,7 @@ async def test_live_price_and_invalid_links(api, db):
     assert result.status_code == 400 and result.json()["fields"] == ["url"]
     for mutate in [
         lambda link: link.update(active=False),
-        lambda link: link["line_items"]["data"][0]["price"].update(type="recurring"),
+        lambda link: link["line_items"]["data"][0]["price"].update(type="one_time"),
         lambda link: link["line_items"]["data"][0].update(quantity=2),
         lambda link: link["line_items"].update(has_more=True),
         lambda link: link["line_items"]["data"][0].update(adjustable_quantity={"enabled": True}),

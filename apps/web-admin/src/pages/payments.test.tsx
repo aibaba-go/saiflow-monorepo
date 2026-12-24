@@ -11,8 +11,8 @@ beforeEach(() => {
   useLanguage.getState().setLang("zh");
 });
 
-it("configures and clears a monthly link and shows return warning (FR-SYS-186)", async () => {
-  const link = { plan_code: "starter", period: "month", url: "https://buy.stripe.com/4gMdR99prgJd2cx0h0aVa01", amount: 2000, currency: "usd", livemode: false, return_url_ok: false };
+it("configures a recurring monthly Price without shared-link return warning (FR-SYS-186)", async () => {
+  const link = { plan_code: "starter", period: "month", url: "https://buy.stripe.com/4gMdR99prgJd2cx0h0aVa01", amount: 2000, currency: "usd", livemode: false, return_url_ok: false, stripe_price_id: "price_month", interval: "month", interval_count: 1 };
   const backend = signedIn({
     "GET /api/v1/admin/plans": () => json(200, [{ code: "starter", monthly_quota: 3000, member_limit: 5, tenant_kind: "organization", monthly_price: "599.00", yearly_price: "5990.00" }]),
     "GET /api/v1/admin/payment-links": () => json(200, { configured: true, secret_key_configured: true, webhook_secret_configured: true, links: [link] }),
@@ -22,7 +22,8 @@ it("configures and clears a monthly link and shows return warning (FR-SYS-186)",
   const row = (await screen.findByText("Starter")).closest("tr")!;
   await userEvent.click(within(row).getByRole("button", { name: zh("payments.configureMonth") }));
   const dialog = await screen.findByRole("dialog");
-  expect(dialog).toHaveTextContent(zh("payments.returnWarning"));
+  expect(dialog).not.toHaveTextContent(zh("payments.returnWarning"));
+  expect(dialog).toHaveTextContent("price_month");
   expect(dialog).toHaveTextContent(zh("payments.test"));
   await userEvent.clear(within(dialog).getByLabelText(zh("payments.url")));
   await userEvent.click(within(dialog).getByRole("button", { name: zh("common.save") }));

@@ -242,7 +242,7 @@ export const en = {
   "plans.pending": "{plan} ({period}) · in review · submitted {date}",
   "plans.guestNote": "Log in to apply. Plans are paid offline; our team will contact you.",
   "plans.choose": "Choose a plan",
-  "plans.subtitle": "Priced periods use one-time online payment without automatic renewal. For an unpriced period, submit an offline application and our team will contact you.",
+  "plans.subtitle": "Priced periods renew automatically each month or year. For an unpriced period, submit an offline application and our team will contact you.",
   "plans.kindPersonal": "Personal workspace",
   "plans.kindOrganization": "Organization workspace",
   "plans.unavailable": "Not available for this workspace",

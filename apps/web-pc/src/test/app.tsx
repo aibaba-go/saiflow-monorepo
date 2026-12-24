@@ -34,6 +34,8 @@ export function signedIn(
   return mockApi({
     "GET /api/v1/me": () => json(200, me),
     "GET /api/v1/me/tenants": () => json(200, tenants),
+    "GET /api/v1/billing/payments/subscription": () => json(200, { subscription: null, final_ends_at: null, portal_ready: true, portal_reason: null }),
+    "GET /api/v1/billing/payments/invoices": () => json(200, []),
     "GET /api/v1/me/homepage": (r) => json(200, { report_id: null, default: r.headers.get("X-Tenant-Id") ? "organization" : "personal" }),
     "GET /api/v1/me/dashboard": (r) => json(200, dashboard(r.headers.get("X-Tenant-Id") ? "organization" : "personal")),
     "GET /api/v1/data-sources": () => json(200, { items: [] }),

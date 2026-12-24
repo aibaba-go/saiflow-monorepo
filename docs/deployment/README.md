@@ -3,8 +3,8 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.22.0
-updated: 2026-12-17
+version: 1.23.0
+updated: 2026-12-24
 owner: Product Engineering
 related: [ADR-008, ADR-012, ADR-013, FR-PLAT-005, FR-PLAT-006, FR-ENTRY-025]
 doc_source: manual
@@ -250,14 +250,15 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 3. Monitor 若会生成自身的绝对地址、校验来源或使用安全 Cookie，应按 `Host` 与 `X-Forwarded-Proto` 判断，或把 `https://dev-monitor.aibaba.asia`（生产为 `https://monitor.aibaba.asia`）配置为外部地址（Monitor 的配置不在本仓库内）。
 4. 验证：`https://dev-monitor.aibaba.asia` 应显示 Monitor 的页面，证书校验通过；从公网执行 `nc -z -w 5 38.60.254.45 18080` 应失败。
 
-### 2.12 Stripe 一次性支付（ADR-014）
+### 2.12 Stripe 自动续费与客户门户（ADR-015）
 
 - 本环境服务器 `/opt/saiflow/.env` 只配置 `STRIPE_SECRET_KEY` 与 `STRIPE_WEBHOOK_SECRET`（权限 600），仅 API 容器接收；不设置 `STRIPE_MODE`，不把密钥放到前端变量、日志或仓库。改后由授权维护者重新创建 API 容器。任一项缺失时在线入口隐藏，配置、下单与通知返回 503，线下申请照常可用。
-- Stripe 通知目标为本环境 API 域名下的 `/api/v1/payments/stripe/webhook`，订阅 `checkout.session.completed`、`checkout.session.async_payment_succeeded`、`checkout.session.async_payment_failed`、`checkout.session.expired`、`charge.refunded`、`charge.dispute.created`；使用该通知目标的签名密钥，不能把测试与正式目标的密钥混用。
-- 每个 Payment Link 只含一项一次性价格、固定数量 1，关闭可变数量。支付完成后选择跳转到本环境 PC 域名下的 `/billing/return?session_id={CHECKOUT_SESSION_ID}`，占位符保留原样；服务器检查此设置，不正确时后台显示警告，但通知仍可开通。
+- Stripe 通知目标为本环境 API 域名下的 `/api/v1/payments/stripe/webhook`，订阅 `checkout.session.completed`、`checkout.session.async_payment_succeeded`、`checkout.session.async_payment_failed`、`checkout.session.expired`、`invoice.paid`、`invoice.payment_succeeded`、`invoice.payment_failed`、`invoice.payment_action_required`、`customer.subscription.created`、`customer.subscription.updated`、`customer.subscription.deleted`、`charge.refunded`、`charge.dispute.created`；使用该通知目标的签名密钥，不能把测试与正式目标的密钥混用。
+- 每个 Payment Link 只含一个 active 月付或年付 recurring Price（interval count 1），固定数量 1，关闭可变数量。服务器创建绑定租户 Customer 的订阅 Checkout；回跳只使用本环境 `web_pc_origin` 下的 `/billing/return?session_id={CHECKOUT_SESSION_ID}`，取消返回 `/plans`，不依赖共享链接的回跳设置。
+- 当前 Stripe 账户必须有 active 默认客户门户配置：启用账单历史与支付方式管理；取消为周期末（at_period_end）、不按比例计费（none）；禁用 subscription update。后台显示就绪状态与原因，不自动修改 Stripe 配置；门户未就绪时阻止新购买与门户跳转，历史查询和未设价线下申请仍可用。
 - 后台“套餐目录”分别配置四档的月 / 年链接，可替换或清空。测试链接可以共用且金额、币种不限；正式链接须为 THB 且与对应周期价格一致，改价后应替换链接。订单保存旧快照，不能用换链接改变已有订单。
 - 后台“支付订单”核对通知遗漏、延迟到账或异常；处理说明必填。退款与争议不自动撤销套餐，需要管理员按实际收款结果处理。返回页查询不会开通订阅。
-- 本地模拟与验签测试不等于真实 Stripe TEST 已交付；真实测试付款、外部配置修改及 TEST / Production 发布须另行授权。迁移 0030 在存在在线支付订阅时拒绝降级，通常回滚镜像而不回退数据库。
+- 本地模拟与验签测试不等于真实 Stripe TEST 已交付；真实测试付款、外部配置修改及 TEST / Production 发布须另行授权。迁移 0035 在存在自动续费关系或订阅模式订单时拒绝降级；回滚必须兼容新数据库及已有扣款关系，不能恢复旧的新建一次性付款入口。
 
 ## 3. 部署
 
@@ -411,6 +412,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.23.0 | 2026-12-24 | Product Engineering | §2.12 自动续费 Price、默认客户门户、发票通知与迁移 0035 的发布/回滚边界（ADR-015） |
 | 1.22.0 | 2026-12-17 | Product Engineering | `monitor-entry`：§2.11.1 自研 Monitor 监控服务的 Caddy 入口（`MONITOR_HOST`、`MONITOR_UPSTREAM`）；生产在 Monitor 部署后启用 |
 | 1.21.0 | 2026-12-14 | Product Engineering | §2.11 增加生产环境的 Archery 入口：单台服务器、内网 `10.73.151.250`、`archery.aibaba.asia` → `10.73.151.250:9123` |
 | 1.20.0 | 2026-12-10 | Product Engineering | 增加 Stripe 双密钥、通知事件、返回占位符、逐档配置及迁移降级边界（ADR-014） |

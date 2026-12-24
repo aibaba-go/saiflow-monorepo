@@ -108,7 +108,8 @@ function SubscriptionExpiry({ id }: { id: number }) {
         {conflict ? <Alert type="warning" showIcon message={t(`billing.${conflict}`)} />
           : <ErrorText error={fieldError ? null : error} />}
         {!expiry.isError && (endsAt ? bangkokDateTime(endsAt).format(BANGKOK_DATE_TIME) : t("billing.expiryNone"))}
-        {original ? (
+        {expiry.data?.editable === false && <Alert type="info" message={t("billing.stripePeriodManaged")} />}
+        {original && expiry.data?.editable !== false ? (
           <Form layout="vertical" style={{ maxWidth: 480 }}>
             <Form.Item label={t("billing.expiryNew")} htmlFor="subscription-expiry"
               validateStatus={fieldError ? "error" : undefined} help={fieldError}>
@@ -128,7 +129,7 @@ function SubscriptionExpiry({ id }: { id: number }) {
               }}>{t("common.cancel")}</Button>
             </Space>
           </Form>
-        ) : endsAt && subscriptionId != null && !expiry.isError && (
+        ) : endsAt && subscriptionId != null && expiry.data?.editable !== false && !expiry.isError && (
           <Button autoInsertSpace={false} disabled={saving || expiry.isFetching} onClick={() => {
             setOriginal({ endsAt, subscriptionId });
             setNext(bangkokDateTime(endsAt));

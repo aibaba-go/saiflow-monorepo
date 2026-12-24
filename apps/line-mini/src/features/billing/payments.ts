@@ -10,8 +10,14 @@ import { api, call } from "../../services/api";
 
 export type PaymentOption = components["schemas"]["PaymentOption"];
 export type PaymentOrder = components["schemas"]["PaymentOrderOut"];
+export type RecurringBilling = components["schemas"]["RecurringBillingOut"];
+export type StripeInvoice = components["schemas"]["StripeInvoiceOut"];
 
 export const payments = {
+  subscription: () => call(api.GET("/api/v1/billing/payments/subscription")),
+  invoices: () => call(api.GET("/api/v1/billing/payments/invoices")),
+  syncSubscription: () => call(api.POST("/api/v1/billing/payments/subscription/sync")),
+  portal: () => call(api.POST("/api/v1/billing/payments/portal")),
   create: (option: PaymentOption) => call(api.POST("/api/v1/billing/payments", { body: { plan_code: option.plan_code, period: option.period } })),
   list: () => call(api.GET("/api/v1/billing/payments")),
   resume: (id: number) => call(api.POST("/api/v1/billing/payments/{order_id}/resume", { params: { path: { order_id: id } } })),
@@ -45,7 +51,27 @@ export function usePaymentOrders() {
     return () => window.clearTimeout(timer);
   }, [list.data, now, refetch]);
   return { ...list, data: list.data?.map(order => order.status === "pending" && Date.parse(order.payment_deadline) <= now
-    ? { ...order, status: "expired" as const, can_resume: false, can_cancel: false } : order) };
+    ? { ...order, status: order.billing_mode === "subscription" ? "confirming" as const : "expired" as const, can_resume: false, can_cancel: false } : order) };
+}
+
+export function useRecurringBilling() {
+  const { tenant } = useCurrentTenant();
+  const me = useSession(s => s.me);
+  return useQuery({
+    queryKey: ["recurring-billing", tenant?.tenant_id, me?.user_id],
+    queryFn: ({ signal }) => call(api.GET("/api/v1/billing/payments/subscription", { signal })),
+    enabled: me?.kind === "user" && can(tenant, "plan_apply"),
+  });
+}
+
+export function usePaymentInvoices() {
+  const { tenant } = useCurrentTenant();
+  const me = useSession(s => s.me);
+  return useQuery({
+    queryKey: ["payment-invoices", tenant?.tenant_id, me?.user_id],
+    queryFn: ({ signal }) => call(api.GET("/api/v1/billing/payments/invoices", { signal })),
+    enabled: me?.kind === "user" && can(tenant, "plan_apply"),
+  });
 }
 
 export function paymentAmount(amount: number, currency: string): string {
