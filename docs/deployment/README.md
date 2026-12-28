@@ -3,8 +3,8 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.23.0
-updated: 2026-12-24
+version: 1.24.0
+updated: 2026-12-28
 owner: Product Engineering
 related: [ADR-008, ADR-012, ADR-013, FR-PLAT-005, FR-PLAT-006, FR-ENTRY-025]
 doc_source: manual
@@ -250,6 +250,20 @@ docker compose exec -T saiflow-be-ocr python -m app.cli ocr-worker-run-once     
 3. Monitor 若会生成自身的绝对地址、校验来源或使用安全 Cookie，应按 `Host` 与 `X-Forwarded-Proto` 判断，或把 `https://dev-monitor.aibaba.asia`（生产为 `https://monitor.aibaba.asia`）配置为外部地址（Monitor 的配置不在本仓库内）。
 4. 验证：`https://dev-monitor.aibaba.asia` 应显示 Monitor 的页面，证书校验通过；从公网执行 `nc -z -w 5 38.60.254.45 18080` 应失败。
 
+### 2.11.2 MRP 测试环境入口
+
+MRP 是独立的产品（仓库 `aibaba-go/mrp-monorepo`），测试环境与 SaiFlow 共用 `dev-saiflow-01`，部署在 `/opt/mrp`，有自己的数据库和容器。它只发布在本机内网地址 `172.16.1.151:18090`，由 SaiFlow 的 Caddy 提供 HTTPS 并转发，方式与 Monitor 相同。生产环境不使用这个入口。
+
+1. 以 `deploy` 编辑 `/opt/saiflow/.env`（保持权限 600）。两个域名写在同一行，必须加引号：
+
+   ```bash
+   MRP_HOST="dev-mrp-app.aibaba.asia, dev-mrp-admin.aibaba.asia"   # DNS 须指向本机公网 IP；与下一行同时设置或同时留空
+   MRP_UPSTREAM=172.16.1.151:18090                                 # MRP 的内网 IPv4:端口
+   ```
+
+2. 运行一次 `Deploy`。部署会把 `compose.mrp.yaml` 写入 `.env` 的 `COMPOSE_FILE`，并重建 Caddy，期间所有站点会中断几秒。
+3. 验证：两个地址显示 MRP 的页面，证书校验通过；从公网执行 `nc -z -w 5 38.60.156.234 18090` 应失败。
+
 ### 2.12 Stripe 自动续费与客户门户（ADR-015）
 
 - 本环境服务器 `/opt/saiflow/.env` 只配置 `STRIPE_SECRET_KEY` 与 `STRIPE_WEBHOOK_SECRET`（权限 600），仅 API 容器接收；不设置 `STRIPE_MODE`，不把密钥放到前端变量、日志或仓库。改后由授权维护者重新创建 API 容器。任一项缺失时在线入口隐藏，配置、下单与通知返回 503，线下申请照常可用。
@@ -412,6 +426,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.24.0 | 2026-12-28 | Product Engineering | `mrp-entry`：§2.11.2 MRP 测试环境的 Caddy 入口（`MRP_HOST`、`MRP_UPSTREAM`） |
 | 1.23.0 | 2026-12-24 | Product Engineering | §2.12 自动续费 Price、默认客户门户、发票通知与迁移 0035 的发布/回滚边界（ADR-015） |
 | 1.22.0 | 2026-12-17 | Product Engineering | `monitor-entry`：§2.11.1 自研 Monitor 监控服务的 Caddy 入口（`MONITOR_HOST`、`MONITOR_UPSTREAM`）；生产在 Monitor 部署后启用 |
 | 1.21.0 | 2026-12-14 | Product Engineering | §2.11 增加生产环境的 Archery 入口：单台服务器、内网 `10.73.151.250`、`archery.aibaba.asia` → `10.73.151.250:9123` |
