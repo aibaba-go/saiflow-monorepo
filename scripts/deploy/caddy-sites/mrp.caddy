@@ -1,0 +1,11 @@
+# MRP (a separate product with its own stack, repository aibaba-go/mrp-monorepo), reached over
+# an intranet address. Mounted into Caddy by compose.mrp.yaml only where .env sets MRP_HOST
+# and MRP_UPSTREAM (an intranet IPv4:port, checked by compose-files.sh). MRP_HOST names both
+# of its sites, separated by a comma and a space; MRP tells them apart by the Host header.
+{$MRP_HOST} {
+	reverse_proxy {$MRP_UPSTREAM} {
+		# Caddy already does both by default; stated so the requirement stays visible.
+		header_up Host {host}
+		header_up X-Forwarded-Proto https
+	}
+}

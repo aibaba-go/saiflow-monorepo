@@ -6,7 +6,8 @@
 # DB_BIND_IP (this server's intranet IPv4) adds compose.db-intranet.yaml, which publishes
 # 5432 on that address only (FR-PLAT-005, ADR-012). ARCHERY_HOST with ARCHERY_UPSTREAM
 # (an intranet IPv4:port) adds compose.archery.yaml, the Archery site on Caddy; likewise
-# MONITOR_HOST with MONITOR_UPSTREAM adds compose.monitor.yaml, the Monitor site.
+# MONITOR_HOST with MONITOR_UPSTREAM adds compose.monitor.yaml, the Monitor site, and
+# MRP_HOST with MRP_UPSTREAM adds compose.mrp.yaml, the MRP sites.
 
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/saiflow}"
 
@@ -70,6 +71,7 @@ compose_args() {
   fi
   add_intranet_site ARCHERY compose.archery.yaml 172.16.1.185:9123 || return
   add_intranet_site MONITOR compose.monitor.yaml 172.16.1.185:18080 || return
+  add_intranet_site MRP compose.mrp.yaml 172.16.1.151:18090 || return
 }
 
 # compose_file_value: the files of COMPOSE_ARGS as a COMPOSE_FILE value (relative to
