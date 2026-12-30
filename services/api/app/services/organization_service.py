@@ -1,6 +1,7 @@
 """Organizations: applications and approval (FR-SYS-021), admin management (FR-SYS-022),
 profile edits (FR-SYS-023)."""
 
+import re
 from dataclasses import dataclass
 from typing import Literal
 
@@ -18,6 +19,7 @@ from app.services.user_service import normalize_phone
 NAME_MAX = 128
 ADDRESS_MAX = 512
 DEFAULT_ROLE_NAME = "Member"
+TAX_ID = re.compile(r"[0-9]{13}")
 
 
 @dataclass(frozen=True)
@@ -183,6 +185,41 @@ async def _organization(db: AsyncSession, tenant_id: int, *, lock: bool = False)
     return org
 
 
+def tax_id_verified(org: Organization) -> bool:
+    """The tax ID comes from an approved verification (which also sets the legal name), so it
+    is not changed by hand (FR-SYS-211). An organization the admin marked as verified
+    without documents keeps an editable tax ID."""
+    return (
+        org.verification_status == "verified"
+        and org.tax_id is not None
+        and org.legal_name is not None
+    )
+
+
+async def set_tax_id(db: AsyncSession, ctx, value: str | None) -> None:
+    """The organization's own tax ID, by its owner; sales and expense are decided again in
+    the same transaction (FR-SYS-211, FR-REPORT-026)."""
+    from app.services import business_document_service
+    from app.services.tenant_access import refresh
+
+    clean = (value or "").strip() or None
+    org = await _organization(db, ctx.tenant_id, lock=True)
+    if not (await refresh(db, ctx)).is_owner:
+        raise AppError(403, "permission_denied", "error.permission_denied")
+    if tax_id_verified(org):
+        raise AppError(409, "tax_id_verified", "organization.tax_id_verified")
+    if clean is not None and not TAX_ID.fullmatch(clean):
+        raise fields_error(["tax_id"])
+    if clean != org.tax_id:
+        org.tax_id = clean
+        await db.flush()
+        await business_document_service.own_tax_id_changed(db, ctx.tenant_id, clean)
+        await record(
+            db, Actor("user", ctx.user_id).event("org.tax_id", "organization", ctx.tenant_id)
+        )
+    await db.commit()
+
+
 async def organization_view(db: AsyncSession, tenant_id: int) -> dict:
     org = await _organization(db, tenant_id)
     return {
@@ -192,6 +229,8 @@ async def organization_view(db: AsyncSession, tenant_id: int) -> dict:
         "address": org.address,
         "status": org.status,
         "verification_status": org.verification_status,
+        "tax_id": org.tax_id,
+        "tax_id_verified": tax_id_verified(org),
         "member_count": await member_count(db, tenant_id),
         "created_at": org.created_at,
     }

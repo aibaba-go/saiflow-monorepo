@@ -5,7 +5,7 @@ configuration only: no customer OCR original, payload, sample or business result
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import (
@@ -16,15 +16,18 @@ from app.dependencies import (
     get_db,
     require_csrf_header,
 )
+from app.errors import AppError
 from app.ocr.templates.schema import validate_template
 from app.schemas.template_management import (
+    ActivateIn,
     ActivateOut,
     AdminCreateTemplateIn,
     AdminTemplateListOut,
     GrantsIn,
     OrganizationCandidatesOut,
     OwnersOut,
-    RevisionIn,
+    ReportMappingIn,
+    ReportMappingOut,
     SaveDraftIn,
     StatusIn,
     TemplateDetail,
@@ -35,6 +38,7 @@ from app.schemas.template_management import (
     VersionDetail,
 )
 from app.services import template_management_service as svc
+from app.services import template_report_mapping_service as mapping_svc
 from app.services import template_sample_service as sample_svc
 from app.services.tenant_access import not_found
 
@@ -173,12 +177,12 @@ async def discard_draft(
     operation_id="adminActivateTemplate",
     response_model=ActivateOut,
 )
-async def activate(template_id: PathId, req: RevisionIn, db: Db, admin: Admin) -> ActivateOut:
+async def activate(template_id: PathId, req: ActivateIn, db: Db, admin: Admin) -> ActivateOut:
     actor = _actor(admin)
 
     async def run():
         tpl = await svc.locked_live(db, template_id)
-        result, ver = await svc.activate(db, actor, tpl, req.revision)
+        result, ver = await svc.activate(db, actor, tpl, req.revision, req.confirm)
         await db.commit()
         return result, svc.version_detail(ver)
 
@@ -272,3 +276,40 @@ async def get_version(
     if tpl is None:
         raise not_found()
     return VersionDetail(**svc.version_detail(await svc.version_of(db, tpl, version_id, full=True)))
+
+
+@router.get(
+    "/templates/{template_id}/report-mapping",
+    operation_id="adminGetTemplateReportMapping",
+    response_model=ReportMappingOut,
+)
+async def get_report_mapping(template_id: PathId, db: Db, admin: Admin) -> ReportMappingOut:
+    tpl = await svc.live(db, template_id)
+    if tpl is None:
+        raise not_found()
+    view = await mapping_svc.view(db, tpl, can_edit=tpl.tenant_id is None)
+    return ReportMappingOut(**view)
+
+
+@router.put(
+    "/templates/{template_id}/report-mapping",
+    operation_id="adminSaveTemplateReportMapping",
+    response_model=ReportMappingOut,
+)
+async def save_report_mapping(
+    template_id: PathId, req: ReportMappingIn, request: Request, db: Db, admin: Admin
+) -> ReportMappingOut:
+    """Confirm the mapping, then summarize the template's documents again."""
+    actor = _actor(admin)
+
+    async def run():
+        tpl = await svc.locked_live(db, template_id)
+        if tpl.tenant_id is not None:  # an organization decides about its own templates
+            raise AppError(403, "permission_denied", "error.permission_denied")
+        await mapping_svc.save(db, actor, tpl, req.revision, req.doc_type, req.fields)
+        await db.commit()
+
+    await svc.audited(db, actor, "template.report_mapping", str(template_id), run)
+    documents = await mapping_svc.rebuild(request.app.state.sessionmaker, template_id)
+    out = await get_report_mapping(template_id, db, admin)
+    return out.model_copy(update={"documents": documents})

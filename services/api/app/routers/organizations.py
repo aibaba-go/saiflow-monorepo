@@ -31,6 +31,7 @@ from app.schemas.organization import (
     RoleAssignedOut,
     RoleCreateIn,
     RoleOut,
+    TaxIdIn,
     TransferIn,
     VerificationIn,
     VerificationOut,
@@ -132,6 +133,17 @@ async def update_organization(
         req.address,  # type: ignore[arg-type]
         ctx=ctx,
     )
+    return await _detail(db, ctx.tenant_id)
+
+
+@router.put(
+    "/organizations/{tenant_id}/tax-id",
+    operation_id="setOrganizationTaxId",
+    response_model=OrganizationDetailOut,
+)
+async def set_tax_id(req: TaxIdIn, ctx: Org, db: Db) -> OrganizationDetailOut:
+    ensure_text(req)
+    await organization_service.set_tax_id(db, ctx, req.tax_id)
     return await _detail(db, ctx.tenant_id)
 
 

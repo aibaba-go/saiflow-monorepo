@@ -65,6 +65,9 @@ class TemplateReportMapping(Base):
     )
     doc_type: Mapped[str] = mapped_column(Text)
     fields: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    # {standard field: [paths of earlier versions]}: documents confirmed before a template
+    # field was renamed still have the old path
+    fallbacks: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     status: Mapped[str] = mapped_column(Text, server_default="SUGGESTED")
     revision: Mapped[int] = mapped_column(Integer, server_default="1")
     confirmed_by_user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
@@ -95,6 +98,8 @@ class Counterparty(Base):
     tenant_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tenants.id"), index=True)
     name: Mapped[str] = mapped_column(Text)
     tax_id: Mapped[str | None] = mapped_column(Text)
+    # numbers its documents also carry, e.g. a misread one or that of a merged entry
+    other_tax_ids: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     is_supplier: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     is_customer: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(_TS, server_default=func.now())

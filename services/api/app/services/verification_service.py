@@ -12,6 +12,7 @@ from app.clock import utcnow
 from app.errors import AppError
 from app.models import Organization, VerificationApplication
 from app.permissions import Permission
+from app.services import business_document_service
 from app.services.audit_service import record
 from app.services.organization_service import Actor, fields_error
 from app.services.tenant_access import TenantContext, not_found, require
@@ -113,6 +114,8 @@ async def approve(db: AsyncSession, admin_id: int, application_id: int) -> None:
     org.legal_name, org.tax_id = application.legal_name, application.tax_id
     org.registered_address = application.registered_address
     org.verification_status, org.verified_at = "verified", now
+    await db.flush()
+    await business_document_service.own_tax_id_changed(db, org.tenant_id, org.tax_id)
     await record(
         db, Actor("admin", admin_id).event("verification.approve", "organization", org.tenant_id)
     )

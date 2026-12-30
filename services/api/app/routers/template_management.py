@@ -5,15 +5,17 @@ organization); system templates are listed read-only when usable. Changes need
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import PathId, get_db, get_tenant_context, require_csrf_header
 from app.ocr.templates.schema import validate_template
 from app.schemas.template_management import (
+    ActivateIn,
     ActivateOut,
     CreateTemplateIn,
-    RevisionIn,
+    ReportMappingIn,
+    ReportMappingOut,
     SaveDraftIn,
     StatusIn,
     TemplateDetail,
@@ -25,6 +27,7 @@ from app.schemas.template_management import (
 )
 from app.services import template_access
 from app.services import template_management_service as svc
+from app.services import template_report_mapping_service as mapping_svc
 from app.services.tenant_access import TenantContext, not_found
 
 router = APIRouter(
@@ -119,12 +122,12 @@ async def discard_draft(
 @router.post(
     "/{template_id}/activate", operation_id="activateManagedTemplate", response_model=ActivateOut
 )
-async def activate(template_id: PathId, req: RevisionIn, ctx: Tenant, db: Db) -> ActivateOut:
+async def activate(template_id: PathId, req: ActivateIn, ctx: Tenant, db: Db) -> ActivateOut:
     actor = svc.tenant_actor(ctx)
 
     async def run():
         tpl = await svc.tenant_locked(db, ctx, template_id)
-        result, ver = await svc.activate(db, actor, tpl, req.revision)
+        result, ver = await svc.activate(db, actor, tpl, req.revision, req.confirm)
         await db.commit()
         return result, svc.version_detail(ver)
 
@@ -188,3 +191,35 @@ async def get_version(
     tpl, manage = await svc.tenant_visible(db, ctx, template_id)
     ver = await svc.version_of(db, tpl, version_id, full=manage)
     return VersionDetail(**svc.version_detail(ver))
+
+
+@router.get(
+    "/{template_id}/report-mapping",
+    operation_id="getTemplateReportMapping",
+    response_model=ReportMappingOut,
+)
+async def get_report_mapping(template_id: PathId, ctx: Tenant, db: Db) -> ReportMappingOut:
+    tpl, manage = await svc.tenant_visible(db, ctx, template_id)
+    return ReportMappingOut(**await mapping_svc.view(db, tpl, can_edit=manage))
+
+
+@router.put(
+    "/{template_id}/report-mapping",
+    operation_id="saveTemplateReportMapping",
+    response_model=ReportMappingOut,
+)
+async def save_report_mapping(
+    template_id: PathId, req: ReportMappingIn, request: Request, ctx: Tenant, db: Db
+) -> ReportMappingOut:
+    """Confirm the mapping, then summarize the template's documents again."""
+    actor = svc.tenant_actor(ctx)
+
+    async def run():
+        tpl = await svc.tenant_locked(db, ctx, template_id)
+        await mapping_svc.save(db, actor, tpl, req.revision, req.doc_type, req.fields)
+        await db.commit()
+
+    await svc.audited(db, actor, "template.report_mapping", str(template_id), run)
+    documents = await mapping_svc.rebuild(request.app.state.sessionmaker, template_id)
+    out = await get_report_mapping(template_id, ctx, db)
+    return out.model_copy(update={"documents": documents})

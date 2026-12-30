@@ -37,6 +37,7 @@ from app.routers import (
     billing,
     business_dashboards,
     business_documents,
+    counterparties,
     data_sources,
     exports,
     health,
@@ -155,6 +156,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # invoice-receipt-dashboards (FR-REPORT-024..044)
     app.include_router(business_documents.router)
     app.include_router(business_dashboards.router)
+    app.include_router(counterparties.router)
     app.include_router(data_sources.router)
     app.include_router(admin_data_sources.router)
     app.include_router(admin_sync.router)

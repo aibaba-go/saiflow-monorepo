@@ -76,10 +76,20 @@ def _header(structured: Any) -> dict[str, Any]:
     return out
 
 
-def extract(doc_type: str, structured: Any, mapping: dict[str, str]) -> Extracted:
-    """`mapping` is {standard field: "group.field"}. Problems are listed in `issues`; an
-    amount or date that cannot be read is None."""
+def extract(
+    doc_type: str,
+    structured: Any,
+    mapping: dict[str, str],
+    fallbacks: dict[str, list[str]] | None = None,
+) -> Extracted:
+    """`mapping` is {standard field: "group.field"}; `fallbacks` are the paths earlier
+    template versions used, for documents that do not have the current one. Problems are
+    listed in `issues`; an amount or date that cannot be read is None."""
     header = _header(structured)
+    mapping = {
+        key: next((p for p in (path, *(fallbacks or {}).get(key, ())) if p in header), path)
+        for key, path in mapping.items()
+    }
     out = Extracted()
     values: dict[str, Any] = {}
     invalid: set[str] = set()

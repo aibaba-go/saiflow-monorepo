@@ -700,10 +700,13 @@ def _same_as(current: DocumentTemplateVersion, code: str, digest: str) -> bool:
 
 
 async def activate(
-    db: AsyncSession, actor: Actor, tpl: DocumentTemplate, revision: int
+    db: AsyncSession, actor: Actor, tpl: DocumentTemplate, revision: int, confirm: bool = False
 ) -> tuple[str, DocumentTemplateVersion]:
     """("activated" | "unchanged", the active version) (D2, FR-TEMPLATE-005/013). A
-    failure changes nothing: the draft and the old active version stay."""
+    failure changes nothing: the draft and the old active version stay. `confirm`: the
+    caller knows that the report mapping loses fields (FR-REPORT-040)."""
+    from app.services import template_report_mapping_service
+
     check_revision(tpl, revision)
     current = (
         await db.get(DocumentTemplateVersion, tpl.current_version_id)
@@ -753,6 +756,7 @@ async def activate(
     )
     db.add(ver)
     await db.flush()
+    await template_report_mapping_service.on_activated(db, tpl, ver, confirm=confirm)
     tpl.current_version_id = ver.id
     tpl.name, tpl.code = model.name, model.code
     tpl.draft, tpl.draft_updated_at = None, None

@@ -1,7 +1,7 @@
 """Suppliers and customers of an organization: finding the counterparty of a document and
 learning new ones from confirmed documents (FR-REPORT-043)."""
 
-from sqlalchemy import select, update
+from sqlalchemy import any_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +12,12 @@ from app.models import Counterparty, CounterpartyName
 
 DIRECTORY_LOCK = 4207011
 AMBIGUOUS = "counterparty_ambiguous"
+
+
+async def lock(db: AsyncSession, tenant_id: int) -> None:
+    """Documents, payments, the directory and the own tax ID of an organization depend on
+    each other, so they change one transaction at a time."""
+    await xact_lock(db, DIRECTORY_LOCK, tenant_id)
 
 
 async def add_name(db: AsyncSession, tenant_id: int, counterparty_id: int, name: str) -> None:
@@ -34,7 +40,7 @@ async def match(
     several and no tax ID decides. `direction` says whether it is our customer or supplier.
     The directory lock is held until commit, so two first documents of a supplier confirmed
     at the same time still make one entry."""
-    await xact_lock(db, DIRECTORY_LOCK, tenant_id)
+    await lock(db, tenant_id)
     role = Counterparty.is_customer if direction == SALES else Counterparty.is_supplier
     found: int | None = None
     if tax_id:
@@ -42,6 +48,11 @@ async def match(
             select(Counterparty.id).where(
                 Counterparty.tenant_id == tenant_id, Counterparty.tax_id == tax_id
             )
+        ) or await db.scalar(
+            select(Counterparty.id)
+            .where(Counterparty.tenant_id == tenant_id, any_(Counterparty.other_tax_ids) == tax_id)
+            .order_by(Counterparty.id)
+            .limit(1)
         )
     if found is None:
         named = (

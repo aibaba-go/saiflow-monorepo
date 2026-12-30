@@ -8,17 +8,16 @@ choice, payments, link states)."""
 
 import logging
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
-from sqlalchemy import and_, case, delete, func, literal, or_, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import Text, and_, any_, case, cast, delete, func, literal, or_, select, update
+from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.business import direction as directions
 from app.business.fields import NONE
 from app.business.project import extract, number_key, tax_id
 from app.clock import utcnow
-from app.locks import xact_lock
 from app.models import (
     BusinessDocument,
     DocumentPayment,
@@ -33,7 +32,6 @@ from app.models import (
 from app.ocr import states
 from app.services import counterparty_service
 
-PAYMENT_LOCK = 4207012
 log = logging.getLogger("app.business")
 
 COPIED = (
@@ -104,6 +102,7 @@ async def _links(db: AsyncSession, job_id: str, refs: list[str]) -> None:
 
 async def _project(db: AsyncSession, job_id: str, tenant_id: int, official_at) -> str | None:
     """Write the row of one official job; returns its state, None when it does not count."""
+    await counterparty_service.lock(db, tenant_id)  # before reading our own tax ID
     row = (
         await db.execute(
             select(
@@ -111,6 +110,7 @@ async def _project(db: AsyncSession, job_id: str, tenant_id: int, official_at) -
                 TemplateMapping.template_id,
                 TemplateReportMapping.doc_type,
                 TemplateReportMapping.fields,
+                TemplateReportMapping.fallbacks,
                 TemplateReportMapping.status,
                 Organization.tax_id,
             )
@@ -128,6 +128,7 @@ async def _project(db: AsyncSession, job_id: str, tenant_id: int, official_at) -
     before = (
         await db.execute(
             select(
+                BusinessDocument.state,
                 BusinessDocument.direction,
                 BusinessDocument.direction_manual,
                 BusinessDocument.counterparty_id,
@@ -138,7 +139,9 @@ async def _project(db: AsyncSession, job_id: str, tenant_id: int, official_at) -
         )
     ).one_or_none()
     now = utcnow()
-    if row.status != "CONFIRMED" or row.doc_type == NONE:
+    if row.status != "CONFIRMED":  # waiting for a person: what was counted stays
+        return None if before is None else before.state
+    if row.doc_type == NONE:
         if before is None:
             return None
         await db.execute(
@@ -148,7 +151,7 @@ async def _project(db: AsyncSession, job_id: str, tenant_id: int, official_at) -
         )
         return "EXCLUDED"
 
-    found = extract(row.doc_type, row.structured, row.fields)
+    found = extract(row.doc_type, row.structured, row.fields, row.fallbacks)
     side = directions.resolve(tax_id(row.tax_id), found.seller_tax_id, found.buyer_tax_id)
     if before is not None and before.direction_manual:
         side = before.direction
@@ -223,8 +226,7 @@ async def on_official(db: AsyncSession, job: OcrJob) -> None:
 
 
 async def lock_payments(db: AsyncSession, tenant_id: int) -> None:
-    """Payments of an organization change one transaction at a time."""
-    await xact_lock(db, PAYMENT_LOCK, tenant_id)
+    await counterparty_service.lock(db, tenant_id)
 
 
 async def scans(db: AsyncSession, job_id: str) -> Sequence[BusinessDocument]:
@@ -259,6 +261,92 @@ async def scans(db: AsyncSession, job_id: str) -> Sequence[BusinessDocument]:
         .execution_options(populate_existing=True)
     )
     return rows.all()
+
+
+async def rematch(
+    db: AsyncSession, tenant_id: int, touched: Callable[[str, str | None], bool]
+) -> None:
+    """Find the counterparty again for documents without one and for those whose other party
+    (name, tax ID) is `touched`; a person's choice stays. The caller holds the lock."""
+    sold = BusinessDocument.direction == directions.SALES
+    name = case((sold, BusinessDocument.buyer_name), else_=BusinessDocument.seller_name)
+    number = case((sold, BusinessDocument.buyer_tax_id), else_=BusinessDocument.seller_tax_id)
+    open_docs = (
+        BusinessDocument.tenant_id == tenant_id,
+        BusinessDocument.state == "OK",
+        BusinessDocument.direction != directions.UNKNOWN,
+        BusinessDocument.counterparty_manual.is_(False),
+    )
+    groups = await db.execute(
+        select(
+            BusinessDocument.direction,
+            name.label("name"),
+            number.label("number"),
+            func.bool_or(BusinessDocument.counterparty_id.is_(None)).label("without"),
+        )
+        .where(*open_docs)
+        .group_by(BusinessDocument.direction, name, number)
+        .order_by(func.min(BusinessDocument.official_at))
+    )
+    for g in groups.all():
+        if not (g.without or touched(g.name, g.number)):
+            continue
+        party = await counterparty_service.match(db, tenant_id, g.direction, g.name, g.number)
+        clear = func.array_remove(BusinessDocument.issues, counterparty_service.AMBIGUOUS)
+        await db.execute(
+            update(BusinessDocument)
+            .where(
+                *open_docs,
+                BusinessDocument.direction == g.direction,
+                name == g.name,
+                number.is_not_distinct_from(g.number),
+            )
+            .values(
+                counterparty_id=party,
+                issues=clear
+                if party is not None
+                else func.array_append(clear, counterparty_service.AMBIGUOUS),
+                updated_at=utcnow(),
+            )
+            .execution_options(synchronize_session=False)
+        )
+
+
+async def own_tax_id_changed(db: AsyncSession, tenant_id: int, own: str | None) -> None:
+    """Decide sales or expense again, except where a person did (FR-REPORT-026)."""
+    await counterparty_service.lock(db, tenant_id)
+    found = await db.execute(
+        select(
+            BusinessDocument.job_id,
+            BusinessDocument.direction,
+            BusinessDocument.seller_tax_id,
+            BusinessDocument.buyer_tax_id,
+        ).where(
+            BusinessDocument.tenant_id == tenant_id,
+            BusinessDocument.direction_manual.is_(False),
+            BusinessDocument.doc_type.is_not(None),
+        )
+    )
+    changed: dict[str, list[str]] = {}
+    for d in found.all():
+        side = directions.resolve(own, d.seller_tax_id, d.buyer_tax_id)
+        if side != d.direction:
+            changed.setdefault(side, []).append(d.job_id)
+    for side, ids in changed.items():
+        await db.execute(
+            update(BusinessDocument)
+            .where(BusinessDocument.job_id == any_(cast(ids, ARRAY(Text))))
+            .values(
+                direction=side,
+                counterparty_id=None,
+                counterparty_manual=False,
+                issues=func.array_remove(BusinessDocument.issues, counterparty_service.AMBIGUOUS),
+                updated_at=utcnow(),
+            )
+            .execution_options(synchronize_session=False)
+        )
+    if changed:
+        await rematch(db, tenant_id, lambda *_: False)
 
 
 async def reopen_links(db: AsyncSession, receipt_ids: Iterable[str], invoice_no_key: str) -> None:

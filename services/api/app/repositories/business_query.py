@@ -167,6 +167,7 @@ left join saiflow_v3.document_template_versions v on v.id = t.current_version_id
 left join saiflow_v3.template_report_mappings k
   on k.template_id = t.id and k.status = 'CONFIRMED'
 where j.tenant_id = :tenant and j.official_at is not null and k.template_id is null
+  and not exists (select 1 from saiflow_v3.business_documents b where b.job_id = j.id)
   and (cast(:submitter as bigint) is null or j.created_by_user_id = :submitter)
 order by official_at desc, job_id
 """

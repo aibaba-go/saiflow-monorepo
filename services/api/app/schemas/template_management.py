@@ -146,6 +146,50 @@ class RevisionIn(_In):
     revision: int = Field(gt=0)
 
 
+class ActivateIn(RevisionIn):
+    # go on although the report mapping loses fields; it then waits for confirmation again
+    confirm: bool = False
+
+
+class ReportMappingIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision: int = Field(ge=0)  # 0 = no mapping yet
+    doc_type: Literal["INVOICE", "RECEIPT", "NONE"]
+    fields: dict[str, str] = Field(default_factory=dict, max_length=50)
+
+
+class StandardFieldOut(BaseModel):
+    key: str
+    type: Literal["string", "date", "amount"]
+    required: bool
+
+
+class TemplateFieldOut(BaseModel):
+    path: str
+    name: str
+    names: dict[str, str | None]
+    group_name: str
+    group_names: dict[str, str | None]
+    type: str
+
+
+class ReportMappingOut(BaseModel):
+    """What the template means for the dashboards (FR-REPORT-040). `fields` is a suggestion
+    until the status is CONFIRMED."""
+
+    template_id: int
+    status: Literal["SUGGESTED", "CONFIRMED"]
+    revision: int
+    doc_type: Literal["INVOICE", "RECEIPT", "NONE"]
+    fields: dict[str, str]
+    confirmed_at: datetime | None
+    can_edit: bool
+    active: bool  # a template without an active version cannot be mapped yet
+    standard_fields: list[StandardFieldOut]
+    template_fields: list[TemplateFieldOut]
+    documents: dict[str, int] | None = None  # after a change: how many ended in each state
+
+
 class StatusIn(_In):
     revision: int = Field(gt=0)
     status: TemplateStatus

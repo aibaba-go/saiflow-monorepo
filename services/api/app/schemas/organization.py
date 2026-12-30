@@ -70,6 +70,12 @@ class OrganizationDetailOut(OrganizationOut):
 
     member_limit: int | None
     seats_used: int
+    tax_id: str | None  # decides which documents are sales and which are expense
+    tax_id_verified: bool  # from the approved verification: not changed by hand
+
+
+class TaxIdIn(LooseRequest):
+    tax_id: str | None = None  # null or empty clears it
 
 
 class RoleIn(LooseRequest):
