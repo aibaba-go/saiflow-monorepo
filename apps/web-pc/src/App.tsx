@@ -11,6 +11,7 @@ import { forgetSession, ME_KEY, type Me, useMe, useSessionNotice } from "./auth/
 import { useT } from "./i18n";
 import { AppLayout } from "./layout/AppLayout";
 import { ApplyOrgPage } from "./pages/ApplyOrgPage";
+import { CounterpartiesPage } from "./pages/CounterpartiesPage";
 import { DataSourcesPage } from "./pages/DataSourcesPage";
 import { DocumentPage } from "./pages/DocumentPage";
 import { HealthPage } from "./pages/HealthPage";
@@ -129,6 +130,7 @@ export function AppRoutes() {
                 <Route path="/dashboard" element={<Lazy><OverviewPage /></Lazy>} />
                 <Route path="/dashboard/expense" element={<Lazy><ExpensePage /></Lazy>} />
                 <Route path="/dashboard/sales" element={<Lazy><SalesPage /></Lazy>} />
+                <Route path="/counterparties" element={<CounterpartiesPage />} />
                 <Route path="/documents/:id" element={<DocumentPage />} />
                 <Route path="/data" element={<Navigate to="/library" replace />} />
                 <Route path="*" element={<NotFound />} />

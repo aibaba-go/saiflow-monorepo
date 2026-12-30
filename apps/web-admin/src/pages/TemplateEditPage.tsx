@@ -25,10 +25,12 @@ import {
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
+import { standardFieldName } from "@saiflow/ui/report-mapping";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { ErrorText } from "../components/ErrorText";
 import { GrantsPanel } from "../components/GrantsPanel";
 import { Page } from "../components/Page";
+import { ReportMappingCard } from "../components/ReportMappingCard";
 import { formatTime } from "../format";
 import { useSubmit } from "../hooks/useSubmit";
 import { useT, type T } from "../i18n";
@@ -266,7 +268,8 @@ export function remapPaths<E extends { path: string }>(list: E[], remap: PathRem
 function Workbench({ initial }: { initial: TemplateDetail }) {
   const t = useT();
   const labels = useEditorLabels();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
+  const lang = useLanguage((s) => s.lang);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [detail, setDetail] = useState(initial);
@@ -338,7 +341,13 @@ function Workbench({ initial }: { initial: TemplateDetail }) {
         return;
       }
       try {
-        const out = await templates.activate(id, detail.revision);
+        const out = await templates.activate(id, detail.revision).catch(async (e: unknown) => {
+          if (!(e instanceof ApiError) || e.code !== "report_mapping_broken") throw e;
+          const fields = ((e.details?.fields as string[] | undefined) ?? []).map((f) => standardFieldName(lang, f)).join(", ");
+          const go = await modal.confirm({ title: t("map.brokenTitle"), content: t("map.brokenBody", { fields }), okText: t("tpl.activate"), cancelText: t("common.cancel") });
+          return go ? templates.activate(id, detail.revision, true) : null;
+        });
+        if (!out) return;
         reset(out.template);
         const n = out.version.version;
         if (out.result === "activated") void message.success(t("tpl.activated", { n }));
@@ -512,6 +521,8 @@ function Workbench({ initial }: { initial: TemplateDetail }) {
             labels={labels}
           />
         </Card>
+
+        <ReportMappingCard templateId={id} versionId={detail.current_version?.id} tenantTemplate={detail.scope !== "system"} />
 
         {detail.scope === "system" && (
           <GrantsPanel key={grantsKey} detail={detail} onSaved={store} onConflict={failed} />

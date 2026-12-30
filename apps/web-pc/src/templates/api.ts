@@ -57,8 +57,9 @@ export const discardDraft = (id: number, revision: number) =>
       params: { path: { template_id: id }, query: { revision } },
     }),
   );
-export const activate = (id: number, revision: number) =>
-  call(api.POST("/api/v1/managed-templates/{template_id}/activate", { ...tpl(id), body: { revision, confirm: false } }));
+/** `confirm`: go on although the report mapping loses fields (FR-REPORT-040). */
+export const activate = (id: number, revision: number, confirm = false) =>
+  call(api.POST("/api/v1/managed-templates/{template_id}/activate", { ...tpl(id), body: { revision, confirm } }));
 export const setStatus = (id: number, revision: number, status: "ENABLED" | "DISABLED") =>
   call(api.POST("/api/v1/managed-templates/{template_id}/status", { ...tpl(id), body: { revision, status } }));
 export const deleteTemplate = (id: number, revision: number) =>

@@ -260,3 +260,53 @@ describe("admin templates (FR-SYS-142)", () => {
     expect(codeInput()).toHaveValue("po");
   });
 });
+
+describe("report mapping (FR-REPORT-040)", () => {
+  const field = (path: string, name: string, type = "string") => ({ path, name, names: {}, group_name: "Header", group_names: {}, type });
+  const mapping = (over: Record<string, unknown> = {}) => ({
+    template_id: 1, status: "SUGGESTED", revision: 0, doc_type: "INVOICE", fields: { doc_no: "header.number" }, confirmed_at: null, can_edit: true, active: true,
+    standard_fields: [{ key: "doc_no", type: "string", required: true }], template_fields: [field("header.number", "Number")], documents: null, ...over,
+  });
+  const PATH = "/api/v1/admin/templates/1/report-mapping";
+
+  it("the admin confirms the mapping of a system template", async () => {
+    const api = signedIn({
+      "GET /api/v1/admin/templates/1": () => json(200, detail()),
+      [`GET ${PATH}`]: () => json(200, mapping()),
+      [`PUT ${PATH}`]: () => json(200, mapping({ status: "CONFIRMED", revision: 1, documents: { OK: 4 } })),
+    });
+    renderAt("/templates/1");
+    await userEvent.click(await screen.findByRole("button", { name: "确认映射" }));
+    expect(await screen.findByText(zh("map.saved", { n: 4 }))).toBeInTheDocument();
+    expect(await api.bodies(`PUT ${PATH}`)).toEqual([{ revision: 0, doc_type: "INVOICE", fields: { doc_no: "header.number" } }]);
+  });
+
+  it("an organization's own template is read-only here", async () => {
+    signedIn({
+      "GET /api/v1/admin/templates/1": () => json(200, detail({ scope: "organization", tenant_id: 5, grant: null })),
+      [`GET ${PATH}`]: () => json(200, mapping({ can_edit: false })),
+    });
+    renderAt("/templates/1");
+    expect(await screen.findByText(zh("map.tenantNote"))).toBeInTheDocument();
+    expect(await screen.findByTestId("report-mapping")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "确认映射" })).not.toBeInTheDocument();
+  });
+
+  it("asks before a new version breaks the mapping (AC-FR-REPORT-040-03)", async () => {
+    let calls = 0;
+    const api = signedIn({
+      "GET /api/v1/admin/templates/1": () => json(200, detail()),
+      [`GET ${PATH}`]: () => json(200, mapping()),
+      "POST /api/v1/admin/templates/1/activate": () =>
+        ++calls === 1
+          ? json(409, { code: "report_mapping_broken", message_key: "x", fields: null, details: { fields: ["total_amount"] } })
+          : json(200, { result: "activated", version: { id: 9, template_id: 1, version: 2, name: "Invoice", description: "", groups: validContent().groups, content_hash: "h", created_at: "2026-11-01T03:00:00Z" }, template: detail({ has_draft: false, revision: 2 }) }),
+    });
+    renderAt("/templates/1");
+    await confirm(zh("tpl.activate"));
+    expect(await screen.findByText(zh("map.brokenBody", { fields: "合计（含 VAT）" }))).toBeInTheDocument();
+    const dialog = screen.getAllByText(zh("map.brokenTitle"))[0]!.closest<HTMLElement>(".ant-modal")!;
+    await userEvent.click(within(dialog).getByRole("button", { name: zh("tpl.activate") }));
+    await waitFor(async () => expect(await api.bodies("POST /api/v1/admin/templates/1/activate")).toEqual([{ revision: 1, confirm: false }, { revision: 1, confirm: true }]));
+  });
+});

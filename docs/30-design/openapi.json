@@ -10298,6 +10298,10 @@
             "title": "Base",
             "type": "string"
           },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
           "counterparty": {
             "title": "Counterparty",
             "type": "string"
@@ -10462,7 +10466,8 @@
           "paid",
           "unpaid",
           "status",
-          "owed_at_cutoff"
+          "owed_at_cutoff",
+          "can_edit"
         ],
         "title": "RowOut",
         "type": "object"

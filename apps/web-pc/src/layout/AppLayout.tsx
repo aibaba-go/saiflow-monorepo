@@ -31,6 +31,7 @@ export const MENU: MenuItem[] = [
   { key: "overview", path: "/dashboard", label: "nav.overview" },
   { key: "expense", path: "/dashboard/expense", label: "nav.expense" },
   { key: "sales", path: "/dashboard/sales", label: "nav.sales" },
+  { key: "counterparties", path: "/counterparties", label: "nav.counterparties" },
   { key: "upload", path: "/upload", label: "nav.upload" },
   { key: "verify", path: "/verify", label: "nav.verify" },
   { key: "library", path: "/library", label: "nav.library" },
@@ -69,13 +70,14 @@ export const AIBABA_URL = "https://www.aibaba.asia/";
 const GUEST_MENU = new Set(["home", "upload", "verify"]);
 
 /** Menu keys under the "workspace" heading; the rest sit under "organization & settings". */
-const WORKSPACE = new Set(["home", "overview", "expense", "sales", "upload", "verify", "library", "reviews", "reportView"]);
+const WORKSPACE = new Set(["home", "overview", "expense", "sales", "counterparties", "upload", "verify", "library", "reviews", "reportView"]);
 
 const ICONS: Record<string, IconName> = {
   home: "home",
   overview: "spark",
   expense: "cart",
   sales: "store",
+  counterparties: "users",
   upload: "upload",
   verify: "verify",
   library: "library",
@@ -98,6 +100,7 @@ const TONES: Record<string, string> = {
   overview: "indigo",
   expense: "amber",
   sales: "emerald",
+  counterparties: "violet",
   upload: "cyan",
   verify: "amber",
   library: "emerald",
@@ -189,6 +192,8 @@ export function AppLayout() {
     // On a Starter+ plan: the dashboards and View reports for report_view holders, Manage reports for
     // report_manage holders; the owner holds both (FR-SYS-141, FR-SYS-159)
     ...(reports.view ? [] : ["overview", "expense", "sales", "reportView"]),
+    // the directory shows names of all documents, so also data_browse (FR-REPORT-042)
+    ...(reports.view && can(tenant, "data_browse") ? [] : ["counterparties"]),
     ...(reports.manage ? [] : ["reports", "dataSources"]),
   ];
   // The same items, order and permission filter as before; only grouped under two headings.

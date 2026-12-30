@@ -282,7 +282,10 @@ async def test_member_without_data_browse(api, line, org, db):  # AC-FR-REPORT-0
         assert "1000.00" not in r.text and "BOSS" not in r.text
     assert (await get(org, "expense", JUL, clerk))["amount"]["value"] == "10.00"
     rows = await get(org, "expense/documents", JUL, clerk)
-    assert [x["doc_no"] for x in rows["items"]] == ["MINE"]
+    assert [(x["doc_no"], x["can_edit"]) for x in rows["items"]] == [("MINE", True)]
+    reader = await join(api, line, db, org, "READER", ["report_view", "data_browse", "verify_own"])
+    rows = await get(org, "expense/documents", JUL, reader)
+    assert {x["can_edit"] for x in rows["items"]} == {False}
     # the colleague's invoice is known to exist, so the receipt is a suggestion
     assert await attention(org, clerk) == {"payment_suggestion": 1, "counterparty_no_tax_id": 1}
     assert (await attention(org))["direction_unknown"] == 1

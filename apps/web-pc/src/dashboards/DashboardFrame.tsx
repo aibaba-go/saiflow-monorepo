@@ -10,6 +10,7 @@ import { useOrg } from "../orgs/orgData";
 import { useReportAccess } from "../reports/common";
 import type { CurrentTenant } from "../tenants/useCurrentTenant";
 import { useTenant } from "../tenants/useTenant";
+import { AttentionPanel } from "./components/AttentionPanel";
 import { PeriodBar } from "./components/PeriodBar";
 import { bangkokToday } from "./dates";
 import { defaultPreset, resolvePeriod, type Period } from "./period";
@@ -22,12 +23,32 @@ export const PATHS: Record<View, string> = {
   sales: "/dashboard/sales",
 };
 
+/** Opened in the personal account: say what to do instead of "not found". */
+function ForOrganizations() {
+  const t = useT();
+  const { tenants, setTenant } = useTenant();
+  const organizations = tenants.filter((x) => x.kind === "organization");
+  return (
+    <Result
+      status="info"
+      title={t("dash.orgOnly")}
+      subTitle={t(organizations.length ? "dash.orgChoose" : "dash.orgNone")}
+      extra={
+        organizations.length
+          ? organizations.map((o) => <Button key={o.tenant_id} type="primary" onClick={() => setTenant(o.tenant_id)}>{o.name}</Button>)
+          : <Link to="/org/apply"><Button type="primary">{t("dash.orgApply")}</Button></Link>
+      }
+    />
+  );
+}
+
 /** Only for those who may see the dashboards (FR-REPORT-024); for anyone else the address does
  * not exist. A tenant switch remounts the page, so nothing of the other one stays. */
 export function DashboardGate({ children }: { children: (tenant: CurrentTenant, canExport: boolean) => ReactNode }) {
   const t = useT();
   const { tenant } = useTenant();
   const { access, loading, error, retry } = useReportAccess();
+  if (tenant?.kind === "personal") return <ForOrganizations />;
   if (loading) return <Spin />;
   if (error) return <div className="pc-dash-error"><ErrorText error={error} /><Button onClick={() => void retry()}>{t("common.retry")}</Button></div>;
   if (!tenant || !access.view) return <Result status="404" title={t("common.notFound")} />;
@@ -86,7 +107,7 @@ export function DashboardFrame<D>({ view, tenant, query, children }: {
   const preset = useDashboards((s) => s.preset) ?? defaultPreset(today);
   const setPreset = useDashboards((s) => s.setPreset);
   return (
-    <Page name={`dashboard-${view}`} title={t(`nav.${view}` as MessageKey)} description={t(`dash.desc.${view}` as MessageKey)}>
+    <Page name={`dashboard-${view}`} title={t(`nav.${view}` as MessageKey)} description={t(`dash.desc.${view}` as MessageKey)} extra={<AttentionPanel tenant={tenant} />}>
       <div className="pc-dash">
         <PeriodBar preset={preset} today={today} onPreset={setPreset} />
         <NoTaxId tenant={tenant} />

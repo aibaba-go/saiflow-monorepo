@@ -7,7 +7,7 @@
 ## ADDED Requirements
 
 ### Requirement: FR-REPORT-024 Dashboard 访问范围
-PC 企业版 SHALL 提供"总览""支出""销售"三张固定 Dashboard 及菜单入口，访问条件同 FR-REPORT-001：有效 Starter 及以上订阅的组织，且用户为 owner 或持有"报表查看"。没有"数据浏览"的成员 SHALL 只统计本人提交的单据。不满足条件的用户 SHALL NOT 看到入口，直接请求 SHALL 被拒绝。三张 Dashboard SHALL 只显示真实数据，SHALL NOT 显示模拟数据。
+PC 企业版 SHALL 提供"总览""支出""销售"三张固定 Dashboard 及菜单入口，访问条件同 FR-REPORT-001：有效 Starter 及以上订阅的组织，且用户为 owner 或持有"报表查看"。没有"数据浏览"的成员 SHALL 只统计本人提交的单据。不满足条件的用户 SHALL NOT 看到入口，直接请求 SHALL 被拒绝。用户在个人账号中打开 Dashboard 地址时，SHALL 说明 Dashboard 只供组织使用，并列出其可用的组织供切换；没有组织时提供申请入口。其他不满足条件的用户 SHALL 看到与不存在页面相同的结果。三张 Dashboard SHALL 只显示真实数据，SHALL NOT 显示模拟数据。
 
 #### Scenario: AC-FR-REPORT-024-01 有权查看
 - **GIVEN** 有效 Starter 组织 O 的 owner，以及持有"报表查看"但没有"数据浏览"的成员 M
@@ -18,6 +18,11 @@ PC 企业版 SHALL 提供"总览""支出""销售"三张固定 Dashboard 及菜�
 - **GIVEN** 个人租户用户、游客、订阅已过期组织的 owner、没有"报表查看"的成员
 - **WHEN** 查看菜单并直接请求 Dashboard 数据
 - **THEN** 菜单中没有三个入口，请求被拒绝且不返回任何统计
+
+#### Scenario: AC-FR-REPORT-024-04 在个人账号中打开
+- **GIVEN** 用户 U 属于有效 Starter 组织 O，当前使用个人账号
+- **WHEN** U 打开"支出"的地址并选择 O
+- **THEN** 先显示只供组织使用的说明与 O，选择后显示 O 的"支出"
 
 #### Scenario: AC-FR-REPORT-024-03 租户隔离
 - **GIVEN** 用户 U 属于组织 A 与 B

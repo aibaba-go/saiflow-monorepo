@@ -29,6 +29,7 @@ TIMEOUT_MS = 10_000
 @dataclass(frozen=True)
 class Doc:
     job_id: str
+    owner_id: int | None
     scan_job_ids: list[str]
     doc_type: str
     direction: str
@@ -104,7 +105,8 @@ with d as (
 """
 
 COUNTED = """
-select s.job_id, s.scan_job_ids, s.doc_type, s.direction, s.doc_no, s.doc_no_key, s.doc_date,
+select s.job_id, s.owner_id, s.scan_job_ids, s.doc_type, s.direction, s.doc_no, s.doc_no_key,
+  s.doc_date,
   s.issuer, s.counterparty_id, s.salesman, s.base_amount, s.discount_amount, s.vat_amount,
   s.total_amount, s.due_date, s.due_source, s.paid_at_issue, s.official_at, s.unpaid,
   s.paid_amount, s.last_on, s.paid_asof, s.last_asof,
@@ -225,6 +227,7 @@ def _doc(r) -> Doc:
     }
     return Doc(
         job_id=r.job_id,
+        owner_id=r.owner_id,
         scan_job_ids=r.scan_job_ids,
         doc_type=r.doc_type,
         direction=r.direction,

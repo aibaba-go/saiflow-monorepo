@@ -5,6 +5,14 @@ import { syncZh } from "./sync.zh";
 
 /** Chinese is the console's default language and the source of the keys (FR-SYS-062). */
 export const zh = {
+  "map.title": "报表映射（Dashboard）",
+  "map.saved": "映射已确认，重新整理了 {n} 份单据",
+  "map.brokenTitle": "报表映射将失效",
+  "map.brokenBody": "此版本缺少以下内容所用的字段：{fields}。重新确认映射之前，新单据不会计入；已计入的单据保持不变。",
+  "map.tenantNote": "组织模板的映射由该组织的模板管理员确认。",
+  "err.report_mapping_invalid": "映射中有字段需要更正",
+  "err.report_mapping_broken": "报表映射将失效",
+  "err.template_not_active": "请先启用模板",
   "app.title": "SaiFlow 运营后台",
   "lang.zh": "中文",
   "lang.en": "English",

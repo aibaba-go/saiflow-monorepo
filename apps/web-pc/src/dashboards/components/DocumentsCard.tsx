@@ -13,6 +13,7 @@ import { formatAmount, formatDate, formatMonth } from "../format";
 import type { Period } from "../period";
 import { useDashboards, useDrill, type Drill, type View } from "../store";
 import { bucketName } from "./parts";
+import { PaymentDialog } from "./PaymentDialog";
 
 const STATUS_COLOR: Record<Row["status"], string> = { UNPAID: "warning", PARTIAL: "processing", PAID: "success" };
 
@@ -43,6 +44,7 @@ export function DocumentsCard({ tenant, view, period, canExport }: { tenant: num
   const owed = isOwed(drill);
   const download = useSubmit(() => downloadRows(view, period, drill, lang));
   const card = useRef<HTMLElement>(null);
+  const [paying, setPaying] = useState<string | null>(null);
 
   // bring the list into view when a figure was clicked, here or on another page
   const jumped = !!(useLocation().state as { toList?: boolean } | null)?.toList;
@@ -92,6 +94,13 @@ export function DocumentsCard({ tenant, view, period, canExport }: { tenant: num
     { key: "unpaid", title: t("dash.col.unpaid"), align: "right", render: (_, r) => amount(r.unpaid) },
     ...(owed && rows.data ? [{ key: "owed", title: t("dash.col.owedOn", { date: formatDate(rows.data.cutoff, lang) }), align: "right" as const, render: (_: unknown, r: Row) => amount(r.owed_at_cutoff) }] : []),
     { key: "status", title: t("dash.col.status"), render: (_, r) => <Tag className="pc-dash-tag" color={STATUS_COLOR[r.status]}>{t(`dash.status.${r.status}` as MessageKey)}</Tag> },
+    {
+      key: "pay", title: "", fixed: "right", render: (_, r) => (
+        <Button size="small" type={r.can_edit && r.status !== "PAID" ? "primary" : "default"} ghost={r.can_edit && r.status !== "PAID"} aria-label={`${t(r.can_edit && r.status !== "PAID" ? (r.direction === "SALES" ? "pay.markReceived" : "pay.markPaid") : "pay.title")} ${r.doc_no}`} onClick={() => setPaying(r.job_id)}>
+          {t(r.can_edit && r.status !== "PAID" ? (r.direction === "SALES" ? "pay.markReceived" : "pay.markPaid") : "pay.title")}
+        </Button>
+      ),
+    },
   ];
   const sum = rows.data?.totals;
   return (
@@ -146,6 +155,7 @@ export function DocumentsCard({ tenant, view, period, canExport }: { tenant: num
           </dl>
         )}
       </div>
+      <PaymentDialog tenant={tenant} jobId={paying} onClose={() => setPaying(null)} />
     </section>
   );
 }

@@ -5,6 +5,7 @@ import {
   type TemplateContent,
   type TemplatePathError,
 } from "@saiflow/ui/template-editor";
+import { standardFieldName } from "@saiflow/ui/report-mapping";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Button, List, Modal, Result, Space, Spin, Tag, Tooltip, Typography } from "antd";
 import { useMemo, useState } from "react";
@@ -38,8 +39,10 @@ import {
   type Source,
   type TemplateDetail,
 } from "../templates/api";
+import { ReportMappingCard } from "../templates/ReportMappingCard";
 import { ProblemAlert, problemOf, ScopeTag, StatusTag, TemplateGate, useLeaveGuard, type Problem } from "../templates/common";
 import { useEditorLabels } from "../templates/labels";
+import { useLanguage } from "../stores/language";
 import { useTenant } from "../tenants/useTenant";
 
 /** The errors shown in the editor: the client check of what is on screen, plus the server's
@@ -144,13 +147,19 @@ function VersionModal({ detail, versionId, onClose }: { detail: TemplateDetail; 
   );
 }
 
+/** The report mapping fields an activation would break, or null for any other error. */
+function brokenMapping(e: unknown): string[] | null {
+  return e instanceof ApiError && e.code === "report_mapping_broken" ? ((e.details?.fields as string[] | undefined) ?? []) : null;
+}
+
 function Detail({ detail, reload }: { detail: TemplateDetail; reload: () => Promise<unknown> }) {
   const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { tenant } = useTenant();
   const labels = useEditorLabels();
+  const lang = useLanguage((s) => s.lang);
   const key = ["managed-template", tenant?.tenant_id, detail.id];
 
   const serverContent = useMemo(() => contentOf(detail), [detail]);
@@ -210,7 +219,18 @@ function Detail({ detail, reload }: { detail: TemplateDetail; reload: () => Prom
         setEdit(null);
       }
       try {
-        const out = await activate(detail.id, stored.revision);
+        const out = await activate(detail.id, stored.revision).catch(async (e: unknown) => {
+          const fields = brokenMapping(e);
+          if (!fields) throw e;
+          const go = await modal.confirm({
+            title: t("map.brokenTitle"),
+            content: t("map.brokenBody", { fields: fields.map((f) => standardFieldName(lang, f)).join(", ") }),
+            okText: t("tpl.activate"),
+            cancelText: t("common.cancel"),
+          });
+          return go ? activate(detail.id, stored.revision, true) : null;
+        });
+        if (!out) return;
         landed(out.template);
         setJudged(null);
         void message.success(t(out.result === "activated" ? "tpl.activated" : "tpl.unchanged", { n: out.version.version }));
@@ -386,6 +406,7 @@ function Detail({ detail, reload }: { detail: TemplateDetail; reload: () => Prom
           )}
         />
       </section>
+      {tenant?.kind === "organization" && <ReportMappingCard tenant={tenant.tenant_id} templateId={detail.id} versionId={detail.current_version?.id} />}
       <VersionModal detail={detail} versionId={versionId} onClose={() => setVersionId(null)} />
       {guard}
     </Page>

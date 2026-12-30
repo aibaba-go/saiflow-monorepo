@@ -228,8 +228,14 @@ document_payments ────────────────────�
 
 **Files:** `dashboards/components/PaymentDialog`、`AttentionPanel`；新增 `pages/CounterpartiesPage.tsx`、`templates/ReportMappingCard.tsx`；修改 `orgs/OrgCards.tsx`、`pages/TemplateEditPage.tsx`；`apps/web-admin/src/pages/TemplateEditPage.tsx`；测试同目录。
 
-- [ ] 写测试并确认红灯：付款默认今日与未付金额；超额时显示未付金额且不关闭对话框；建议显示"收据比发票未付金额多 8,323.63"（AC-FR-REPORT-032-03）；每种待处理原因都有对应操作；合并前确认；映射缺少必需字段时指出；已认证组织的税号只读。
-- [ ] 实现；三语文案键一致；提交。
+- [x] 写测试并确认红灯：付款默认今日与未付金额；超额时显示未付金额且不关闭对话框；建议显示"收据比发票未付金额多 8,323.63"（AC-FR-REPORT-032-03）；每种待处理原因都有对应操作；合并前确认；映射缺少必需字段时指出；已认证组织的税号只读。
+- [x] 实现；三语文案键一致；提交。
+
+> **进度（2026-12-30）：** 完成，已在本机真实 API 上逐页走查。与初稿的差别：
+> - 映射表单为 web-pc 与 web-admin 共用，放在 `packages/ui/src/components/ReportMappingForm`。
+> - 付款、现结改为未付款、确认付款建议都在同一个 `PaymentDialog`；待处理的"查看"也打开它。
+> - 单据列表的每一行返回 `can_edit`，无权核验的用户只能查看付款。
+> - 负责人于 2026-12-30 要求：在个人账号中打开 Dashboard 时说明原因并列出可用组织（AC-FR-REPORT-024-04）。
 
 ### Task 12: 收尾验证
 

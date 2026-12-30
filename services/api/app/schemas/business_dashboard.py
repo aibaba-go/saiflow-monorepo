@@ -86,6 +86,7 @@ class RowOut(BaseModel):
     unpaid: str
     status: Literal["UNPAID", "PARTIAL", "PAID"]
     owed_at_cutoff: str
+    can_edit: bool  # the caller may record payments
 
 
 class LatestOut(BaseModel):

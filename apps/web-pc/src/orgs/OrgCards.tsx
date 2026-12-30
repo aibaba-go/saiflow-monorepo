@@ -9,6 +9,7 @@ import { formLevel, requireFields } from "../components/FieldError";
 import { useSubmit } from "../hooks/useSubmit";
 import { useT, type MessageKey } from "../i18n";
 import { api, call } from "../services/api";
+import { ApiError } from "../services/errors";
 import { can } from "../tenants/permissions";
 import { refreshTenants, type CurrentTenant } from "../tenants/useCurrentTenant";
 import { useTenant } from "../tenants/useTenant";
@@ -78,6 +79,54 @@ export function ProfileCard({ org, tenant }: { org: OrgView; tenant: CurrentTena
           <Descriptions.Item label={t("org.addressOptional")}>{org.address ?? t("common.notSet")}</Descriptions.Item>
           <Descriptions.Item label={t("org.verification")}>{t(VERIFICATION[org.verification_status]!)}</Descriptions.Item>
         </Descriptions>
+      )}
+    </Card>
+  );
+}
+
+/** The organization's own tax ID: it decides which documents are sales and which are expense
+ * (FR-SYS-211). The owner changes it, unless it comes from an approved verification. */
+export function TaxIdCard({ org, tenant }: { org: OrgView; tenant: CurrentTenant }) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const refresh = useRefreshOrg(org.tenant_id);
+  const [value, setValue] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const item = fieldProps(error, t);
+  const save = useSubmit(async () => {
+    const clean = (value ?? "").trim();
+    const bad = clean !== "" && !/^\d{13}$/.test(clean);
+    setError(bad ? new ApiError(400, "validation_error", ["tax_id"]) : null);
+    if (bad) return;
+    try {
+      await call(api.PUT("/api/v1/organizations/{tenant_id}/tax-id", { ...orgPath(org.tenant_id), body: { tax_id: clean || null } }));
+      await refresh();
+      void queryClient.invalidateQueries({ queryKey: ["dashboards", org.tenant_id] });
+      setValue(null);
+    } catch (err) {
+      setError(err);
+    }
+  });
+  const editable = tenant.is_owner && !org.tax_id_verified;
+  return (
+    <Card id="tax-id" title={t("tax.title")} data-testid="org-tax-id" extra={editable && value === null ? <Button onClick={() => setValue(org.tax_id ?? "")}>{t(org.tax_id ? "common.edit" : "dash.addTaxId")}</Button> : null}>
+      <Typography.Paragraph type="secondary">{t("tax.why")}</Typography.Paragraph>
+      {value === null ? (
+        <>
+          <Typography.Text strong className="num">{org.tax_id ?? t("common.notSet")}</Typography.Text>
+          {org.tax_id_verified && <Typography.Paragraph type="secondary">{t("tax.verified")}</Typography.Paragraph>}
+        </>
+      ) : (
+        <Form layout="vertical" style={{ maxWidth: 480 }} onFinish={() => void save.run()}>
+          <Form.Item label={t("verify.taxId")} htmlFor="org-tax" extra={t("tax.effect")} {...item("tax_id")}>
+            <Input id="org-tax" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
+          </Form.Item>
+          <ErrorText error={formLevel(error)} />
+          <Space>
+            <Button type="primary" htmlType="submit" loading={save.pending}>{t("common.save")}</Button>
+            <Button onClick={() => { setValue(null); setError(null); }}>{t("common.cancel")}</Button>
+          </Space>
+        </Form>
       )}
     </Card>
   );

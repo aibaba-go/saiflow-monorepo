@@ -66,7 +66,7 @@ def _of(view: str, docs: list[Doc]) -> list[Doc]:
     return calc.side(docs, SALES if view == "sales" else EXPENSE)
 
 
-def row(d: Doc) -> dict:
+def row(ctx: TenantContext, d: Doc) -> dict:
     return {
         "job_id": d.job_id,
         "scan_job_ids": d.scan_job_ids,
@@ -91,6 +91,7 @@ def row(d: Doc) -> dict:
         "unpaid": money(d.now.unpaid),
         "status": d.now.status,
         "owed_at_cutoff": money(d.asof.unpaid),
+        "can_edit": _can_edit(ctx, d.owner_id),
     }
 
 
@@ -111,7 +112,7 @@ async def page(
         if view == "overview":
             out["latest"] = await business_query.latest(db, ctx.tenant_id, scope, LATEST)
         if view == "expense":
-            out["due_soon"] = [row(d) for d in out["due_soon"]]
+            out["due_soon"] = [row(ctx, d) for d in out["due_soon"]]
         return out
 
     out = await _read(db, ctx, ("view",), run)
@@ -138,7 +139,7 @@ async def documents(
         "totals": calc.totals(found),
         "page": page_no,
         "page_size": page_size,
-        "items": [row(d) for d in found[start : start + page_size]],
+        "items": [row(ctx, d) for d in found[start : start + page_size]],
     }
 
 

@@ -6,7 +6,7 @@ import { Page } from "../components/Page";
 import { useT } from "../i18n";
 import { InviteSection } from "../orgs/InviteSection";
 import { MembersCard } from "../orgs/MembersCard";
-import { OwnerActions, ProfileCard, VerificationCard } from "../orgs/OrgCards";
+import { OwnerActions, ProfileCard, TaxIdCard, VerificationCard } from "../orgs/OrgCards";
 import { useMembers, useOrg } from "../orgs/orgData";
 import { ApiError } from "../services/errors";
 import { can } from "../tenants/permissions";
@@ -34,6 +34,7 @@ function OrgContent({ tenant }: { tenant: CurrentTenant }) {
   return (
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
       <ProfileCard org={view} tenant={tenant} />
+      <TaxIdCard org={view} tenant={tenant} />
       <MembersCard orgId={view.tenant_id} members={members.data} tenant={tenant} selfId={selfId} seats={seats} />
       {can(tenant, "member_manage") && <InviteSection org={view} />}
       <VerificationCard tenant={tenant} />

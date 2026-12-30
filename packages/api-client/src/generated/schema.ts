@@ -7716,6 +7716,8 @@ export interface components {
         RowOut: {
             /** Base */
             base: string;
+            /** Can Edit */
+            can_edit: boolean;
             /** Counterparty */
             counterparty: string;
             /** Counterparty Name */

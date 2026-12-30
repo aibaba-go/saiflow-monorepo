@@ -40,7 +40,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   job_id: "j-1", scan_job_ids: ["j-1"], doc_type: "INVOICE", direction: "EXPENSE", doc_no: "IV-1", doc_date: "2026-11-02",
   counterparty: "4", counterparty_name: "Supplier S", tax_id: "0105500000002", tax_id_from_directory: false, salesman: null,
   due_date: "2026-12-17", due_source: "PRINTED", payment_date: null, paid_at_issue: false, base: "202507.10", discount: "0.00",
-  vat: "14175.50", total: "216682.60", paid: "0.00", unpaid: "216682.60", status: "UNPAID", owed_at_cutoff: "216682.60", ...over,
+  vat: "14175.50", total: "216682.60", paid: "0.00", unpaid: "216682.60", status: "UNPAID", owed_at_cutoff: "216682.60", can_edit: true, ...over,
 });
 const side = {
   ...range, amount: figure("130000.00"), documents: 2, previous_documents: 1, trend, ranking: [rank("4", "Supplier S", "130000.00")],
@@ -72,6 +72,7 @@ function setup(tenant: UsableTenant = OWNER, routes: Parameters<typeof signedIn>
       "GET /api/v1/billing/usage": () => json(200, usage(plan)),
       "GET /api/v1/organizations/5": () => json(200, org),
       "GET /api/v1/organizations/6": () => json(200, { ...org, tenant_id: 6 }),
+      [`GET ${D}/attention`]: () => json(200, { count: 0, groups: [] }),
       [`GET ${D}/overview`]: () => json(200, overview),
       [`GET ${D}/expense`]: () => json(200, expense),
       [`GET ${D}/sales`]: () => json(200, sales),
@@ -113,7 +114,6 @@ describe("who sees the dashboards (AC-FR-REPORT-024-01, 02)", () => {
   it.each([
     ["a member without report_view", { ...ORG, permissions: ["data_browse", "export"] }, "starter"],
     ["an organization on the free plan", OWNER, "kinder"],
-    ["a personal account", PERSONAL, "starter"],
   ])("%s: no entries, and the address does not exist", async (_, tenant, plan) => {
     const api = setup(tenant, {}, plan);
     renderAt("/dashboard/expense");

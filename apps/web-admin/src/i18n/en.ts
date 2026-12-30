@@ -5,6 +5,14 @@ import { syncEn } from "./sync.en";
 import type { MessageKey } from "./zh";
 
 export const en: Record<MessageKey, string> = {
+  "map.title": "Meaning for the dashboards",
+  "map.saved": "Mapping confirmed. {n} document(s) were read again",
+  "map.brokenTitle": "The dashboards will lose fields",
+  "map.brokenBody": "This version no longer has the fields used for: {fields}. New documents are not counted until the mapping is confirmed again. Documents counted so far stay.",
+  "map.tenantNote": "The organization's template managers confirm the mapping of its own templates.",
+  "err.report_mapping_invalid": "Some fields of the mapping need correction",
+  "err.report_mapping_broken": "The report mapping would lose fields",
+  "err.template_not_active": "Activate the template first",
   "app.title": "SaiFlow Admin Console",
   "lang.zh": "中文",
   "lang.en": "English",

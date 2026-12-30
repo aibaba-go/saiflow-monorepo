@@ -206,3 +206,11 @@
 @media (max-width: 760px) {
   .pc-dash-tiles { grid-template-columns: minmax(0, 1fr); }
 }
+.pc-dash-payform { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0 12px; align-items: start; }
+.pc-dash-payform > .ant-alert { grid-column: 1 / -1; }
+.pc-dash-payform .ant-picker { width: 100%; }
+.pc-dash-link { display: grid; gap: 8px; justify-items: start; padding: 12px; border: 1px solid var(--pc-line-soft); border-radius: 10px; }
+.pc-dash-link .pc-dash-payform { width: 100%; }
+.pc-dash-attgroup { margin-top: 18px; }
+.pc-dash-attgroup .pc-dash-note { margin: 0 0 4px; }
+.pc-dash-att { display: grid; gap: 6px; width: 100%; }

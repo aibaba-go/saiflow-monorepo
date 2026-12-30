@@ -114,8 +114,13 @@ export const templates = {
         params: { ...one(id), query: { revision } },
       }),
     ),
-  activate: (id: number, revision: number) =>
-    call(api.POST("/api/v1/admin/templates/{template_id}/activate", { params: one(id), body: { revision, confirm: false } })),
+  reportMapping: (id: number) =>
+    call(api.GET("/api/v1/admin/templates/{template_id}/report-mapping", { params: one(id) })),
+  saveReportMapping: (id: number, body: { revision: number; doc_type: "INVOICE" | "RECEIPT" | "NONE"; fields: Record<string, string> }) =>
+    call(api.PUT("/api/v1/admin/templates/{template_id}/report-mapping", { params: one(id), body })),
+  /** `confirm`: go on although the report mapping loses fields (FR-REPORT-040) */
+  activate: (id: number, revision: number, confirm = false) =>
+    call(api.POST("/api/v1/admin/templates/{template_id}/activate", { params: one(id), body: { revision, confirm } })),
   setStatus: (id: number, revision: number, status: "ENABLED" | "DISABLED") =>
     call(api.POST("/api/v1/admin/templates/{template_id}/status", { params: one(id), body: { revision, status } })),
   setGrants: (id: number, revision: number, body: GrantBody) =>
