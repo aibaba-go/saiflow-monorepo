@@ -23,7 +23,7 @@ related: [DM-Document, DM-OperationLog, API-9]
 
 > 当前尚未确定具体指标、统计口径、时间粒度、筛选维度和导出格式。它们必须先解决 PRD OQ-5，才能将本 Epic 从 `in-review` 改为 `active` 并开始实现。
 
-> 固定的总览、支出、销售 Dashboard（FR-REPORT-024～043）见变更 [`invoice-receipt-dashboards`](../../../openspec/changes/invoice-receipt-dashboards/proposal.md)，归档后以 `openspec/specs/business-dashboards/spec.md` 为准。
+> 固定的总览、支出、销售 Dashboard（FR-REPORT-024～044）见变更 [`invoice-receipt-dashboards`](../../../openspec/changes/invoice-receipt-dashboards/proposal.md)，归档后以 `openspec/specs/business-dashboards/spec.md` 为准。
 
 ## 2. 需求
 

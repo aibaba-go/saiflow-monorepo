@@ -92,7 +92,7 @@ document_payments ────────────────────�
 - [ ] 用 3 页收据样本合并的 PDF 在本地走真实 OCR 与大模型一次（付费调用，执行前先征得负责人同意），结果只记入 `verification.md`（AC-FR-TEMPLATE-015-02、03）。
 - [ ] 提交。
 
-> **进度（2026-12-30）：** 模板、映射与测试完成。真实 OCR 走查（TextIn + DeepSeek，每份一次）：3 张税务发票的单据号、日期、税号与金额全部正确；3 页收据以 0.98 匹配 Receipt，但 TextIn 结构化结果只含第 1 页（记录的页数 3 可能来自本系统的回退值，不能证明 TextIn 读完 3 页），合计在第 3 页，因此以 PRIMARY_MISSING 未转换，AC-FR-TEMPLATE-015-02 未通过，待处理。模板只在当前版本包含全部映射字段时预置为 CONFIRMED。
+> **进度（2026-12-30）：** 模板、映射与测试完成。真实 OCR 走查（TextIn + DeepSeek，每份一次）：3 张税务发票的单据号、日期、税号与金额全部正确；3 页收据以 0.98 匹配 Receipt，但 TextIn 对整份文件只返回第 1 页的内容（完整响应显示 3 页都已解析），合计在第 3 页，因此以 PRIMARY_MISSING 未转换。已改为本系统拆页后逐页识别（FR-OCR-030，`app/ocr/engines.py`、`files.split_pages`）。修正后以真实 TextIn 与 DeepSeek 重测（不经数据库；第 1、2 页用 `page_start` 取得，第 3 页用拆页取得）：25 行明细合计 1,837,425.00，折扣、合计、日期与买方税号全部正确，被遮挡的卖方税号为空，AC-FR-TEMPLATE-015-02、03 的内容符合。OCR 单元测试 302 项通过；因本机 Docker 停止，识别相关集成测试尚未重跑。模板只在当前版本包含全部映射字段时预置为 CONFIRMED。
 
 ### Task 4: 整理规则（纯函数；FR-REPORT-025、026、028～030）
 
@@ -130,7 +130,7 @@ document_payments ────────────────────�
 
 > **进度（2026-12-30）：** 代码与测试完成。合入 `develop` 后完整后端回归分九段运行，2,758 项在首跑或重跑中通过：4 项因系统模板增至三个而更新预期，2 项为数据库连接超时，重跑通过。另加状态 EXCLUDED：映射改为不计入时保留付款。
 
-### Task 6: 付款与付款建议（FR-REPORT-031、032）
+### Task 6: 付款、现结单据与付款建议（FR-REPORT-031、032、044）
 
 **Files:** 新建 `app/services/payment_record_service.py`、`app/schemas/business.py`、`app/routers/business_documents.py`；修改 `app/main.py`；测试 `tests/integration/test_document_payments.py`。
 
@@ -139,9 +139,11 @@ document_payments ────────────────────�
 - `POST /{receipt_job_id}/links/{invoice_no_key}/confirm`（可带日期与金额）、`.../ignore`
 - `PATCH /{job_id}`：`direction`、`standalone`、`counterparty_id`；`POST /{job_id}/retry`
 
+现结（FR-REPORT-044）：`business_documents` 增加 `paid_at_issue`（整理时计算）与 `unpaid_manual`（人工，重新整理时保留），直接改尚未发布的迁移 0036；`PATCH` 增加 `unpaid`。重复组内任一份为 `unpaid_manual` 时整组按未付款。
+
 写入前对重复组内全部行按 `job_id` 顺序 `FOR UPDATE`，再计算未付金额；权限沿用 `job_service.require_edit`。超额返回 422 `payment_exceeds_unpaid` 与当前未付金额。建议响应含 `excess`（收据合计减去发票未付金额，大于 0 时）。
 
-- [ ] 写测试并确认红灯：AC-FR-REPORT-031-01～03、032-01～03、027-03；两个并发付款合计超过未付金额时只有一个成功；一份收据的付款总额不超过收据合计；审计中没有金额。
+- [ ] 写测试并确认红灯：AC-FR-REPORT-044-01～03、031-01～03、032-01～03、027-03；两个并发付款合计超过未付金额时只有一个成功；一份收据的付款总额不超过收据合计；审计中没有金额。
 - [ ] 实现；提交。
 
 ### Task 7: 统计查询与导出（FR-REPORT-024、027、029、033～039）
