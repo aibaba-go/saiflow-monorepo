@@ -46,6 +46,9 @@ def _put(ws, row: int, col: int, value: Any, *, bold: bool = False, fill: bool =
     return cell
 
 
+put = _put  # also used by the dashboard export
+
+
 def _template_sections(groups: list[dict], structured: dict, language: str):
     """(field sections, table sections) in the template's order."""
     data = structured if isinstance(structured, dict) else {}
