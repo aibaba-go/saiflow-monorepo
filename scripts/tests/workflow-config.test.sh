@@ -50,14 +50,8 @@ check "frontend builds receive VITE_LINE_LOGIN" grep -qF -- '--build-arg VITE_LI
 check "frontend Dockerfile accepts VITE_LINE_LOGIN" grep -q "^ARG VITE_LINE_LOGIN$" "$docker_file"
 # shellcheck disable=SC2016  # literal Dockerfile text
 check "frontend Dockerfile passes VITE_LINE_LOGIN to the build" grep -qF 'ENV VITE_LINE_LOGIN=$VITE_LINE_LOGIN' "$docker_file"
-# demo-dashboards-web-pc (FR-SYS-201): TEST shows the mock-data dashboards, production never
-check "demo dashboards are on for test and off for production, from no variable" \
-  grep -qxF "          DEMO_DASHBOARDS: \${{ inputs.environment == 'production' && 'off' || 'on' }}" "$wf"
-# shellcheck disable=SC2016  # literal workflow text
-check "frontend builds receive VITE_DEMO_DASHBOARDS" grep -qF -- '--build-arg VITE_DEMO_DASHBOARDS="$DEMO_DASHBOARDS"' "$wf"
-check "frontend Dockerfile accepts VITE_DEMO_DASHBOARDS" grep -q "^ARG VITE_DEMO_DASHBOARDS$" "$docker_file"
-# shellcheck disable=SC2016  # literal Dockerfile text
-check "frontend Dockerfile passes VITE_DEMO_DASHBOARDS to the build" grep -qF 'ENV VITE_DEMO_DASHBOARDS=$VITE_DEMO_DASHBOARDS' "$docker_file"
+# invoice-receipt-dashboards: the mock-data dashboards and their switch are gone
+check "no build switch for mock-data dashboards" bash -c '! grep -qi "DEMO_DASHBOARDS" "$1" "$2"' _ "$wf" "$docker_file"
 check "deploy input defaults to test (AC-FR-PLAT-005-08)" grep -qE '^        default: test$' "$wf"
 check "target is a required choice" grep -qE '^        type: choice$' "$wf"
 check "production and test are the allowed targets" grep -qF 'options: [test, production]' "$wf"

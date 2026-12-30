@@ -214,10 +214,15 @@ document_payments ────────────────────�
 **Files:** `git mv apps/web-pc/src/demo-dashboards apps/web-pc/src/dashboards`；新增 `dashboards/api.ts`、`dashboards/components/{AgingBar,PaymentDialog,AttentionPanel}`；改写 `OverviewDashboard.tsx`、`CategoryDashboard.tsx`、`types.ts`、`store.ts`、`period.ts`；i18n 改为 `dashboards.{en,th,zh}.ts`；`pages/DashboardPages.tsx`；`App.tsx`、`layout/AppLayout.tsx`。
 删除：`mockData`、`aggregate`、`insights`、`useDemoData`、`DemoReminders`、`InsightList`、`RecommendationList` 及其测试；`VITE_DEMO_DASHBOARDS`（`config.ts`、`frontend.Dockerfile`、`deploy.yml`、`workflow-config.test.sh`）；`xlsx` 依赖。
 
-- [ ] 运行 `pnpm generate:api-client`。
-- [ ] 写测试并确认红灯：菜单按 `useReportAccess().view` 显示，否则地址显示与不存在页面相同的结果；切换租户后旧响应不显示；期间跨页保留（AC-FR-REPORT-037-02）；空月份不画点；点击账龄段打开对应列表；无税号提示；加载失败可重试；无"导出"权限时没有按钮。
-- [ ] 实现三页。固定说明文字：结余口径、应付应收不含未扫描的历史单据、未扣减贷项通知单、推算到期日。
-- [ ] 运行 `pnpm --filter @saiflow/web-pc test lint build` 与 `bash scripts/tests/workflow-config.test.sh`；提交，检查点 4。
+- [x] 运行 `pnpm generate:api-client`。
+- [x] 写测试并确认红灯：菜单按 `useReportAccess().view` 显示，否则地址显示与不存在页面相同的结果；切换租户后旧响应不显示；期间跨页保留（AC-FR-REPORT-037-02）；空月份不画点；点击账龄段打开对应列表；无税号提示；加载失败可重试；无"导出"权限时没有按钮。
+- [x] 实现三页。固定说明文字：结余口径、应付应收不含未扫描的历史单据、未扣减贷项通知单、推算到期日。
+- [x] 运行 `pnpm --filter @saiflow/web-pc test lint build` 与 `bash scripts/tests/workflow-config.test.sh`；提交，检查点 4。
+
+> **进度（2026-12-30）：** 三张页面完成，已用虚构数据在本机真实 API 上截图核对（en / th / zh）。与初稿的差别：
+> - 支出与销售共用 `SideDashboard.tsx`；图表与条形图放在 `components/{TrendChart,parts,DocumentsCard,PeriodBar}.tsx`。
+> - 点击一个数字时，列表只显示构成该数字的单据；再点另一个数字会替换，不叠加，因此列表合计始终等于该数字。
+> - 付款对话框、待处理面板、税号填写入口页在任务 11。
 
 ### Task 11: 前端付款、待处理、目录与映射（FR-REPORT-031、032、038、040、042，FR-SYS-211）
 

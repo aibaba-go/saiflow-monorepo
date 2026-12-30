@@ -4,7 +4,6 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet, Route, RouterProvider, Routes } from "react-router-dom";
 
 import { AppConfig } from "./AppConfig";
-import { demoDashboardsEnabled } from "./config";
 import { ImpersonatePage } from "./auth/ImpersonatePage";
 import { RequireUser } from "./auth/RequireUser";
 import { RequireVisitor } from "./auth/RequireVisitor";
@@ -67,10 +66,10 @@ function SessionWatcher() {
   return null;
 }
 
-// The demo dashboards load as their own chunk, only when opened (FR-SYS-201).
-const DemoOverviewPage = lazy(() => import("./pages/DemoDashboardPages").then((m) => ({ default: m.DemoOverviewPage })));
-const DemoExpensePage = lazy(() => import("./pages/DemoDashboardPages").then((m) => ({ default: m.DemoExpensePage })));
-const DemoSalesPage = lazy(() => import("./pages/DemoDashboardPages").then((m) => ({ default: m.DemoSalesPage })));
+// The dashboards load as their own chunk, only when opened.
+const OverviewPage = lazy(() => import("./pages/DashboardPages").then((m) => ({ default: m.OverviewPage })));
+const ExpensePage = lazy(() => import("./pages/DashboardPages").then((m) => ({ default: m.ExpensePage })));
+const SalesPage = lazy(() => import("./pages/DashboardPages").then((m) => ({ default: m.SalesPage })));
 const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<Spin />}>{children}</Suspense>;
 
 function NotFound() {
@@ -127,12 +126,9 @@ export function AppRoutes() {
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/library" element={<LibraryPage />} />
-                {/* mock-data demo dashboards: only while the switch is on (FR-SYS-201) */}
-                {demoDashboardsEnabled() && <>
-                  <Route path="/dashboard" element={<Lazy><DemoOverviewPage /></Lazy>} />
-                  <Route path="/dashboard/expense" element={<Lazy><DemoExpensePage /></Lazy>} />
-                  <Route path="/dashboard/sales" element={<Lazy><DemoSalesPage /></Lazy>} />
-                </>}
+                <Route path="/dashboard" element={<Lazy><OverviewPage /></Lazy>} />
+                <Route path="/dashboard/expense" element={<Lazy><ExpensePage /></Lazy>} />
+                <Route path="/dashboard/sales" element={<Lazy><SalesPage /></Lazy>} />
                 <Route path="/documents/:id" element={<DocumentPage />} />
                 <Route path="/data" element={<Navigate to="/library" replace />} />
                 <Route path="*" element={<NotFound />} />

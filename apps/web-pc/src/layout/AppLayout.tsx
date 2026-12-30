@@ -5,7 +5,6 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useIdentity, useMyTenants } from "../auth/session";
 import { pendingPayment, usePaymentOrders } from "../billing/payments";
 import { ErrorText } from "../components/ErrorText";
-import { demoDashboardsEnabled } from "../config";
 import { useT, type MessageKey } from "../i18n";
 import { anyConfirmPending } from "../ocr/confirmAfterLogin";
 import { BellBadge } from "../notifications/BellBadge";
@@ -29,6 +28,9 @@ export interface MenuItem {
 /** The pages, in menu order (FR-SYS-094, A4). */
 export const MENU: MenuItem[] = [
   { key: "home", path: "/", label: "nav.home" },
+  { key: "overview", path: "/dashboard", label: "nav.overview" },
+  { key: "expense", path: "/dashboard/expense", label: "nav.expense" },
+  { key: "sales", path: "/dashboard/sales", label: "nav.sales" },
   { key: "upload", path: "/upload", label: "nav.upload" },
   { key: "verify", path: "/verify", label: "nav.verify" },
   { key: "library", path: "/library", label: "nav.library" },
@@ -46,22 +48,10 @@ export const MENU: MenuItem[] = [
   { key: "profile", path: "/profile", label: "nav.profile" },
 ];
 
-/** The mock-data demo dashboards, right after Home while the switch is on (FR-SYS-201). */
-export const DEMO_MENU: MenuItem[] = [
-  { key: "demoOverview", path: "/dashboard", label: "nav.demoOverview" },
-  { key: "demoExpense", path: "/dashboard/expense", label: "nav.demoExpense" },
-  { key: "demoSales", path: "/dashboard/sales", label: "nav.demoSales" },
-];
-
-/** MENU with the demo dashboards inserted when the switch is on. */
-export function menuItems(): MenuItem[] {
-  return demoDashboardsEnabled() ? [MENU[0]!, ...DEMO_MENU, ...MENU.slice(1)] : MENU;
-}
-
 /** The menu item whose path is the longest prefix of the address ("/dashboard/sales" is
  * Sales, not Overview). */
 function matchMenu(pathname: string): MenuItem | undefined {
-  return menuItems()
+  return MENU
     .filter((m) => m.path !== "/" && (pathname === m.path || pathname.startsWith(`${m.path}/`)))
     .sort((a, b) => b.path.length - a.path.length)[0];
 }
@@ -79,13 +69,13 @@ export const AIBABA_URL = "https://www.aibaba.asia/";
 const GUEST_MENU = new Set(["home", "upload", "verify"]);
 
 /** Menu keys under the "workspace" heading; the rest sit under "organization & settings". */
-const WORKSPACE = new Set(["home", "demoOverview", "demoExpense", "demoSales", "upload", "verify", "library", "reviews", "reportView"]);
+const WORKSPACE = new Set(["home", "overview", "expense", "sales", "upload", "verify", "library", "reviews", "reportView"]);
 
 const ICONS: Record<string, IconName> = {
   home: "home",
-  demoOverview: "spark",
-  demoExpense: "cart",
-  demoSales: "store",
+  overview: "spark",
+  expense: "cart",
+  sales: "store",
   upload: "upload",
   verify: "verify",
   library: "library",
@@ -105,9 +95,9 @@ const ICONS: Record<string, IconName> = {
 /** The colour of each menu item's icon chip (FR-SYS-132): neighbouring items differ. */
 const TONES: Record<string, string> = {
   home: "blue",
-  demoOverview: "indigo",
-  demoExpense: "amber",
-  demoSales: "emerald",
+  overview: "indigo",
+  expense: "amber",
+  sales: "emerald",
   upload: "cyan",
   verify: "amber",
   library: "emerald",
@@ -196,9 +186,9 @@ export function AppLayout() {
     ...(org && tenant.is_owner ? [] : ["reviewSettings"]),
     // Templates for the personal account and template_manage holders (FR-SYS-140)
     ...(canManageTemplates(tenant) ? [] : ["templates"]),
-    // On a Starter+ plan: View reports for report_view holders, Manage reports for
+    // On a Starter+ plan: the dashboards and View reports for report_view holders, Manage reports for
     // report_manage holders; the owner holds both (FR-SYS-141, FR-SYS-159)
-    ...(reports.view ? [] : ["reportView"]),
+    ...(reports.view ? [] : ["overview", "expense", "sales", "reportView"]),
     ...(reports.manage ? [] : ["reports", "dataSources"]),
   ];
   // The same items, order and permission filter as before; only grouped under two headings.
@@ -214,7 +204,7 @@ export function AppLayout() {
       </Link>
     ),
   });
-  const visible = menuItems().filter((m) => !hidden.includes(m.key) && (!guest || GUEST_MENU.has(m.key)));
+  const visible = MENU.filter((m) => !hidden.includes(m.key) && (!guest || GUEST_MENU.has(m.key)));
   const items = [
     { type: "group" as const, key: "g-work", label: t("layout.navWorkspace"), children: visible.filter((m) => WORKSPACE.has(m.key)).map(item) },
     { type: "group" as const, key: "g-manage", label: t("layout.navManage"), children: visible.filter((m) => !WORKSPACE.has(m.key)).map(item) },

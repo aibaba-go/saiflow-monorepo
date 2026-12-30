@@ -31,6 +31,25 @@
         "title": "AcceptedOut",
         "type": "object"
       },
+      "ActivateIn": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "revision": {
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "ActivateIn",
+        "type": "object"
+      },
       "ActivateOut": {
         "properties": {
           "result": {
@@ -1319,6 +1338,37 @@
         "title": "AdminVerificationOut",
         "type": "object"
       },
+      "AgingOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "bucket": {
+            "enum": [
+              "not_due",
+              "d1_30",
+              "d31_60",
+              "d61_90",
+              "d90_plus",
+              "no_due_date"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bucket",
+          "amount",
+          "documents"
+        ],
+        "title": "AgingOut",
+        "type": "object"
+      },
       "AmountIssueOut": {
         "properties": {
           "computed": {
@@ -1492,6 +1542,212 @@
         "title": "AssignRoleIn",
         "type": "object"
       },
+      "AttentionGroupOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "failed",
+              "incomplete",
+              "currency_not_thb",
+              "direction_unknown",
+              "counterparty_ambiguous",
+              "template_unmapped",
+              "invoice_not_found",
+              "standalone_invoice_found",
+              "payment_suggestion",
+              "counterparty_no_tax_id"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "count",
+          "items"
+        ],
+        "title": "AttentionGroupOut",
+        "type": "object"
+      },
+      "AttentionItemOut": {
+        "properties": {
+          "buyer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Name"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Id"
+          },
+          "counterparty_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Name"
+          },
+          "doc_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Date"
+          },
+          "doc_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc No"
+          },
+          "doc_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "INVOICE",
+                  "RECEIPT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Type"
+          },
+          "invoice_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice No"
+          },
+          "issues": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "seller_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Name"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
+          }
+        },
+        "required": [
+          "can_edit"
+        ],
+        "title": "AttentionItemOut",
+        "type": "object"
+      },
+      "AttentionOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "groups"
+        ],
+        "title": "AttentionOut",
+        "type": "object"
+      },
       "AuditEntryOut": {
         "properties": {
           "action": {
@@ -1581,6 +1837,240 @@
           "next_before"
         ],
         "title": "AuditPageOut",
+        "type": "object"
+      },
+      "BusinessDocumentOut": {
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "counted_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counted Job Id"
+          },
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Id"
+          },
+          "direction": {
+            "enum": [
+              "SALES",
+              "EXPENSE",
+              "UNKNOWN"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "doc_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Date"
+          },
+          "doc_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc No"
+          },
+          "doc_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "INVOICE",
+                  "RECEIPT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Type"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "due_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PRINTED",
+                  "DERIVED",
+                  "NONE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Source"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLinkOut"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "paid_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Amount"
+          },
+          "paid_at_issue": {
+            "title": "Paid At Issue",
+            "type": "boolean"
+          },
+          "payment_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Date"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "standalone": {
+            "title": "Standalone",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "OK",
+              "INCOMPLETE",
+              "FAILED",
+              "EXCLUDED"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "UNPAID",
+                  "PARTIAL",
+                  "PAID"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount"
+          },
+          "unpaid_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unpaid Amount"
+          }
+        },
+        "required": [
+          "job_id",
+          "counted_job_id",
+          "state",
+          "issues",
+          "doc_type",
+          "direction",
+          "counterparty_id",
+          "standalone",
+          "doc_no",
+          "doc_date",
+          "total_amount",
+          "status",
+          "due_date",
+          "due_source",
+          "payment_date",
+          "paid_amount",
+          "unpaid_amount",
+          "paid_at_issue",
+          "can_edit",
+          "payments",
+          "links"
+        ],
+        "title": "BusinessDocumentOut",
         "type": "object"
       },
       "CatalogField": {
@@ -2113,6 +2603,50 @@
         "title": "ColumnInfoOut",
         "type": "object"
       },
+      "ComparedOut": {
+        "properties": {
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "value",
+          "change_pct"
+        ],
+        "title": "ComparedOut",
+        "type": "object"
+      },
       "ConfigError": {
         "properties": {
           "message": {
@@ -2129,6 +2663,39 @@
           "message"
         ],
         "title": "ConfigError",
+        "type": "object"
+      },
+      "ConfirmLinkIn": {
+        "additionalProperties": false,
+        "description": "Left out: the receipt's date and the smaller of its amount and the unpaid amount.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "maxLength": 15,
+                "pattern": "^[0-9]{1,12}(\\.[0-9]{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "paid_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid On"
+          }
+        },
+        "title": "ConfirmLinkIn",
         "type": "object"
       },
       "ConnectionTestOut": {
@@ -2736,6 +3303,162 @@
         "title": "ConsumptionUpdateIn",
         "type": "object"
       },
+      "CounterpartiesOut": {
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CounterpartyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "page_size",
+          "can_edit",
+          "items"
+        ],
+        "title": "CounterpartiesOut",
+        "type": "object"
+      },
+      "CounterpartyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "is_customer": {
+            "default": false,
+            "title": "Is Customer",
+            "type": "boolean"
+          },
+          "is_supplier": {
+            "default": false,
+            "title": "Is Supplier",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "other_names": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Other Names",
+            "type": "array"
+          },
+          "other_tax_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Tax Ids"
+          },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CounterpartyIn",
+        "type": "object"
+      },
+      "CounterpartyOut": {
+        "properties": {
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_customer": {
+            "title": "Is Customer",
+            "type": "boolean"
+          },
+          "is_supplier": {
+            "title": "Is Supplier",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "other_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Names",
+            "type": "array"
+          },
+          "other_tax_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Tax Ids",
+            "type": "array"
+          },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tax_id",
+          "other_tax_ids",
+          "is_supplier",
+          "is_customer",
+          "other_names",
+          "documents"
+        ],
+        "title": "CounterpartyOut",
+        "type": "object"
+      },
       "CreateReportIn": {
         "properties": {
           "name": {
@@ -3106,6 +3829,64 @@
         "title": "Diagnostics",
         "type": "object"
       },
+      "DocumentPatchIn": {
+        "additionalProperties": false,
+        "description": "Exactly one choice per request.",
+        "properties": {
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 9.223372036854776e+18,
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Id"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "SALES",
+                  "EXPENSE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "standalone": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standalone"
+          },
+          "unpaid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unpaid"
+          }
+        },
+        "title": "DocumentPatchIn",
+        "type": "object"
+      },
       "DryRunOut": {
         "properties": {
           "error": {
@@ -3290,6 +4071,122 @@
         "title": "Excluded",
         "type": "object"
       },
+      "ExpenseOut": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/FigureOut"
+          },
+          "cutoff": {
+            "format": "date",
+            "title": "Cutoff",
+            "type": "string"
+          },
+          "discount": {
+            "title": "Discount",
+            "type": "string"
+          },
+          "discount_ranking": {
+            "items": {
+              "$ref": "#/components/schemas/RankOut"
+            },
+            "title": "Discount Ranking",
+            "type": "array"
+          },
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "due_soon": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Due Soon",
+            "type": "array"
+          },
+          "duplicate_groups": {
+            "title": "Duplicate Groups",
+            "type": "integer"
+          },
+          "duplicate_scans": {
+            "title": "Duplicate Scans",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "owed": {
+            "$ref": "#/components/schemas/OwedOut"
+          },
+          "previous_documents": {
+            "title": "Previous Documents",
+            "type": "integer"
+          },
+          "ranking": {
+            "items": {
+              "$ref": "#/components/schemas/RankOut"
+            },
+            "title": "Ranking",
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "top1_share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top1 Share Pct"
+          },
+          "top3_share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top3 Share Pct"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/TrendOut"
+          },
+          "vat": {
+            "title": "Vat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "cutoff",
+          "amount",
+          "documents",
+          "previous_documents",
+          "trend",
+          "ranking",
+          "top1_share_pct",
+          "top3_share_pct",
+          "discount",
+          "vat",
+          "owed",
+          "duplicate_groups",
+          "duplicate_scans",
+          "discount_ranking",
+          "due_soon"
+        ],
+        "title": "ExpenseOut",
+        "type": "object"
+      },
       "ExportIn": {
         "properties": {
           "language": {
@@ -3346,6 +4243,34 @@
           "expires_at"
         ],
         "title": "ExportStateOut",
+        "type": "object"
+      },
+      "FigureOut": {
+        "properties": {
+          "previous": {
+            "$ref": "#/components/schemas/ComparedOut"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "year_before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "value",
+          "previous",
+          "year_before"
+        ],
+        "title": "FigureOut",
         "type": "object"
       },
       "FileOut": {
@@ -4996,6 +5921,93 @@
         "title": "InvitationPreviewOut",
         "type": "object"
       },
+      "InvoiceLinkOut": {
+        "properties": {
+          "can_confirm": {
+            "title": "Can Confirm",
+            "type": "boolean"
+          },
+          "excess": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excess"
+          },
+          "invoice_found": {
+            "title": "Invoice Found",
+            "type": "boolean"
+          },
+          "invoice_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Job Id"
+          },
+          "invoice_no": {
+            "title": "Invoice No",
+            "type": "string"
+          },
+          "invoice_no_key": {
+            "title": "Invoice No Key",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "SUGGESTED",
+              "CONFIRMED",
+              "IGNORED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggested_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Amount"
+          },
+          "suggested_paid_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Paid On"
+          }
+        },
+        "required": [
+          "invoice_no_key",
+          "invoice_no",
+          "status",
+          "invoice_found",
+          "invoice_job_id",
+          "can_confirm",
+          "suggested_paid_on",
+          "suggested_amount",
+          "excess"
+        ],
+        "title": "InvoiceLinkOut",
+        "type": "object"
+      },
       "JobIn": {
         "properties": {
           "file_id": {
@@ -5209,6 +6221,93 @@
           "llm"
         ],
         "title": "KeyStatusOut",
+        "type": "object"
+      },
+      "LatestOut": {
+        "properties": {
+          "counterparty_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Name"
+          },
+          "direction": {
+            "enum": [
+              "SALES",
+              "EXPENSE",
+              "UNKNOWN"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "doc_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Date"
+          },
+          "doc_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc No"
+          },
+          "doc_type": {
+            "enum": [
+              "INVOICE",
+              "RECEIPT"
+            ],
+            "title": "Doc Type",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "official_at": {
+            "format": "date-time",
+            "title": "Official At",
+            "type": "string"
+          },
+          "total_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Amount"
+          }
+        },
+        "required": [
+          "job_id",
+          "doc_type",
+          "direction",
+          "doc_no",
+          "doc_date",
+          "counterparty_name",
+          "total_amount",
+          "official_at"
+        ],
+        "title": "LatestOut",
         "type": "object"
       },
       "LevelIn": {
@@ -5694,6 +6793,22 @@
         "title": "MemberOut",
         "type": "object"
       },
+      "MergeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9.223372036854776e+18,
+            "title": "Source Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_id"
+        ],
+        "title": "MergeIn",
+        "type": "object"
+      },
       "NotificationListOut": {
         "properties": {
           "items": {
@@ -5968,6 +7083,21 @@
             "title": "Status",
             "type": "string"
           },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          },
+          "tax_id_verified": {
+            "title": "Tax Id Verified",
+            "type": "boolean"
+          },
           "tenant_id": {
             "title": "Tenant Id",
             "type": "integer"
@@ -5993,7 +7123,9 @@
           "member_count",
           "created_at",
           "member_limit",
-          "seats_used"
+          "seats_used",
+          "tax_id",
+          "tax_id_verified"
         ],
         "title": "OrganizationDetailOut",
         "type": "object"
@@ -6129,6 +7261,131 @@
           "name"
         ],
         "title": "OutputColumn",
+        "type": "object"
+      },
+      "OverviewOut": {
+        "properties": {
+          "balance": {
+            "$ref": "#/components/schemas/FigureOut"
+          },
+          "cutoff": {
+            "format": "date",
+            "title": "Cutoff",
+            "type": "string"
+          },
+          "expense": {
+            "$ref": "#/components/schemas/FigureOut"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "invoices": {
+            "title": "Invoices",
+            "type": "integer"
+          },
+          "latest": {
+            "items": {
+              "$ref": "#/components/schemas/LatestOut"
+            },
+            "title": "Latest",
+            "type": "array"
+          },
+          "payable": {
+            "$ref": "#/components/schemas/OwedOut"
+          },
+          "receipts": {
+            "title": "Receipts",
+            "type": "integer"
+          },
+          "receivable": {
+            "$ref": "#/components/schemas/OwedOut"
+          },
+          "sales": {
+            "$ref": "#/components/schemas/FigureOut"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "top_customers": {
+            "items": {
+              "$ref": "#/components/schemas/RankOut"
+            },
+            "title": "Top Customers",
+            "type": "array"
+          },
+          "top_suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/RankOut"
+            },
+            "title": "Top Suppliers",
+            "type": "array"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/TrendOut"
+          },
+          "vat_input": {
+            "title": "Vat Input",
+            "type": "string"
+          },
+          "vat_net": {
+            "title": "Vat Net",
+            "type": "string"
+          },
+          "vat_output": {
+            "title": "Vat Output",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "cutoff",
+          "sales",
+          "expense",
+          "balance",
+          "receivable",
+          "payable",
+          "vat_output",
+          "vat_input",
+          "vat_net",
+          "trend",
+          "top_customers",
+          "top_suppliers",
+          "invoices",
+          "receipts",
+          "latest"
+        ],
+        "title": "OverviewOut",
+        "type": "object"
+      },
+      "OwedOut": {
+        "properties": {
+          "aging": {
+            "items": {
+              "$ref": "#/components/schemas/AgingOut"
+            },
+            "title": "Aging",
+            "type": "array"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "documents",
+          "aging"
+        ],
+        "title": "OwedOut",
         "type": "object"
       },
       "OwnerItem": {
@@ -6347,6 +7604,28 @@
           "payment_url"
         ],
         "title": "PaymentCreatedOut",
+        "type": "object"
+      },
+      "PaymentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "maxLength": 15,
+            "pattern": "^[0-9]{1,12}(\\.[0-9]{1,2})?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paid_on",
+          "amount"
+        ],
+        "title": "PaymentIn",
         "type": "object"
       },
       "PaymentLinkIn": {
@@ -6879,6 +8158,51 @@
           "subscription_ends_at"
         ],
         "title": "PaymentOrderOut",
+        "type": "object"
+      },
+      "PaymentOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          },
+          "receipt_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Job Id"
+          },
+          "source": {
+            "enum": [
+              "MANUAL",
+              "RECEIPT"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "paid_on",
+          "amount",
+          "source",
+          "receipt_job_id"
+        ],
+        "title": "PaymentOut",
         "type": "object"
       },
       "PaymentResolveIn": {
@@ -7608,6 +8932,46 @@
         "title": "QueryRow",
         "type": "object"
       },
+      "RankOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "counterparty": {
+            "title": "Counterparty",
+            "type": "string"
+          },
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "required": [
+          "counterparty",
+          "name",
+          "documents",
+          "amount",
+          "share_pct"
+        ],
+        "title": "RankOut",
+        "type": "object"
+      },
       "RecurringBillingOut": {
         "properties": {
           "final_ends_at": {
@@ -8044,6 +9408,138 @@
           "items"
         ],
         "title": "ReportListOut",
+        "type": "object"
+      },
+      "ReportMappingIn": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_type": {
+            "enum": [
+              "INVOICE",
+              "RECEIPT",
+              "NONE"
+            ],
+            "title": "Doc Type",
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 50,
+            "title": "Fields",
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "doc_type"
+        ],
+        "title": "ReportMappingIn",
+        "type": "object"
+      },
+      "ReportMappingOut": {
+        "description": "What the template means for the dashboards (FR-REPORT-040). `fields` is a suggestion\nuntil the status is CONFIRMED.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "doc_type": {
+            "enum": [
+              "INVOICE",
+              "RECEIPT",
+              "NONE"
+            ],
+            "title": "Doc Type",
+            "type": "string"
+          },
+          "documents": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documents"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "standard_fields": {
+            "items": {
+              "$ref": "#/components/schemas/StandardFieldOut"
+            },
+            "title": "Standard Fields",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "SUGGESTED",
+              "CONFIRMED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "template_fields": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateFieldOut"
+            },
+            "title": "Template Fields",
+            "type": "array"
+          },
+          "template_id": {
+            "title": "Template Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "template_id",
+          "status",
+          "revision",
+          "doc_type",
+          "fields",
+          "confirmed_at",
+          "can_edit",
+          "active",
+          "standard_fields",
+          "template_fields"
+        ],
+        "title": "ReportMappingOut",
         "type": "object"
       },
       "ReportSource": {
@@ -8689,6 +10185,15 @@
         "title": "ReviewSummaryOut",
         "type": "object"
       },
+      "RevisionIn": {
+        "properties": {
+          "revision": {
+            "title": "Revision"
+          }
+        },
+        "title": "RevisionIn",
+        "type": "object"
+      },
       "RoleAssignedOut": {
         "properties": {
           "role_id": {
@@ -8785,6 +10290,217 @@
           "name"
         ],
         "title": "RoleRef",
+        "type": "object"
+      },
+      "RowOut": {
+        "properties": {
+          "base": {
+            "title": "Base",
+            "type": "string"
+          },
+          "counterparty": {
+            "title": "Counterparty",
+            "type": "string"
+          },
+          "counterparty_name": {
+            "title": "Counterparty Name",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "SALES",
+              "EXPENSE"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "discount": {
+            "title": "Discount",
+            "type": "string"
+          },
+          "doc_date": {
+            "format": "date",
+            "title": "Doc Date",
+            "type": "string"
+          },
+          "doc_no": {
+            "title": "Doc No",
+            "type": "string"
+          },
+          "doc_type": {
+            "enum": [
+              "INVOICE",
+              "RECEIPT"
+            ],
+            "title": "Doc Type",
+            "type": "string"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "due_source": {
+            "enum": [
+              "PRINTED",
+              "DERIVED",
+              "NONE"
+            ],
+            "title": "Due Source",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "owed_at_cutoff": {
+            "title": "Owed At Cutoff",
+            "type": "string"
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "string"
+          },
+          "paid_at_issue": {
+            "title": "Paid At Issue",
+            "type": "boolean"
+          },
+          "payment_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Date"
+          },
+          "salesman": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salesman"
+          },
+          "scan_job_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scan Job Ids",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "UNPAID",
+              "PARTIAL",
+              "PAID"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          },
+          "tax_id_from_directory": {
+            "title": "Tax Id From Directory",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "unpaid": {
+            "title": "Unpaid",
+            "type": "string"
+          },
+          "vat": {
+            "title": "Vat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "scan_job_ids",
+          "doc_type",
+          "direction",
+          "doc_no",
+          "doc_date",
+          "counterparty",
+          "counterparty_name",
+          "tax_id",
+          "tax_id_from_directory",
+          "salesman",
+          "due_date",
+          "due_source",
+          "payment_date",
+          "paid_at_issue",
+          "base",
+          "discount",
+          "vat",
+          "total",
+          "paid",
+          "unpaid",
+          "status",
+          "owed_at_cutoff"
+        ],
+        "title": "RowOut",
+        "type": "object"
+      },
+      "RowsOut": {
+        "properties": {
+          "cutoff": {
+            "format": "date",
+            "title": "Cutoff",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TotalsOut"
+          }
+        },
+        "required": [
+          "cutoff",
+          "totals",
+          "page",
+          "page_size",
+          "items"
+        ],
+        "title": "RowsOut",
         "type": "object"
       },
       "RuntimeLimit": {
@@ -8893,6 +10609,152 @@
           }
         },
         "title": "RuntimeSettings",
+        "type": "object"
+      },
+      "SalesOut": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/FigureOut"
+          },
+          "cutoff": {
+            "format": "date",
+            "title": "Cutoff",
+            "type": "string"
+          },
+          "discount": {
+            "title": "Discount",
+            "type": "string"
+          },
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "duplicate_groups": {
+            "title": "Duplicate Groups",
+            "type": "integer"
+          },
+          "duplicate_scans": {
+            "title": "Duplicate Scans",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "overdue": {
+            "items": {
+              "$ref": "#/components/schemas/RankOut"
+            },
+            "title": "Overdue",
+            "type": "array"
+          },
+          "owed": {
+            "$ref": "#/components/schemas/OwedOut"
+          },
+          "previous_documents": {
+            "title": "Previous Documents",
+            "type": "integer"
+          },
+          "ranking": {
+            "items": {
+              "$ref": "#/components/schemas/RankOut"
+            },
+            "title": "Ranking",
+            "type": "array"
+          },
+          "salesmen": {
+            "items": {
+              "$ref": "#/components/schemas/SalesmanOut"
+            },
+            "title": "Salesmen",
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "top1_share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top1 Share Pct"
+          },
+          "top3_share_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top3 Share Pct"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/TrendOut"
+          },
+          "vat": {
+            "title": "Vat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "cutoff",
+          "amount",
+          "documents",
+          "previous_documents",
+          "trend",
+          "ranking",
+          "top1_share_pct",
+          "top3_share_pct",
+          "discount",
+          "vat",
+          "owed",
+          "duplicate_groups",
+          "duplicate_scans",
+          "salesmen",
+          "overdue"
+        ],
+        "title": "SalesOut",
+        "type": "object"
+      },
+      "SalesmanOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "salesman": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salesman"
+          }
+        },
+        "required": [
+          "salesman",
+          "amount",
+          "documents"
+        ],
+        "title": "SalesmanOut",
         "type": "object"
       },
       "SampleCandidate": {
@@ -9507,6 +11369,34 @@
           "items"
         ],
         "title": "SourcesOut",
+        "type": "object"
+      },
+      "StandardFieldOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "string",
+              "date",
+              "amount"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "required"
+        ],
+        "title": "StandardFieldOut",
         "type": "object"
       },
       "StatusIn": {
@@ -12354,6 +14244,23 @@
         "title": "TableResult",
         "type": "object"
       },
+      "TaxIdIn": {
+        "properties": {
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          }
+        },
+        "title": "TaxIdIn",
+        "type": "object"
+      },
       "TemplateDetail": {
         "properties": {
           "can_manage": {
@@ -12582,6 +14489,64 @@
           }
         },
         "title": "TemplateExport",
+        "type": "object"
+      },
+      "TemplateFieldOut": {
+        "properties": {
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
+          "group_names": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Group Names",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "names": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Names",
+            "type": "object"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "names",
+          "group_name",
+          "group_names",
+          "type"
+        ],
+        "title": "TemplateFieldOut",
         "type": "object"
       },
       "TemplateItemOut": {
@@ -12898,6 +14863,54 @@
         "title": "TicketOut",
         "type": "object"
       },
+      "TotalsOut": {
+        "properties": {
+          "base": {
+            "title": "Base",
+            "type": "string"
+          },
+          "discount": {
+            "title": "Discount",
+            "type": "string"
+          },
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "owed_at_cutoff": {
+            "title": "Owed At Cutoff",
+            "type": "string"
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "unpaid": {
+            "title": "Unpaid",
+            "type": "string"
+          },
+          "vat": {
+            "title": "Vat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "documents",
+          "base",
+          "discount",
+          "vat",
+          "total",
+          "paid",
+          "unpaid",
+          "owed_at_cutoff"
+        ],
+        "title": "TotalsOut",
+        "type": "object"
+      },
       "TransferIn": {
         "properties": {
           "user_id": {
@@ -12913,6 +14926,57 @@
           }
         },
         "title": "TransferIn",
+        "type": "object"
+      },
+      "TrendOut": {
+        "description": "January to December; `previous` is the year before, null without documents.",
+        "properties": {
+          "previous": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "values",
+          "previous"
+        ],
+        "title": "TrendOut",
         "type": "object"
       },
       "UploadIn": {
@@ -13510,29 +15574,6 @@
           "code"
         ],
         "title": "WarningOut",
-        "type": "object"
-      },
-      "app__schemas__report__RevisionIn": {
-        "properties": {
-          "revision": {
-            "title": "Revision"
-          }
-        },
-        "title": "RevisionIn",
-        "type": "object"
-      },
-      "app__schemas__template_management__RevisionIn": {
-        "properties": {
-          "revision": {
-            "exclusiveMinimum": 0.0,
-            "title": "Revision",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "revision"
-        ],
-        "title": "RevisionIn",
         "type": "object"
       }
     }
@@ -17249,7 +19290,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__report__RevisionIn"
+                "$ref": "#/components/schemas/RevisionIn"
               }
             }
           },
@@ -17321,7 +19362,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__report__RevisionIn"
+                "$ref": "#/components/schemas/RevisionIn"
               }
             }
           },
@@ -20074,7 +22115,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__template_management__RevisionIn"
+                "$ref": "#/components/schemas/ActivateIn"
               }
             }
           },
@@ -20319,6 +22360,103 @@
           }
         },
         "summary": "Set Grants",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/templates/{template_id}/report-mapping": {
+      "get": {
+        "operationId": "adminGetTemplateReportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Template Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportMappingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report Mapping",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Confirm the mapping, then summarize the template's documents again.",
+        "operationId": "adminSaveTemplateReportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Template Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportMappingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportMappingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Report Mapping",
         "tags": [
           "admin"
         ]
@@ -22136,6 +24274,1589 @@
         ]
       }
     },
+    "/api/v1/business-dashboards/attention": {
+      "get": {
+        "operationId": "getDashboardAttention",
+        "parameters": [
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttentionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attention",
+        "tags": [
+          "business-dashboards"
+        ]
+      }
+    },
+    "/api/v1/business-dashboards/expense": {
+      "get": {
+        "operationId": "getExpenseDashboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "compare",
+            "required": false,
+            "schema": {
+              "default": "custom",
+              "enum": [
+                "month",
+                "mtd",
+                "ytd",
+                "custom"
+              ],
+              "title": "Compare",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Expense",
+        "tags": [
+          "business-dashboards"
+        ]
+      }
+    },
+    "/api/v1/business-dashboards/overview": {
+      "get": {
+        "operationId": "getOverviewDashboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "compare",
+            "required": false,
+            "schema": {
+              "default": "custom",
+              "enum": [
+                "month",
+                "mtd",
+                "ytd",
+                "custom"
+              ],
+              "title": "Compare",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "business-dashboards"
+        ]
+      }
+    },
+    "/api/v1/business-dashboards/sales": {
+      "get": {
+        "operationId": "getSalesDashboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "compare",
+            "required": false,
+            "schema": {
+              "default": "custom",
+              "enum": [
+                "month",
+                "mtd",
+                "ytd",
+                "custom"
+              ],
+              "title": "Compare",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sales",
+        "tags": [
+          "business-dashboards"
+        ]
+      }
+    },
+    "/api/v1/business-dashboards/{view}/documents": {
+      "get": {
+        "operationId": "listDashboardDocuments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "enum": [
+                "overview",
+                "expense",
+                "sales"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "counterparty",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Counterparty"
+            }
+          },
+          {
+            "in": "query",
+            "name": "salesman",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Salesman"
+            }
+          },
+          {
+            "description": "Replaces from / to",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Replaces from / to",
+              "title": "Month"
+            }
+          },
+          {
+            "in": "query",
+            "name": "duplicates",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Duplicates",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "What is owed on the cut-off date, whatever the period",
+            "in": "query",
+            "name": "aging",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "not_due",
+                    "d1_30",
+                    "d31_60",
+                    "d61_90",
+                    "d90_plus",
+                    "no_due_date"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What is owed on the cut-off date, whatever the period",
+              "title": "Aging"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Overdue",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "due_soon",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Due Soon",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RowsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Documents",
+        "tags": [
+          "business-dashboards"
+        ]
+      }
+    },
+    "/api/v1/business-dashboards/{view}/export": {
+      "get": {
+        "operationId": "exportDashboardDocuments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "enum": [
+                "overview",
+                "expense",
+                "sales"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "th",
+                "zh"
+              ],
+              "title": "Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "counterparty",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Counterparty"
+            }
+          },
+          {
+            "in": "query",
+            "name": "salesman",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Salesman"
+            }
+          },
+          {
+            "description": "Replaces from / to",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Replaces from / to",
+              "title": "Month"
+            }
+          },
+          {
+            "in": "query",
+            "name": "duplicates",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Duplicates",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "What is owed on the cut-off date, whatever the period",
+            "in": "query",
+            "name": "aging",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "not_due",
+                    "d1_30",
+                    "d31_60",
+                    "d61_90",
+                    "d90_plus",
+                    "no_due_date"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What is owed on the cut-off date, whatever the period",
+              "title": "Aging"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Overdue",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "due_soon",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Due Soon",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export",
+        "tags": [
+          "business-dashboards"
+        ]
+      }
+    },
+    "/api/v1/business-documents/{job_id}": {
+      "get": {
+        "operationId": "getBusinessDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Document",
+        "tags": [
+          "business-documents"
+        ]
+      },
+      "patch": {
+        "operationId": "updateBusinessDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Document",
+        "tags": [
+          "business-documents"
+        ]
+      }
+    },
+    "/api/v1/business-documents/{job_id}/links/{invoice_no_key}/confirm": {
+      "post": {
+        "operationId": "confirmPaymentSuggestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_no_key",
+            "required": true,
+            "schema": {
+              "maxLength": 400,
+              "title": "Invoice No Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Link",
+        "tags": [
+          "business-documents"
+        ]
+      }
+    },
+    "/api/v1/business-documents/{job_id}/links/{invoice_no_key}/ignore": {
+      "post": {
+        "operationId": "ignorePaymentSuggestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_no_key",
+            "required": true,
+            "schema": {
+              "maxLength": 400,
+              "title": "Invoice No Key",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ignore Link",
+        "tags": [
+          "business-documents"
+        ]
+      }
+    },
+    "/api/v1/business-documents/{job_id}/payments": {
+      "post": {
+        "operationId": "addDocumentPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Payment",
+        "tags": [
+          "business-documents"
+        ]
+      }
+    },
+    "/api/v1/business-documents/{job_id}/payments/{payment_id}": {
+      "delete": {
+        "operationId": "deleteDocumentPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Payment Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Payment",
+        "tags": [
+          "business-documents"
+        ]
+      }
+    },
+    "/api/v1/business-documents/{job_id}/retry": {
+      "post": {
+        "operationId": "retryBusinessDocument",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry",
+        "tags": [
+          "business-documents"
+        ]
+      }
+    },
+    "/api/v1/counterparties": {
+      "get": {
+        "operationId": "listCounterparties",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 300,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "supplier",
+                    "customer"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "without_tax_id",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Without Tax Id",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartiesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listing",
+        "tags": [
+          "counterparties"
+        ]
+      },
+      "post": {
+        "operationId": "createCounterparty",
+        "parameters": [
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CounterpartyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "counterparties"
+        ]
+      }
+    },
+    "/api/v1/counterparties/{counterparty_id}": {
+      "delete": {
+        "operationId": "deleteCounterparty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterparty_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Counterparty Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove",
+        "tags": [
+          "counterparties"
+        ]
+      },
+      "put": {
+        "operationId": "updateCounterparty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterparty_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Counterparty Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CounterpartyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save",
+        "tags": [
+          "counterparties"
+        ]
+      }
+    },
+    "/api/v1/counterparties/{counterparty_id}/merge": {
+      "post": {
+        "operationId": "mergeCounterparty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "counterparty_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Counterparty Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merge",
+        "tags": [
+          "counterparties"
+        ]
+      }
+    },
     "/api/v1/data-sources": {
       "get": {
         "operationId": "listDataSources",
@@ -23622,7 +27343,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__template_management__RevisionIn"
+                "$ref": "#/components/schemas/ActivateIn"
               }
             }
           },
@@ -23868,6 +27589,139 @@
           }
         },
         "summary": "Export",
+        "tags": [
+          "templates"
+        ]
+      }
+    },
+    "/api/v1/managed-templates/{template_id}/report-mapping": {
+      "get": {
+        "operationId": "getTemplateReportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Template Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportMappingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report Mapping",
+        "tags": [
+          "templates"
+        ]
+      },
+      "put": {
+        "description": "Confirm the mapping, then summarize the template's documents again.",
+        "operationId": "saveTemplateReportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Template Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant this request acts on; omit for your own tenant (FR-SYS-017).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportMappingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportMappingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Report Mapping",
         "tags": [
           "templates"
         ]
@@ -26237,6 +30091,60 @@
         ]
       }
     },
+    "/api/v1/organizations/{tenant_id}/tax-id": {
+      "put": {
+        "operationId": "setOrganizationTaxId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Tenant Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxIdIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Tax Id",
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
     "/api/v1/organizations/{tenant_id}/verification": {
       "get": {
         "operationId": "getVerification",
@@ -27428,7 +31336,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__report__RevisionIn"
+                "$ref": "#/components/schemas/RevisionIn"
               }
             }
           },
@@ -27500,7 +31408,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__report__RevisionIn"
+                "$ref": "#/components/schemas/RevisionIn"
               }
             }
           },

@@ -1,6 +1,6 @@
 // Ported from apps/line-mini/src/i18n/th.ts (web-pc-account plan: copied, not shared).
 import { paymentsTh } from "./payments.th";
-import { demoDashboardsTh } from "./demoDashboards.th";
+import { dashboardsTh } from "./dashboards.th";
 import { reportsTh } from "./reports.th";
 import { templatesTh } from "./templates.th";
 import type { MessageKey } from "./en";
@@ -646,5 +646,5 @@ export const th: Record<MessageKey, string> = {
   ...templatesTh,
   ...paymentsTh,
   ...reportsTh,
-  ...demoDashboardsTh,
+  ...dashboardsTh,
 };

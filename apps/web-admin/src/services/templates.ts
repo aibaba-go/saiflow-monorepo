@@ -115,7 +115,7 @@ export const templates = {
       }),
     ),
   activate: (id: number, revision: number) =>
-    call(api.POST("/api/v1/admin/templates/{template_id}/activate", { params: one(id), body: { revision } })),
+    call(api.POST("/api/v1/admin/templates/{template_id}/activate", { params: one(id), body: { revision, confirm: false } })),
   setStatus: (id: number, revision: number, status: "ENABLED" | "DISABLED") =>
     call(api.POST("/api/v1/admin/templates/{template_id}/status", { params: one(id), body: { revision, status } })),
   setGrants: (id: number, revision: number, body: GrantBody) =>

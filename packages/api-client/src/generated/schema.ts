@@ -1806,6 +1806,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/templates/{template_id}/report-mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report Mapping */
+        get: operations["adminGetTemplateReportMapping"];
+        /**
+         * Save Report Mapping
+         * @description Confirm the mapping, then summarize the template's documents again.
+         */
+        put: operations["adminSaveTemplateReportMapping"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/templates/{template_id}/status": {
         parameters: {
             query?: never;
@@ -2402,6 +2423,264 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/business-dashboards/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attention */
+        get: operations["getDashboardAttention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-dashboards/expense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expense */
+        get: operations["getExpenseDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-dashboards/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["getOverviewDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-dashboards/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales */
+        get: operations["getSalesDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-dashboards/{view}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documents */
+        get: operations["listDashboardDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-dashboards/{view}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export */
+        get: operations["exportDashboardDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-documents/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Document */
+        get: operations["getBusinessDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Document */
+        patch: operations["updateBusinessDocument"];
+        trace?: never;
+    };
+    "/api/v1/business-documents/{job_id}/links/{invoice_no_key}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Link */
+        post: operations["confirmPaymentSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-documents/{job_id}/links/{invoice_no_key}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ignore Link */
+        post: operations["ignorePaymentSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-documents/{job_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Payment */
+        post: operations["addDocumentPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-documents/{job_id}/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Payment */
+        delete: operations["deleteDocumentPayment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/business-documents/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry */
+        post: operations["retryBusinessDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/counterparties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listing */
+        get: operations["listCounterparties"];
+        put?: never;
+        /** Create */
+        post: operations["createCounterparty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/counterparties/{counterparty_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save */
+        put: operations["updateCounterparty"];
+        post?: never;
+        /** Remove */
+        delete: operations["deleteCounterparty"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/counterparties/{counterparty_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge */
+        post: operations["mergeCounterparty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data-sources": {
         parameters: {
             query?: never;
@@ -2802,6 +3081,27 @@ export interface paths {
          */
         get: operations["exportManagedTemplate"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/managed-templates/{template_id}/report-mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report Mapping */
+        get: operations["getTemplateReportMapping"];
+        /**
+         * Save Report Mapping
+         * @description Confirm the mapping, then summarize the template's documents again.
+         */
+        put: operations["saveTemplateReportMapping"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3400,6 +3700,23 @@ export interface paths {
         head?: never;
         /** Update Role */
         patch: operations["updateRole"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{tenant_id}/tax-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Tax Id */
+        put: operations["setOrganizationTaxId"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/organizations/{tenant_id}/verification": {
@@ -4028,6 +4345,16 @@ export interface components {
             /** Tenant Id */
             tenant_id: number;
         };
+        /** ActivateIn */
+        ActivateIn: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /** Revision */
+            revision: number;
+        };
         /** ActivateOut */
         ActivateOut: {
             /**
@@ -4406,6 +4733,18 @@ export interface components {
             /** Tenant Id */
             tenant_id: number;
         };
+        /** AgingOut */
+        AgingOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "not_due" | "d1_30" | "d31_60" | "d61_90" | "d90_plus" | "no_due_date";
+            /** Documents */
+            documents: number;
+        };
         /** AmountIssueOut */
         AmountIssueOut: {
             /** Computed */
@@ -4459,6 +4798,57 @@ export interface components {
             /** Role Id */
             role_id?: number | null;
         };
+        /** AttentionGroupOut */
+        AttentionGroupOut: {
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["AttentionItemOut"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "failed" | "incomplete" | "currency_not_thb" | "direction_unknown" | "counterparty_ambiguous" | "template_unmapped" | "invoice_not_found" | "standalone_invoice_found" | "payment_suggestion" | "counterparty_no_tax_id";
+        };
+        /** AttentionItemOut */
+        AttentionItemOut: {
+            /** Buyer Name */
+            buyer_name?: string | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Counterparty Id */
+            counterparty_id?: number | null;
+            /** Counterparty Name */
+            counterparty_name?: string | null;
+            /** Doc Date */
+            doc_date?: string | null;
+            /** Doc No */
+            doc_no?: string | null;
+            /** Doc Type */
+            doc_type?: ("INVOICE" | "RECEIPT") | null;
+            /** Invoice No */
+            invoice_no?: string | null;
+            /**
+             * Issues
+             * @default []
+             */
+            issues: string[];
+            /** Job Id */
+            job_id?: string | null;
+            /** Seller Name */
+            seller_name?: string | null;
+            /** Template Id */
+            template_id?: number | null;
+            /** Template Name */
+            template_name?: string | null;
+        };
+        /** AttentionOut */
+        AttentionOut: {
+            /** Count */
+            count: number;
+            /** Groups */
+            groups: components["schemas"]["AttentionGroupOut"][];
+        };
         /** AuditEntryOut */
         AuditEntryOut: {
             /** Action */
@@ -4487,6 +4877,57 @@ export interface components {
             items: components["schemas"]["AuditEntryOut"][];
             /** Next Before */
             next_before: number | null;
+        };
+        /** BusinessDocumentOut */
+        BusinessDocumentOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Counted Job Id */
+            counted_job_id: string | null;
+            /** Counterparty Id */
+            counterparty_id: number | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "SALES" | "EXPENSE" | "UNKNOWN";
+            /** Doc Date */
+            doc_date: string | null;
+            /** Doc No */
+            doc_no: string | null;
+            /** Doc Type */
+            doc_type: ("INVOICE" | "RECEIPT") | null;
+            /** Due Date */
+            due_date: string | null;
+            /** Due Source */
+            due_source: ("PRINTED" | "DERIVED" | "NONE") | null;
+            /** Issues */
+            issues: string[];
+            /** Job Id */
+            job_id: string;
+            /** Links */
+            links: components["schemas"]["InvoiceLinkOut"][];
+            /** Paid Amount */
+            paid_amount: string | null;
+            /** Paid At Issue */
+            paid_at_issue: boolean;
+            /** Payment Date */
+            payment_date: string | null;
+            /** Payments */
+            payments: components["schemas"]["PaymentOut"][];
+            /** Standalone */
+            standalone: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "INCOMPLETE" | "FAILED" | "EXCLUDED";
+            /** Status */
+            status: ("UNPAID" | "PARTIAL" | "PAID") | null;
+            /** Total Amount */
+            total_amount: string | null;
+            /** Unpaid Amount */
+            unpaid_amount: string | null;
         };
         /** CatalogField */
         CatalogField: {
@@ -4655,12 +5096,39 @@ export interface components {
             /** Scale */
             scale?: number | null;
         };
+        /** ComparedOut */
+        ComparedOut: {
+            /** Change Pct */
+            change_pct: string | null;
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /** Value */
+            value: string | null;
+        };
         /** ConfigError */
         ConfigError: {
             /** Message */
             message: string;
             /** Path */
             path: string;
+        };
+        /**
+         * ConfirmLinkIn
+         * @description Left out: the receipt's date and the smaller of its amount and the unpaid amount.
+         */
+        ConfirmLinkIn: {
+            /** Amount */
+            amount?: string | null;
+            /** Paid On */
+            paid_on?: string | null;
         };
         /** ConnectionTestOut */
         ConnectionTestOut: {
@@ -4856,6 +5324,62 @@ export interface components {
             /** Status */
             status?: ("PENDING" | "RETRY_PENDING" | "SUCCEEDED") | null;
         };
+        /** CounterpartiesOut */
+        CounterpartiesOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Items */
+            items: components["schemas"]["CounterpartyOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** CounterpartyIn */
+        CounterpartyIn: {
+            /**
+             * Is Customer
+             * @default false
+             */
+            is_customer: boolean;
+            /**
+             * Is Supplier
+             * @default false
+             */
+            is_supplier: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Other Names
+             * @default []
+             */
+            other_names: string[];
+            /** Other Tax Ids */
+            other_tax_ids?: string[] | null;
+            /** Tax Id */
+            tax_id?: string | null;
+        };
+        /** CounterpartyOut */
+        CounterpartyOut: {
+            /** Documents */
+            documents: number;
+            /** Id */
+            id: number;
+            /** Is Customer */
+            is_customer: boolean;
+            /** Is Supplier */
+            is_supplier: boolean;
+            /** Name */
+            name: string;
+            /** Other Names */
+            other_names: string[];
+            /** Other Tax Ids */
+            other_tax_ids: string[];
+            /** Tax Id */
+            tax_id: string | null;
+        };
         /** CreateReportIn */
         CreateReportIn: {
             /** Name */
@@ -5010,6 +5534,20 @@ export interface components {
              */
             items: number;
         };
+        /**
+         * DocumentPatchIn
+         * @description Exactly one choice per request.
+         */
+        DocumentPatchIn: {
+            /** Counterparty Id */
+            counterparty_id?: number | null;
+            /** Direction */
+            direction?: ("SALES" | "EXPENSE") | null;
+            /** Standalone */
+            standalone?: boolean | null;
+            /** Unpaid */
+            unpaid?: boolean | null;
+        };
         /** DryRunOut */
         DryRunOut: {
             error: components["schemas"]["SyncErrorOut"] | null;
@@ -5090,6 +5628,49 @@ export interface components {
              */
             too_precise: number;
         };
+        /** ExpenseOut */
+        ExpenseOut: {
+            amount: components["schemas"]["FigureOut"];
+            /**
+             * Cutoff
+             * Format: date
+             */
+            cutoff: string;
+            /** Discount */
+            discount: string;
+            /** Discount Ranking */
+            discount_ranking: components["schemas"]["RankOut"][];
+            /** Documents */
+            documents: number;
+            /** Due Soon */
+            due_soon: components["schemas"]["RowOut"][];
+            /** Duplicate Groups */
+            duplicate_groups: number;
+            /** Duplicate Scans */
+            duplicate_scans: number;
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            owed: components["schemas"]["OwedOut"];
+            /** Previous Documents */
+            previous_documents: number;
+            /** Ranking */
+            ranking: components["schemas"]["RankOut"][];
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /** Top1 Share Pct */
+            top1_share_pct: string | null;
+            /** Top3 Share Pct */
+            top3_share_pct: string | null;
+            trend: components["schemas"]["TrendOut"];
+            /** Vat */
+            vat: string;
+        };
         /** ExportIn */
         ExportIn: {
             /** Language */
@@ -5110,6 +5691,13 @@ export interface components {
             id: string;
             /** Status */
             status: string;
+        };
+        /** FigureOut */
+        FigureOut: {
+            previous: components["schemas"]["ComparedOut"];
+            /** Value */
+            value: string;
+            year_before: components["schemas"]["ComparedOut"] | null;
         };
         /** FileOut */
         FileOut: {
@@ -5729,6 +6317,30 @@ export interface components {
             /** Organization Name */
             organization_name: string;
         };
+        /** InvoiceLinkOut */
+        InvoiceLinkOut: {
+            /** Can Confirm */
+            can_confirm: boolean;
+            /** Excess */
+            excess: string | null;
+            /** Invoice Found */
+            invoice_found: boolean;
+            /** Invoice Job Id */
+            invoice_job_id: string | null;
+            /** Invoice No */
+            invoice_no: string;
+            /** Invoice No Key */
+            invoice_no_key: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SUGGESTED" | "CONFIRMED" | "IGNORED";
+            /** Suggested Amount */
+            suggested_amount: string | null;
+            /** Suggested Paid On */
+            suggested_paid_on: string | null;
+        };
         /** JobIn */
         JobIn: {
             /** File Id */
@@ -5800,6 +6412,34 @@ export interface components {
             llm: boolean;
             /** Textin */
             textin: boolean;
+        };
+        /** LatestOut */
+        LatestOut: {
+            /** Counterparty Name */
+            counterparty_name: string | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "SALES" | "EXPENSE" | "UNKNOWN";
+            /** Doc Date */
+            doc_date: string | null;
+            /** Doc No */
+            doc_no: string | null;
+            /**
+             * Doc Type
+             * @enum {string}
+             */
+            doc_type: "INVOICE" | "RECEIPT";
+            /** Job Id */
+            job_id: string;
+            /**
+             * Official At
+             * Format: date-time
+             */
+            official_at: string;
+            /** Total Amount */
+            total_amount: string | null;
         };
         /**
          * LevelIn
@@ -5949,6 +6589,11 @@ export interface components {
             /** User Id */
             user_id: number;
         };
+        /** MergeIn */
+        MergeIn: {
+            /** Source Id */
+            source_id: number;
+        };
         /** NotificationListOut */
         NotificationListOut: {
             /** Items */
@@ -6049,6 +6694,10 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "disabled";
+            /** Tax Id */
+            tax_id: string | null;
+            /** Tax Id Verified */
+            tax_id_verified: boolean;
             /** Tenant Id */
             tenant_id: number;
             /**
@@ -6105,6 +6754,55 @@ export interface components {
             hidden: boolean;
             /** Name */
             name: string;
+        };
+        /** OverviewOut */
+        OverviewOut: {
+            balance: components["schemas"]["FigureOut"];
+            /**
+             * Cutoff
+             * Format: date
+             */
+            cutoff: string;
+            expense: components["schemas"]["FigureOut"];
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /** Invoices */
+            invoices: number;
+            /** Latest */
+            latest: components["schemas"]["LatestOut"][];
+            payable: components["schemas"]["OwedOut"];
+            /** Receipts */
+            receipts: number;
+            receivable: components["schemas"]["OwedOut"];
+            sales: components["schemas"]["FigureOut"];
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /** Top Customers */
+            top_customers: components["schemas"]["RankOut"][];
+            /** Top Suppliers */
+            top_suppliers: components["schemas"]["RankOut"][];
+            trend: components["schemas"]["TrendOut"];
+            /** Vat Input */
+            vat_input: string;
+            /** Vat Net */
+            vat_net: string;
+            /** Vat Output */
+            vat_output: string;
+        };
+        /** OwedOut */
+        OwedOut: {
+            /** Aging */
+            aging: components["schemas"]["AgingOut"][];
+            /** Amount */
+            amount: string;
+            /** Documents */
+            documents: number;
         };
         /** OwnerItem */
         OwnerItem: {
@@ -6168,6 +6866,16 @@ export interface components {
             order: components["schemas"]["PaymentOrderOut"];
             /** Payment Url */
             payment_url: string;
+        };
+        /** PaymentIn */
+        PaymentIn: {
+            /** Amount */
+            amount: string;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
         };
         /** PaymentLinkIn */
         PaymentLinkIn: {
@@ -6310,6 +7018,25 @@ export interface components {
             subscription_starts_at: string | null;
             /** Tenant Id */
             tenant_id: number | null;
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /** Amount */
+            amount: string;
+            /** Id */
+            id: number;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /** Receipt Job Id */
+            receipt_job_id: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "MANUAL" | "RECEIPT";
         };
         /** PaymentResolveIn */
         PaymentResolveIn: {
@@ -6539,6 +7266,19 @@ export interface components {
             /** Value */
             value: string | null;
         };
+        /** RankOut */
+        RankOut: {
+            /** Amount */
+            amount: string;
+            /** Counterparty */
+            counterparty: string;
+            /** Documents */
+            documents: number;
+            /** Name */
+            name: string;
+            /** Share Pct */
+            share_pct: string | null;
+        };
         /** RecurringBillingOut */
         RecurringBillingOut: {
             /** Final Ends At */
@@ -6672,6 +7412,59 @@ export interface components {
         ReportListOut: {
             /** Items */
             items: components["schemas"]["ReportSummary"][];
+        };
+        /** ReportMappingIn */
+        ReportMappingIn: {
+            /**
+             * Doc Type
+             * @enum {string}
+             */
+            doc_type: "INVOICE" | "RECEIPT" | "NONE";
+            /** Fields */
+            fields?: {
+                [key: string]: string;
+            };
+            /** Revision */
+            revision: number;
+        };
+        /**
+         * ReportMappingOut
+         * @description What the template means for the dashboards (FR-REPORT-040). `fields` is a suggestion
+         *     until the status is CONFIRMED.
+         */
+        ReportMappingOut: {
+            /** Active */
+            active: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Doc Type
+             * @enum {string}
+             */
+            doc_type: "INVOICE" | "RECEIPT" | "NONE";
+            /** Documents */
+            documents?: {
+                [key: string]: number;
+            } | null;
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /** Revision */
+            revision: number;
+            /** Standard Fields */
+            standard_fields: components["schemas"]["StandardFieldOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SUGGESTED" | "CONFIRMED";
+            /** Template Fields */
+            template_fields: components["schemas"]["TemplateFieldOut"][];
+            /** Template Id */
+            template_id: number;
         };
         /**
          * ReportSource
@@ -6882,6 +7675,11 @@ export interface components {
             /** L2 */
             l2: number | null;
         };
+        /** RevisionIn */
+        RevisionIn: {
+            /** Revision */
+            revision?: unknown;
+        };
         /** RoleAssignedOut */
         RoleAssignedOut: {
             /** Role Id */
@@ -6913,6 +7711,85 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+        };
+        /** RowOut */
+        RowOut: {
+            /** Base */
+            base: string;
+            /** Counterparty */
+            counterparty: string;
+            /** Counterparty Name */
+            counterparty_name: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "SALES" | "EXPENSE";
+            /** Discount */
+            discount: string;
+            /**
+             * Doc Date
+             * Format: date
+             */
+            doc_date: string;
+            /** Doc No */
+            doc_no: string;
+            /**
+             * Doc Type
+             * @enum {string}
+             */
+            doc_type: "INVOICE" | "RECEIPT";
+            /** Due Date */
+            due_date: string | null;
+            /**
+             * Due Source
+             * @enum {string}
+             */
+            due_source: "PRINTED" | "DERIVED" | "NONE";
+            /** Job Id */
+            job_id: string;
+            /** Owed At Cutoff */
+            owed_at_cutoff: string;
+            /** Paid */
+            paid: string;
+            /** Paid At Issue */
+            paid_at_issue: boolean;
+            /** Payment Date */
+            payment_date: string | null;
+            /** Salesman */
+            salesman: string | null;
+            /** Scan Job Ids */
+            scan_job_ids: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "UNPAID" | "PARTIAL" | "PAID";
+            /** Tax Id */
+            tax_id: string | null;
+            /** Tax Id From Directory */
+            tax_id_from_directory: boolean;
+            /** Total */
+            total: string;
+            /** Unpaid */
+            unpaid: string;
+            /** Vat */
+            vat: string;
+        };
+        /** RowsOut */
+        RowsOut: {
+            /**
+             * Cutoff
+             * Format: date
+             */
+            cutoff: string;
+            /** Items */
+            items: components["schemas"]["RowOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            totals: components["schemas"]["TotalsOut"];
         };
         /** RuntimeLimit */
         RuntimeLimit: {
@@ -6977,6 +7854,58 @@ export interface components {
             statement_timeout_seconds: number;
             /** Updated By Admin Id */
             updated_by_admin_id?: number | null;
+        };
+        /** SalesOut */
+        SalesOut: {
+            amount: components["schemas"]["FigureOut"];
+            /**
+             * Cutoff
+             * Format: date
+             */
+            cutoff: string;
+            /** Discount */
+            discount: string;
+            /** Documents */
+            documents: number;
+            /** Duplicate Groups */
+            duplicate_groups: number;
+            /** Duplicate Scans */
+            duplicate_scans: number;
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /** Overdue */
+            overdue: components["schemas"]["RankOut"][];
+            owed: components["schemas"]["OwedOut"];
+            /** Previous Documents */
+            previous_documents: number;
+            /** Ranking */
+            ranking: components["schemas"]["RankOut"][];
+            /** Salesmen */
+            salesmen: components["schemas"]["SalesmanOut"][];
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /** Top1 Share Pct */
+            top1_share_pct: string | null;
+            /** Top3 Share Pct */
+            top3_share_pct: string | null;
+            trend: components["schemas"]["TrendOut"];
+            /** Vat */
+            vat: string;
+        };
+        /** SalesmanOut */
+        SalesmanOut: {
+            /** Amount */
+            amount: string;
+            /** Documents */
+            documents: number;
+            /** Salesman */
+            salesman: string | null;
         };
         /** SampleCandidate */
         SampleCandidate: {
@@ -7193,6 +8122,18 @@ export interface components {
         SourcesOut: {
             /** Items */
             items: components["schemas"]["SourceOut"][];
+        };
+        /** StandardFieldOut */
+        StandardFieldOut: {
+            /** Key */
+            key: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "string" | "date" | "amount";
         };
         /** StatusIn */
         StatusIn: {
@@ -8156,6 +9097,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** TaxIdIn */
+        TaxIdIn: {
+            /** Tax Id */
+            tax_id?: string | null;
+        };
         /** TemplateDetail */
         TemplateDetail: {
             /** Can Manage */
@@ -8225,6 +9171,25 @@ export interface components {
             names?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** TemplateFieldOut */
+        TemplateFieldOut: {
+            /** Group Name */
+            group_name: string;
+            /** Group Names */
+            group_names: {
+                [key: string]: string | null;
+            };
+            /** Name */
+            name: string;
+            /** Names */
+            names: {
+                [key: string]: string | null;
+            };
+            /** Path */
+            path: string;
+            /** Type */
+            type: string;
         };
         /** TemplateItemOut */
         TemplateItemOut: {
@@ -8339,10 +9304,41 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** TotalsOut */
+        TotalsOut: {
+            /** Base */
+            base: string;
+            /** Discount */
+            discount: string;
+            /** Documents */
+            documents: number;
+            /** Owed At Cutoff */
+            owed_at_cutoff: string;
+            /** Paid */
+            paid: string;
+            /** Total */
+            total: string;
+            /** Unpaid */
+            unpaid: string;
+            /** Vat */
+            vat: string;
+        };
         /** TransferIn */
         TransferIn: {
             /** User Id */
             user_id?: number | null;
+        };
+        /**
+         * TrendOut
+         * @description January to December; `previous` is the year before, null without documents.
+         */
+        TrendOut: {
+            /** Previous */
+            previous: (string | null)[] | null;
+            /** Values */
+            values: (string | null)[];
+            /** Year */
+            year: number;
         };
         /** UploadIn */
         UploadIn: {
@@ -8547,16 +9543,6 @@ export interface components {
             code: string;
             /** Path */
             path: string;
-        };
-        /** RevisionIn */
-        app__schemas__report__RevisionIn: {
-            /** Revision */
-            revision?: unknown;
-        };
-        /** RevisionIn */
-        app__schemas__template_management__RevisionIn: {
-            /** Revision */
-            revision: number;
         };
     };
     responses: never;
@@ -10656,7 +11642,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__report__RevisionIn"];
+                "application/json": components["schemas"]["RevisionIn"];
             };
         };
         responses: {
@@ -10693,7 +11679,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__report__RevisionIn"];
+                "application/json": components["schemas"]["RevisionIn"];
             };
         };
         responses: {
@@ -12541,7 +13527,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__template_management__RevisionIn"];
+                "application/json": components["schemas"]["ActivateIn"];
             };
         };
         responses: {
@@ -12688,6 +13674,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminGetTemplateReportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportMappingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminSaveTemplateReportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportMappingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportMappingOut"];
                 };
             };
             /** @description Validation Error */
@@ -13884,6 +14936,674 @@ export interface operations {
             };
         };
     };
+    getDashboardAttention: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttentionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getExpenseDashboard: {
+        parameters: {
+            query: {
+                compare?: "month" | "mtd" | "ytd" | "custom";
+                from: string;
+                to: string;
+            };
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getOverviewDashboard: {
+        parameters: {
+            query: {
+                compare?: "month" | "mtd" | "ytd" | "custom";
+                from: string;
+                to: string;
+            };
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getSalesDashboard: {
+        parameters: {
+            query: {
+                compare?: "month" | "mtd" | "ytd" | "custom";
+                from: string;
+                to: string;
+            };
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listDashboardDocuments: {
+        parameters: {
+            query: {
+                page?: number;
+                page_size?: number;
+                from: string;
+                to: string;
+                counterparty?: string | null;
+                salesman?: string | null;
+                /** @description Replaces from / to */
+                month?: string | null;
+                duplicates?: boolean;
+                /** @description What is owed on the cut-off date, whatever the period */
+                aging?: ("not_due" | "d1_30" | "d31_60" | "d61_90" | "d90_plus" | "no_due_date") | null;
+                overdue?: boolean;
+                due_soon?: boolean;
+            };
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                view: "overview" | "expense" | "sales";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RowsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportDashboardDocuments: {
+        parameters: {
+            query: {
+                language?: "en" | "th" | "zh";
+                from: string;
+                to: string;
+                counterparty?: string | null;
+                salesman?: string | null;
+                /** @description Replaces from / to */
+                month?: string | null;
+                duplicates?: boolean;
+                /** @description What is owed on the cut-off date, whatever the period */
+                aging?: ("not_due" | "d1_30" | "d31_60" | "d61_90" | "d90_plus" | "no_due_date") | null;
+                overdue?: boolean;
+                due_soon?: boolean;
+            };
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                view: "overview" | "expense" | "sales";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getBusinessDocument: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateBusinessDocument: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirmPaymentSuggestion: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+                invoice_no_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ignorePaymentSuggestion: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+                invoice_no_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addDocumentPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteDocumentPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+                payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retryBusinessDocument: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listCounterparties: {
+        parameters: {
+            query?: {
+                q?: string;
+                role?: ("supplier" | "customer") | null;
+                without_tax_id?: boolean;
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartiesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createCounterparty: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterpartyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateCounterparty: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                counterparty_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterpartyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteCounterparty: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                counterparty_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mergeCounterparty: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                counterparty_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listDataSources: {
         parameters: {
             query?: never;
@@ -14769,7 +16489,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__template_management__RevisionIn"];
+                "application/json": components["schemas"]["ActivateIn"];
             };
         };
         responses: {
@@ -14890,6 +16610,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateExport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getTemplateReportMapping: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportMappingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveTemplateReportMapping: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportMappingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportMappingOut"];
                 };
             };
             /** @description Validation Error */
@@ -16318,6 +18110,41 @@ export interface operations {
             };
         };
     };
+    setOrganizationTaxId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxIdIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     getVerification: {
         parameters: {
             query?: never;
@@ -16955,7 +18782,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__report__RevisionIn"];
+                "application/json": components["schemas"]["RevisionIn"];
             };
         };
         responses: {
@@ -16993,7 +18820,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__report__RevisionIn"];
+                "application/json": components["schemas"]["RevisionIn"];
             };
         };
         responses: {

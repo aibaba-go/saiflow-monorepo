@@ -58,7 +58,7 @@ export const discardDraft = (id: number, revision: number) =>
     }),
   );
 export const activate = (id: number, revision: number) =>
-  call(api.POST("/api/v1/managed-templates/{template_id}/activate", { ...tpl(id), body: { revision } }));
+  call(api.POST("/api/v1/managed-templates/{template_id}/activate", { ...tpl(id), body: { revision, confirm: false } }));
 export const setStatus = (id: number, revision: number, status: "ENABLED" | "DISABLED") =>
   call(api.POST("/api/v1/managed-templates/{template_id}/status", { ...tpl(id), body: { revision, status } }));
 export const deleteTemplate = (id: number, revision: number) =>

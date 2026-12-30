@@ -202,7 +202,7 @@ describe("create and edit (FR-TEMPLATE-001/005)", () => {
       const key = within(screen.getByRole("group", { name: "Number" })).getByRole("textbox", { name: en("te.key") });
       expect(key).toHaveAccessibleDescription(en("te.err.duplicateItem").replace("{key}", "number"));
       const [body] = (await api.bodies("POST /api/v1/managed-templates/12/activate")) as { revision: number }[];
-      expect(body).toEqual({ revision: 3 });
+      expect(body).toEqual({ revision: 3, confirm: false });
     },
     LONG,
   );
