@@ -11,7 +11,7 @@ import json
 from typing import Any
 
 from app.ocr.textin.client import TextInClient
-from app.ocr.textin.errors import TextInAPIError
+from app.ocr.textin.errors import EmptyAnswerError, TextInAPIError
 
 VENDOR = "textin"
 
@@ -190,7 +190,7 @@ def _parse_llm_json(raw: Any) -> dict[str, Any] | list[Any]:
             raise TextInAPIError(-1, "llm_json is not valid JSON") from e
         if isinstance(parsed, (dict, list)):
             return parsed
-    raise TextInAPIError(-1, "llm_json missing in TextIn response")
+    raise EmptyAnswerError(-1, "llm_json missing in TextIn response")
 
 
 def _count_structure(node: Any) -> tuple[int, int]:

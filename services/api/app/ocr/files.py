@@ -65,6 +65,17 @@ def page_count(kind: Kind, data: bytes) -> int:
 MAX_RENDER_PX = 2500  # long side of a preview; a huge MediaBox must not exhaust memory
 
 
+def split_pages(data: bytes, wanted: list[int]) -> dict[int, bytes]:
+    """The wanted pages of a PDF (counted from 1), each as a PDF of its own."""
+    out = {}
+    with _open_pdf(data) as doc:
+        for page in wanted:
+            with pymupdf.open() as single:
+                single.insert_pdf(doc, from_page=page - 1, to_page=page - 1)
+                out[page] = single.tobytes(garbage=3, deflate=True)
+    return out
+
+
 def render_page_png(data: bytes, page: int, zoom: float = 2.0) -> bytes:
     """Page `page` (1-based) of a PDF as a PNG, at most 2500 px on the long side
     (final review 5)."""

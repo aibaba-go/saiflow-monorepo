@@ -14,9 +14,11 @@ Engines are synchronous (moved TextIn code, httpx.Client); they run in a worker 
 """
 
 import asyncio
+import hashlib
 import logging
 import re
 from collections.abc import Awaitable, Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Literal, Protocol
@@ -27,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models import OcrEngineHealth
 from app.ocr.docai import DocAIError
+from app.ocr.files import split_pages
 from app.ocr.textin.errors import TextInAPIError
 from app.services.ocr_settings_service import OcrSettings
 
@@ -236,16 +239,64 @@ async def recognise(
 
 class TextInEngine:
     """TextIn prompt-mode extraction (main's only OCR path): its JSON is both the raw result
-    and the first structured result."""
+    and the first structured result.
+
+    A PDF of several pages is sent page by page (FR-OCR-030): asked for the whole file,
+    TextIn answers with one page only when all pages repeat the same header, and it stops at
+    20 pages. Pages already read are kept, so a retry only asks for the others."""
 
     name = "textin"
+    PARALLEL = 4
 
     def __init__(self, client) -> None:
         self._client = client
+        self._read: dict[tuple[str, int], Any] = {}  # (content hash, page) → its JSON
+
+    def _page(self, filename: str, content: bytes, key: tuple[str, int]) -> None:
+        from app.ocr.textin.adapter import run_extraction
+        from app.ocr.textin.errors import EmptyAnswerError
+
+        try:
+            out = run_extraction(self._client, filename=filename, content=content, params={})
+        except EmptyAnswerError:
+            self._read[key] = None
+        else:
+            self._read[key] = out["structured"] or None
+
+    def _pages(self, filename: str, content: bytes, pages: int) -> EngineResult:
+        digest = hashlib.sha256(content).hexdigest()
+        keys = [(digest, page) for page in range(1, pages + 1)]
+        # split here, not in the threads: PyMuPDF is not thread-safe
+        parts = split_pages(content, [key[1] for key in keys if key not in self._read])
+        with ThreadPoolExecutor(self.PARALLEL) as pool:
+            calls = [
+                pool.submit(self._page, filename, part, (digest, page))
+                for page, part in parts.items()
+            ]
+            try:
+                for call in calls:
+                    call.result()
+            except Exception:
+                pool.shutdown(wait=True, cancel_futures=True)
+                raise
+        found = {f"page_{key[1]}": self._read[key] for key in keys if self._read[key] is not None}
+        if not found:
+            for key in keys:
+                del self._read[key]
+            raise TextInAPIError(-1, "no page has any structured content")
+        return EngineResult(
+            engine=self.name,
+            raw=found,
+            structured=found,
+            page_count=pages,
+            missing_pages=[key[1] for key in keys if self._read[key] is None],
+        )
 
     def run(self, *, kind: str, content: bytes, filename: str, pages: int) -> EngineResult:
         from app.ocr.textin.adapter import run_extraction
 
+        if kind == "pdf" and pages > 1:
+            return self._pages(filename, content, pages)
         out = run_extraction(self._client, filename=filename, content=content, params={})
         return EngineResult(
             engine=self.name,

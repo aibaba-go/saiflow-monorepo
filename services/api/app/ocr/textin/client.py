@@ -234,7 +234,7 @@ class TextInClient:
         p = params or {}
         query: dict[str, Any] = {"file_name": filename}
         if p.get("page") is not None:
-            query["page_start"] = p["page"]  # v2 page_start 为 0 基，与任务参数一致
+            query["page_start"] = p["page"] + 1  # 任务参数为 0 基；v2 page_start 实测为 1 基
         if p.get("page_count"):
             query["page_count"] = p["page_count"]
         body = {"file": base64.b64encode(content).decode("ascii"), "prompt": prompt}

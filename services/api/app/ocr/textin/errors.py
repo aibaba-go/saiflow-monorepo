@@ -37,6 +37,10 @@ class TextInAPIError(TextInError):
         self.http_status = http_status
 
 
+class EmptyAnswerError(TextInAPIError):
+    """TextIn answered without any structured content, as for a blank page."""
+
+
 class ExtractionNotFound(LookupError):
     """The requested extraction_id is not present in local storage."""
 
