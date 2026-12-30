@@ -546,6 +546,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payment-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Invoices */
+        get: operations["adminPaymentInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/payment-links": {
         parameters: {
             query?: never;
@@ -625,6 +642,40 @@ export interface paths {
         put?: never;
         /** Resolve Order */
         post: operations["adminResolvePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Subscriptions */
+        get: operations["adminPaymentSubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-subscriptions/{subscription_id}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recheck Subscription */
+        post: operations["adminRecheckSubscription"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2175,6 +2226,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/payments/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment Invoices */
+        get: operations["listPaymentInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/payments/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Payment Portal */
+        post: operations["createPaymentPortal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/payments/result": {
         parameters: {
             query?: never;
@@ -2186,6 +2271,40 @@ export interface paths {
         get: operations["paymentResult"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/payments/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recurring Billing */
+        get: operations["getRecurringBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/payments/subscription/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Billing */
+        post: operations["syncRecurringBilling"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4001,6 +4120,11 @@ export interface components {
             amount: number;
             /** Applicant User Id */
             applicant_user_id: number | null;
+            /**
+             * Billing Mode
+             * @enum {string}
+             */
+            billing_mode: "one_time" | "subscription";
             /** Can Cancel */
             can_cancel: boolean;
             /** Can Resume */
@@ -4022,6 +4146,8 @@ export interface components {
             currency: string;
             /** Id */
             id: number;
+            /** Invoice Id */
+            invoice_id: number | null;
             /** Livemode */
             livemode: boolean;
             /** Paid At */
@@ -4039,6 +4165,8 @@ export interface components {
             plan_code: string | null;
             /** Reason */
             reason: string | null;
+            /** Recurring Subscription Id */
+            recurring_subscription_id: number | null;
             /** Resolution Note */
             resolution_note: string | null;
             /** Resolved At */
@@ -4058,6 +4186,87 @@ export interface components {
             subscription_starts_at: string | null;
             /** Tenant Id */
             tenant_id: number | null;
+        };
+        /** AdminRecurringSubscriptionOut */
+        AdminRecurringSubscriptionOut: {
+            /** Amount */
+            amount: number;
+            /** Blocking */
+            blocking: boolean;
+            /** Cancel At */
+            cancel_at: string | null;
+            /** Cancel At Period End */
+            cancel_at_period_end: boolean;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Initial Order Id */
+            initial_order_id: number;
+            /** Last Synced At */
+            last_synced_at: string | null;
+            /** Livemode */
+            livemode: boolean;
+            /** Needs Attention */
+            needs_attention: boolean;
+            /** Next Charge At */
+            next_charge_at: string | null;
+            /** Paid Through */
+            paid_through: string | null;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "year";
+            /** Plan Code */
+            plan_code: string;
+            /** Reason */
+            reason: string | null;
+            /** Stripe Customer Id */
+            stripe_customer_id: string | null;
+            /** Stripe Price Id */
+            stripe_price_id: string;
+            /** Stripe Status */
+            stripe_status: string;
+            /** Stripe Subscription Id */
+            stripe_subscription_id: string | null;
+            /** Stripe Subscription Item Id */
+            stripe_subscription_item_id: string | null;
+            /** Tenant Id */
+            tenant_id: number;
+        };
+        /** AdminStripeInvoiceOut */
+        AdminStripeInvoiceOut: {
+            /** Amount Paid */
+            amount_paid: number;
+            /** Billing Reason */
+            billing_reason: string | null;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Livemode */
+            livemode: boolean;
+            /** Needs Attention */
+            needs_attention: boolean;
+            /** Paid At */
+            paid_at: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Recurring Subscription Id */
+            recurring_subscription_id: number | null;
+            /** Status */
+            status: string;
+            /** Stripe Invoice Id */
+            stripe_invoice_id: string;
+            /** Subscription Id */
+            subscription_id: number | null;
+            /** Total */
+            total: number;
         };
         /** AdminSubscriptionOut */
         AdminSubscriptionOut: {
@@ -5943,6 +6152,12 @@ export interface components {
             configured: boolean;
             /** Links */
             links: components["schemas"]["PaymentLinkOut"][];
+            /** Portal Livemode */
+            portal_livemode: boolean | null;
+            /** Portal Ready */
+            portal_ready: boolean;
+            /** Portal Reason */
+            portal_reason: string | null;
             /** Secret Key Configured */
             secret_key_configured: boolean;
             /** Webhook Secret Configured */
@@ -5965,6 +6180,10 @@ export interface components {
             amount: number;
             /** Currency */
             currency: string;
+            /** Interval */
+            interval?: ("month" | "year") | null;
+            /** Interval Count */
+            interval_count?: number | null;
             /** Livemode */
             livemode: boolean;
             /**
@@ -5978,6 +6197,8 @@ export interface components {
             return_url_ok: boolean;
             /** Stripe Link Id */
             stripe_link_id: string;
+            /** Stripe Price Id */
+            stripe_price_id?: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -5996,6 +6217,10 @@ export interface components {
             amount: number;
             /** Currency */
             currency: string;
+            /** Interval */
+            interval?: ("month" | "year") | null;
+            /** Interval Count */
+            interval_count?: number | null;
             /** Livemode */
             livemode: boolean;
             /**
@@ -6005,6 +6230,8 @@ export interface components {
             period: "month" | "year";
             /** Plan Code */
             plan_code: string;
+            /** Stripe Price Id */
+            stripe_price_id?: string | null;
         };
         /** PaymentOrderIn */
         PaymentOrderIn: {
@@ -6021,6 +6248,11 @@ export interface components {
             amount: number;
             /** Applicant User Id */
             applicant_user_id: number | null;
+            /**
+             * Billing Mode
+             * @enum {string}
+             */
+            billing_mode: "one_time" | "subscription";
             /** Can Cancel */
             can_cancel: boolean;
             /** Can Resume */
@@ -6038,6 +6270,8 @@ export interface components {
             currency: string;
             /** Id */
             id: number;
+            /** Invoice Id */
+            invoice_id: number | null;
             /** Livemode */
             livemode: boolean;
             /** Paid At */
@@ -6055,6 +6289,8 @@ export interface components {
             plan_code: string | null;
             /** Reason */
             reason: string | null;
+            /** Recurring Subscription Id */
+            recurring_subscription_id: number | null;
             /** Resolution Note */
             resolution_note: string | null;
             /** Resolved At */
@@ -6192,6 +6428,11 @@ export interface components {
             /** Yearly Price */
             yearly_price?: string | number | null;
         };
+        /** PortalSessionOut */
+        PortalSessionOut: {
+            /** Url */
+            url: string;
+        };
         /** PreviewIn */
         PreviewIn: {
             /** Config */
@@ -6297,6 +6538,56 @@ export interface components {
             valid_count: number;
             /** Value */
             value: string | null;
+        };
+        /** RecurringBillingOut */
+        RecurringBillingOut: {
+            /** Final Ends At */
+            final_ends_at: string | null;
+            /** Portal Ready */
+            portal_ready: boolean;
+            /** Portal Reason */
+            portal_reason: string | null;
+            subscription: components["schemas"]["RecurringSubscriptionOut"] | null;
+        };
+        /** RecurringSubscriptionOut */
+        RecurringSubscriptionOut: {
+            /** Amount */
+            amount: number;
+            /** Blocking */
+            blocking: boolean;
+            /** Cancel At */
+            cancel_at: string | null;
+            /** Cancel At Period End */
+            cancel_at_period_end: boolean;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Initial Order Id */
+            initial_order_id: number;
+            /** Last Synced At */
+            last_synced_at: string | null;
+            /** Livemode */
+            livemode: boolean;
+            /** Needs Attention */
+            needs_attention: boolean;
+            /** Next Charge At */
+            next_charge_at: string | null;
+            /** Paid Through */
+            paid_through: string | null;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "year";
+            /** Plan Code */
+            plan_code: string;
+            /** Reason */
+            reason: string | null;
+            /** Stripe Status */
+            stripe_status: string;
+            /** Tenant Id */
+            tenant_id: number;
         };
         /** RegistrationRequest */
         RegistrationRequest: {
@@ -6918,6 +7209,37 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** StripeInvoiceOut */
+        StripeInvoiceOut: {
+            /** Amount Paid */
+            amount_paid: number;
+            /** Billing Reason */
+            billing_reason: string | null;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Livemode */
+            livemode: boolean;
+            /** Needs Attention */
+            needs_attention: boolean;
+            /** Paid At */
+            paid_at: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Recurring Subscription Id */
+            recurring_subscription_id: number | null;
+            /** Status */
+            status: string;
+            /** Subscription Id */
+            subscription_id: number | null;
+            /** Total */
+            total: number;
+        };
         /** SubscriptionExpiryChangeOut */
         SubscriptionExpiryChangeOut: {
             /** Audit Log Id */
@@ -6944,8 +7266,15 @@ export interface components {
         };
         /** SubscriptionExpiryOut */
         SubscriptionExpiryOut: {
+            /**
+             * Editable
+             * @default true
+             */
+            editable: boolean;
             /** Final Ends At */
             final_ends_at: string | null;
+            /** Reason */
+            reason?: string | null;
             /** Subscription Id */
             subscription_id: number | null;
         };
@@ -9508,6 +9837,37 @@ export interface operations {
             };
         };
     };
+    adminPaymentInvoices: {
+        parameters: {
+            query?: {
+                tenant_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStripeInvoiceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     adminPaymentLinks: {
         parameters: {
             query?: never;
@@ -9643,6 +10003,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminPaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminPaymentSubscriptions: {
+        parameters: {
+            query?: {
+                tenant_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRecurringSubscriptionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adminRecheckSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRecurringSubscriptionOut"];
                 };
             };
             /** @description Validation Error */
@@ -13134,6 +13556,70 @@ export interface operations {
             };
         };
     };
+    listPaymentInvoices: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripeInvoiceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createPaymentPortal: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     paymentResult: {
         parameters: {
             query: {
@@ -13155,6 +13641,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getRecurringBilling: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringBillingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    syncRecurringBilling: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Tenant this request acts on; omit for your own tenant (FR-SYS-017). */
+                "X-Tenant-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringBillingOut"];
                 };
             };
             /** @description Validation Error */

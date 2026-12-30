@@ -1,5 +1,3 @@
-from urllib.parse import parse_qs, urlsplit
-
 import pytest
 from sqlalchemy import text
 
@@ -27,7 +25,9 @@ async def create_payment(owner, org):
     )
     assert result.status_code == 201, result.text
     body = result.json()
-    reference = parse_qs(urlsplit(body["payment_url"]).query)["client_reference_id"][0]
+    reference = owner.app.state.stripe_gateway.sessions[body["order"]["stripe_session_id"]][
+        "client_reference_id"
+    ]
     return body["order"], reference
 
 
@@ -67,6 +67,9 @@ async def test_create_and_expiry(api, db, line, mail):
             "amount": 2000,
             "currency": "usd",
             "livemode": False,
+            "stripe_price_id": "price_month",
+            "interval": "month",
+            "interval_count": 1,
         }
     ]
     order, reference = await create_payment(owner, org)
@@ -79,7 +82,8 @@ async def test_create_and_expiry(api, db, line, mail):
     )
     await db.commit()
     records = (await owner.get(PAYMENTS, headers=tenant(org))).json()
-    assert records[0]["status"] == "expired"
+    assert records[0]["status"] == "confirming"
+    assert not records[0]["can_resume"] and not records[0]["can_cancel"]
     assert (
         await owner.post(
             PAYMENTS, json={"plan_code": "kinder", "period": "year"}, headers=tenant(org)
@@ -89,13 +93,15 @@ async def test_create_and_expiry(api, db, line, mail):
 
 async def test_admin_filters_displayed_expiry(api, db, line, mail):
     _, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    old, _ = await create_payment(owner, org)
+    from tests.integration.fake_stripe import create_legacy_payment
+
+    old, _ = await create_legacy_payment(owner, org)
     await db.execute(
         text("update payment_orders set created_at=created_at-interval '25 hours' where id=:id"),
         {"id": old["id"]},
     )
     await db.commit()
-    fresh, _ = await create_payment(owner, org)
+    fresh, _ = await create_legacy_payment(owner, org)
     expired = await admin.get("/api/v1/admin/payment-orders", params={"status": "expired"})
     pending = await admin.get("/api/v1/admin/payment-orders", params={"status": "pending"})
     assert expired.status_code == pending.status_code == 200
@@ -197,8 +203,8 @@ async def test_removed_link_returns_conflict_and_permissions(api, db, line, mail
 async def test_link_replacement_preserves_old_order_snapshot(api, db, line, mail):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
     old, _ = await create_payment(owner, org)
-    await db.execute(text("update payment_orders set created_at=created_at-interval '25 hours'"))
-    await db.commit()
+    cancelled = await owner.post(f"{PAYMENTS}/{old['id']}/cancel", headers=tenant(org))
+    assert cancelled.status_code == 200, cancelled.text
     fake.add_link(TEST_URL, amount=3500, currency="thb")
     assert (
         await admin.put("/api/v1/admin/plans/starter/payment-links/month", json={"url": TEST_URL})
@@ -242,7 +248,7 @@ async def test_customer_query_is_read_only_and_isolated(api, db, line, mail):
     ).scalar_one() == 0
     assert (
         await db.execute(text("select stripe_session_id from payment_orders"))
-    ).scalar_one() is None
+    ).scalar_one() == order["stripe_session_id"]
 
 
 async def test_cancelled_order_does_not_display_expired(api, db, line, mail):

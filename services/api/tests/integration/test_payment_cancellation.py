@@ -1,14 +1,13 @@
 import asyncio
-from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import text
 
 from app.errors import AppError
-from tests.integration.fake_stripe import TEST_URL, install_stripe
+from tests.integration.fake_stripe import TEST_URL, create_legacy_payment, install_stripe
 from tests.integration.tenancy_helpers import admin_client, registered_client, tenant
-from tests.integration.test_payment_orders import create_payment, setup_payment
+from tests.integration.test_payment_orders import setup_payment
 from tests.integration.test_payment_webhooks import notify, session
 
 pytestmark = pytest.mark.integration
@@ -54,12 +53,8 @@ async def test_cancel_unpaid_confirming_preserves_subscription(api, db, line, ma
         )
     )
     await db.commit()
-    created = await user.post(
-        "/api/v1/billing/payments", json={"plan_code": "kinder", "period": "month"}
-    )
-    assert created.status_code == 201
-    order = created.json()["order"]
-    ref = parse_qs(urlsplit(created.json()["payment_url"]).query)["client_reference_id"][0]
+    tid = await db.scalar(text("select tenant_id from subscriptions limit 1"))
+    order, ref = await create_legacy_payment(user, tid, plan_code="kinder")
     fake.sessions["cs_a"] = unpaid(ref)
     assert (await notify(api, session_id="cs_a")).status_code == 200
     before = await snapshot(db)
@@ -82,7 +77,7 @@ async def test_cancel_unpaid_confirming_preserves_subscription(api, db, line, ma
 
 async def test_cancel_without_checkout_session(api, db, line, mail):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, _ = await create_payment(owner, org)
+    order, _ = await create_legacy_payment(owner, org)
     response = await admin.post(f"{ADMIN}/{order['id']}/cancel")
     assert response.status_code == 200 and response.json()["status"] == "cancelled"
     assert fake.expired == [] and fake.links[TEST_URL]["active"]
@@ -111,7 +106,7 @@ async def test_cancel_without_checkout_session(api, db, line, mail):
 )
 async def test_cancel_rejects_unsafe_payment(api, db, line, mail, changes, code):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, ref = await create_payment(owner, org)
+    order, ref = await create_legacy_payment(owner, org)
     fake.sessions["cs_a"] = {**unpaid(ref), **changes}
     before = await snapshot(db)
     response = await admin.post(f"{ADMIN}/{order['id']}/cancel")
@@ -128,7 +123,7 @@ async def test_cancel_rejects_unsafe_payment(api, db, line, mail, changes, code)
 @pytest.mark.parametrize("status", ["activated", "resolved"])
 async def test_cancel_rejects_local_terminal_order(api, db, line, mail, status):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, _ = await create_payment(owner, org)
+    order, _ = await create_legacy_payment(owner, org)
     await db.execute(
         text("UPDATE payment_orders SET status=:s WHERE id=:i"), {"s": status, "i": order["id"]}
     )
@@ -141,7 +136,7 @@ async def test_cancel_rejects_local_terminal_order(api, db, line, mail, status):
 @pytest.mark.parametrize("unsafe", [False, True])
 async def test_cancel_checks_all_related_sessions(api, db, line, mail, unsafe):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, ref = await create_payment(owner, org)
+    order, ref = await create_legacy_payment(owner, org)
     fake.sessions["cs_a"] = unpaid(ref)
     fake.sessions["cs_bound"] = unpaid(ref, "cs_bound")
     if unsafe:
@@ -161,7 +156,7 @@ async def test_cancel_checks_all_related_sessions(api, db, line, mail, unsafe):
 @pytest.mark.parametrize("failure", ["list", "retrieve", "expire", "partial"])
 async def test_cancel_failure_preserves_closure_evidence(api, db, line, mail, failure):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, ref = await create_payment(owner, org)
+    order, ref = await create_legacy_payment(owner, org)
     fake.sessions["cs_a"] = unpaid(ref)
     fake.sessions["cs_b"] = unpaid(ref, "cs_b")
     error = AppError(503, "payments_unavailable", "payments.unavailable")
@@ -199,7 +194,7 @@ async def test_cancel_failure_preserves_closure_evidence(api, db, line, mail, fa
 @pytest.mark.parametrize("race", ["expired", "paid", "processing", "unknown", "new"])
 async def test_cancel_expiry_race_is_rechecked(api, db, line, mail, race):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, ref = await create_payment(owner, org)
+    order, ref = await create_legacy_payment(owner, org)
     fake.sessions["cs_a"] = unpaid(ref)
     if race == "new":
 
@@ -234,7 +229,7 @@ async def test_cancel_expiry_race_is_rechecked(api, db, line, mail, race):
 
 async def test_cancel_is_idempotent(api, db, line, mail):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, ref = await create_payment(owner, org)
+    order, ref = await create_legacy_payment(owner, org)
     fake.sessions["cs_a"] = unpaid(ref)
     first = await admin.post(f"{ADMIN}/{order['id']}/cancel")
     assert first.status_code == 200
@@ -252,7 +247,7 @@ async def test_cancel_is_idempotent(api, db, line, mail):
 @pytest.mark.parametrize("cancel_first", [True, False])
 async def test_cancel_concurrent_webhook_and_recheck(api, db, line, mail, cancel_first):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, ref = await create_payment(owner, org)
+    order, ref = await create_legacy_payment(owner, org)
     path = f"{ADMIN}/{order['id']}"
     if cancel_first:
         fake.sessions["cs_a"] = unpaid(ref)
@@ -287,9 +282,9 @@ async def test_cancel_concurrent_webhook_and_recheck(api, db, line, mail, cancel
 
 async def test_cancel_then_new_payment_has_new_reference(api, db, line, mail):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    old, old_ref = await create_payment(owner, org)
+    old, old_ref = await create_legacy_payment(owner, org)
     assert (await admin.post(f"{ADMIN}/{old['id']}/cancel")).status_code == 200
-    new, new_ref = await create_payment(owner, org)
+    new, new_ref = await create_legacy_payment(owner, org)
     assert new["id"] != old["id"] and new_ref != old_ref
     assert (await owner.get("/api/v1/billing/payments", headers=tenant(org))).json()[1][
         "status"
@@ -298,7 +293,7 @@ async def test_cancel_then_new_payment_has_new_reference(api, db, line, mail):
 
 async def test_cancel_requires_admin_csrf_and_keys(api, db, line, mail):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, _ = await create_payment(owner, org)
+    order, _ = await create_legacy_payment(owner, org)
     path = f"{ADMIN}/{order['id']}/cancel"
     for client in (api, owner):
         assert (await client.post(path)).status_code in {401, 403}
@@ -314,7 +309,7 @@ async def test_cancel_requires_admin_csrf_and_keys(api, db, line, mail):
 
 async def test_cancel_unavailable_and_tenant_visibility(api, db, line, mail):
     fake, owner, _, org, admin = await setup_payment(api, db, line, mail)
-    order, ref = await create_payment(owner, org)
+    order, ref = await create_legacy_payment(owner, org)
     fake.fail_with = AppError(503, "payments_unavailable", "payments.unavailable")
     response = await admin.post(f"{ADMIN}/{order['id']}/cancel")
     assert response.status_code == 503 and response.json()["code"] == "payments_unavailable"

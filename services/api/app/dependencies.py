@@ -23,6 +23,13 @@ def get_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
+def get_optional_stripe_gateway(request: Request):
+    settings = get_settings(request)
+    if not settings.stripe_secret_key or not settings.stripe_webhook_secret:
+        return None
+    return get_stripe_gateway(request)
+
+
 def get_stripe_gateway(request: Request):
     from app.integrations.stripe import StripeGateway
 
@@ -33,6 +40,7 @@ def get_stripe_gateway(request: Request):
     if gateway is None:
         gateway = StripeGateway(settings.stripe_secret_key.get_secret_value())
         request.app.state.stripe_gateway = gateway
+    gateway.web_pc_origin = settings.web_pc_origin
     return gateway
 
 

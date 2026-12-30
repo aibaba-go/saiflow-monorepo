@@ -5,7 +5,15 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clock import utcnow
-from app.models import PaymentLink, PaymentOrder, PlanApplication, StripeEvent
+from app.models import (
+    PaymentLink,
+    PaymentOrder,
+    PlanApplication,
+    RecurringSubscription,
+    StripeCustomer,
+    StripeEvent,
+    StripeInvoice,
+)
 
 
 async def links(db: AsyncSession) -> list[PaymentLink]:
@@ -79,7 +87,7 @@ async def orders(
                     PaymentOrder.status == "pending",
                     PaymentOrder.created_at <= utcnow() - timedelta(hours=24),
                 ),
-                "expired",
+                case((PaymentOrder.billing_mode == "subscription", "confirming"), else_="expired"),
             ),
             else_=PaymentOrder.status,
         )
@@ -118,11 +126,83 @@ async def by_intent(db: AsyncSession, intent_id: str) -> list[PaymentOrder]:
                 select(PaymentOrder)
                 .where(PaymentOrder.payment_intent_id == intent_id)
                 .order_by(PaymentOrder.id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
             )
         ).all()
     )
+
+
+async def customer(
+    db: AsyncSession, tenant_id: int, livemode: bool, *, lock: bool = False
+) -> StripeCustomer | None:
+    query = select(StripeCustomer).where(
+        StripeCustomer.tenant_id == tenant_id, StripeCustomer.livemode == livemode
+    )
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return await db.scalar(query)
+
+
+async def current_recurring(
+    db: AsyncSession, tenant_id: int, *, lock: bool = False
+) -> RecurringSubscription | None:
+    query = (
+        select(RecurringSubscription)
+        .where(RecurringSubscription.tenant_id == tenant_id)
+        .order_by(RecurringSubscription.blocking.desc(), RecurringSubscription.id.desc())
+        .limit(1)
+    )
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return await db.scalar(query)
+
+
+async def recurring(
+    db: AsyncSession, subscription_id: int, *, lock: bool = False
+) -> RecurringSubscription | None:
+    return await db.get(
+        RecurringSubscription, subscription_id, with_for_update=lock, populate_existing=lock
+    )
+
+
+async def recurring_by_stripe(
+    db: AsyncSession, stripe_id: str, livemode: bool, *, lock: bool = False
+) -> RecurringSubscription | None:
+    query = select(RecurringSubscription).where(
+        RecurringSubscription.stripe_subscription_id == stripe_id,
+        RecurringSubscription.livemode == livemode,
+    )
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return await db.scalar(query)
+
+
+async def invoice_by_stripe(
+    db: AsyncSession, invoice_id: str, livemode: bool, *, lock: bool = False
+) -> StripeInvoice | None:
+    query = select(StripeInvoice).where(
+        StripeInvoice.stripe_invoice_id == invoice_id, StripeInvoice.livemode == livemode
+    )
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return await db.scalar(query)
+
+
+async def recurring_records(
+    db: AsyncSession, tenant_id: int | None = None
+) -> list[RecurringSubscription]:
+    query = select(RecurringSubscription).order_by(RecurringSubscription.id.desc())
+    if tenant_id is not None:
+        query = query.where(RecurringSubscription.tenant_id == tenant_id)
+    return list((await db.scalars(query)).all())
+
+
+async def invoices(db: AsyncSession, tenant_id: int | None = None) -> list[StripeInvoice]:
+    query = select(StripeInvoice).order_by(StripeInvoice.id.desc())
+    if tenant_id is not None:
+        query = query.join(RecurringSubscription).where(
+            RecurringSubscription.tenant_id == tenant_id
+        )
+    return list((await db.scalars(query)).all())
 
 
 async def receive_event(db: AsyncSession, values: dict) -> None:

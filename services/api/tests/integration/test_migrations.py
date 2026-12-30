@@ -184,17 +184,18 @@ async def test_cancellation_migration_head_and_roundtrip(api, db, line, mail, db
     from sqlalchemy.exc import IntegrityError
 
     from tests.integration.db_fixtures import _migration
-    from tests.integration.test_payment_orders import create_payment, setup_payment
+    from tests.integration.fake_stripe import create_legacy_payment
+    from tests.integration.test_payment_orders import setup_payment
     from tests.integration.test_payment_webhooks import notify, session
 
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
-    assert ScriptDirectory.from_config(config).get_current_head() == "0034"
+    assert ScriptDirectory.from_config(config).get_current_head() == "0035"
     fake, owner, _, org, _ = await setup_payment(api, db, line, mail)
-    activated, reference = await create_payment(owner, org)
+    activated, reference = await create_legacy_payment(owner, org)
     fake.sessions["cs_paid"] = session(reference)
     assert (await notify(api)).status_code == 200
-    pending, _ = await create_payment(owner, org)
+    pending, _ = await create_legacy_payment(owner, org)
     await db.rollback()
     migration = _migration("0031_payment_cancellation.py")
 
@@ -246,7 +247,7 @@ async def test_cancellation_migration_refuses_evidence_loss(db_engine, status, c
 
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
-    assert ScriptDirectory.from_config(config).get_current_head() == "0034"
+    assert ScriptDirectory.from_config(config).get_current_head() == "0035"
     migration = _migration("0031_payment_cancellation.py")
 
     def exercise(conn):
@@ -301,6 +302,9 @@ async def test_stripe_migration_constraints_and_roundtrip(db_engine):
                     "VALUES ('unique-order',1,'thb',false)"
                 )
             )
+        recurring = _migration("0035_stripe_recurring_subscriptions.py")
+        recurring.op = migration.op
+        recurring.downgrade()
         customer_cancellation = _migration("0034_customer_payment_orders.py")
         customer_cancellation.op = migration.op
         customer_cancellation.downgrade()
@@ -312,6 +316,7 @@ async def test_stripe_migration_constraints_and_roundtrip(db_engine):
         migration.upgrade()
         cancellation.upgrade()
         customer_cancellation.upgrade()
+        recurring.upgrade()
         for table in ("payment_links", "payment_orders", "stripe_events"):
             assert conn.scalar(text(f"SELECT to_regclass('saiflow_v3.{table}')")) is not None
 
@@ -326,11 +331,12 @@ async def test_stripe_migration_refuses_downgrade_after_activation(api, db, line
     from sqlalchemy.exc import DBAPIError
 
     from tests.integration.db_fixtures import _migration
-    from tests.integration.test_payment_orders import create_payment, setup_payment
+    from tests.integration.fake_stripe import create_legacy_payment
+    from tests.integration.test_payment_orders import setup_payment
     from tests.integration.test_payment_webhooks import notify, session
 
     fake, owner, uid, org, admin = await setup_payment(api, db, line, mail)
-    order, reference = await create_payment(owner, org)
+    order, reference = await create_legacy_payment(owner, org)
     fake.sessions["cs_paid"] = session(reference)
     assert (await notify(api)).status_code == 200
     await db.rollback()
@@ -361,7 +367,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("path_separator", "os")
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_current_head() == "0034"
+    assert scripts.get_current_head() == "0035"
     env = {
         **os.environ,
         "DB_HOST": db_settings.db_host,
@@ -385,7 +391,7 @@ async def test_sync_migration_roundtrip(db_settings, db_engine):
         assert result.returncode == 0, result.stderr
         async with db_engine.connect() as conn:
             assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == (
-                "0025" if command[0] == "downgrade" else "0034"
+                "0025" if command[0] == "downgrade" else "0035"
             )
             assert await conn.scalar(text("SELECT to_regclass('saiflow_v3.sync_events')")) == (
                 None if command[0] == "downgrade" else "sync_events"

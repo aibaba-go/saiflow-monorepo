@@ -101,7 +101,12 @@ async def get_subscription_expiry(tenant_id: PathId, db: Db, admin: Admin) -> Su
     if coverage is None:
         return SubscriptionExpiryOut(final_ends_at=None, subscription_id=None)
     return SubscriptionExpiryOut(
-        final_ends_at=coverage.last.ends_at, subscription_id=coverage.last.id
+        final_ends_at=coverage.last.ends_at,
+        subscription_id=coverage.last.id,
+        editable=not await subscription_service.stripe_managed(db, coverage.last.id),
+        reason="stripe_period_managed"
+        if await subscription_service.stripe_managed(db, coverage.last.id)
+        else None,
     )
 
 

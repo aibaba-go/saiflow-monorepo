@@ -68,7 +68,7 @@ export function PlanPeriodDialog({ plan, onApply, onClose }: { plan: CatalogPlan
         <Typography.Text strong>{name} · {label}</Typography.Text>
         <Typography.Title level={3}>{paymentAmount(option.amount, option.currency)}</Typography.Title>
         <Tag color={option.livemode ? "green" : "orange"}>{t(option.livemode ? "payments.live" : "payments.test")}</Tag>
-        <Typography.Text>{t("payments.once")}</Typography.Text>
+        <Typography.Text>{t("payments.recurring")}</Typography.Text>
       </> : blocked ? <Typography.Text type="warning">{t("payments.periodUnavailable")}</Typography.Text> : <Typography.Text strong>{t("plans.confirmTitle", { plan: name, period: label })}</Typography.Text>}
       <ErrorText error={error} />
     </Space>

@@ -1,0 +1,10 @@
+# Loaded by compose-files.sh only when .env sets MRP_HOST and MRP_UPSTREAM.
+# Adds the MRP sites to Caddy; Caddy obtains their HTTPS certificates and forwards to an
+# intranet address (ADR-012). Publishes no extra port.
+services:
+  caddy:
+    environment:
+      MRP_HOST: ${MRP_HOST:?}
+      MRP_UPSTREAM: ${MRP_UPSTREAM:?}
+    volumes:
+      - ./caddy-sites/mrp.caddy:/etc/caddy/sites-enabled/mrp.caddy:ro

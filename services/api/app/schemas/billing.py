@@ -80,6 +80,8 @@ class SubscriptionExpiryIn(BaseModel):
 
 
 class SubscriptionExpiryOut(BaseModel):
+    editable: bool = True
+    reason: str | None = None
     final_ends_at: datetime | None
     subscription_id: int | None
 

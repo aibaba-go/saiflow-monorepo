@@ -7,7 +7,7 @@ from app.clock import utcnow
 from app.errors import AppError
 from app.integrations.stripe import StripeGateway
 from app.locks import xact_lock
-from app.models import PaymentOrder, StripeEvent
+from app.models import PaymentOrder, RecurringSubscription, StripeEvent, StripeInvoice
 from app.repositories import payment_repo
 from app.services import subscription_service
 from app.services.audit_service import AuditEvent, record
@@ -22,6 +22,17 @@ SESSION_EVENTS = {
     "checkout.session.expired",
 }
 REFUND_EVENTS = {"charge.refunded": "refunded", "charge.dispute.created": "disputed"}
+INVOICE_EVENTS = {
+    "invoice.paid",
+    "invoice.payment_succeeded",
+    "invoice.payment_failed",
+    "invoice.payment_action_required",
+}
+SUBSCRIPTION_EVENTS = {
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+}
 
 
 def stripe_id(value) -> str | None:
@@ -48,6 +59,11 @@ async def reconcile(
     db: AsyncSession, session: dict, event_type: str = "checkout.session.completed"
 ) -> PaymentOrder | None:
     session_id = session["id"]
+    source = await payment_repo.order_by_reference(
+        db, session.get("client_reference_id")
+    ) or await payment_repo.order_by_session(db, session_id)
+    if source is not None and source.tenant_id is not None:
+        await xact_lock(db, subscription_service.TENANT_LOCK, source.tenant_id)
     ident = int.from_bytes(hashlib.sha256(session_id.encode()).digest()[:6], "big")
     await xact_lock(db, SESSION_LOCK, ident)
     order = await payment_repo.order_by_reference(db, session.get("client_reference_id"), lock=True)
@@ -229,13 +245,64 @@ async def reconcile(
     return order
 
 
+async def attention_for_intent(
+    db: AsyncSession, intent_id: str, reason: str, livemode: bool | None
+) -> None:
+    orders = await payment_repo.by_intent(db, intent_id)
+    query = (
+        select(StripeInvoice, RecurringSubscription)
+        .join(
+            RecurringSubscription,
+            StripeInvoice.recurring_subscription_id == RecurringSubscription.id,
+        )
+        .where(StripeInvoice.payment_intent_ids.contains([intent_id]))
+        .order_by(RecurringSubscription.id, StripeInvoice.id)
+    )
+    if livemode is not None:
+        orders = [order for order in orders if order.livemode == livemode]
+        query = query.where(StripeInvoice.livemode == livemode)
+    invoices = (await db.execute(query)).all()
+    tenants = {order.tenant_id for order in orders if order.tenant_id is not None}
+    tenants.update(relation.tenant_id for _, relation in invoices)
+    for tenant_id in sorted(tenants):
+        await xact_lock(db, subscription_service.TENANT_LOCK, tenant_id)
+    for invoice, relation in invoices:
+        relation = await payment_repo.recurring(db, relation.id, lock=True)
+        invoice = await payment_repo.invoice_by_stripe(
+            db, invoice.stripe_invoice_id, invoice.livemode, lock=True
+        )
+        invoice.needs_attention, invoice.reason = True, reason
+        relation.needs_attention, relation.reason = True, reason
+        await record(
+            db,
+            AuditEvent(
+                "system",
+                None,
+                "stripe_invoice.attention",
+                "stripe_invoice",
+                str(invoice.id),
+                "success",
+            ),
+        )
+    for order in orders:
+        order = await payment_repo.order(db, order.id, lock=True)
+        await attention(db, order, reason)
+
+
 async def receive(db: AsyncSession, gateway, event: dict) -> None:
     obj = event.get("data", {}).get("object", {})
     payload = {}
-    if event["type"] in SESSION_EVENTS:
+    if event["type"] in INVOICE_EVENTS:
+        payload["invoice_id"] = obj["id"]
+    elif event["type"] in SUBSCRIPTION_EVENTS:
+        payload["subscription_id"] = obj["id"]
+    elif event["type"] in SESSION_EVENTS:
         payload["session_id"] = obj["id"]
     elif event["type"] in REFUND_EVENTS:
         payload["payment_intent"] = stripe_id(obj.get("payment_intent"))
+        livemode = obj.get("livemode", event.get("livemode"))
+        if isinstance(livemode, bool):
+            payload["livemode"] = livemode
     await payment_repo.receive_event(
         db, {"id": event["id"], "type": event["type"], "payload": payload}
     )
@@ -245,12 +312,39 @@ async def receive(db: AsyncSession, gateway, event: dict) -> None:
         if receipt.processed_at is not None:
             await db.commit()
             return
-        if receipt.type in SESSION_EVENTS:
+        from app.services import recurring_payment_service
+
+        if receipt.type in INVOICE_EVENTS:
+            await recurring_payment_service.reconcile_invoice(
+                db, gateway, receipt.payload["invoice_id"]
+            )
+        elif receipt.type in SUBSCRIPTION_EVENTS:
+            await recurring_payment_service.sync_subscription(
+                db, gateway, receipt.payload["subscription_id"]
+            )
+        elif receipt.type in SESSION_EVENTS:
             session = await gateway.retrieve_session(receipt.payload["session_id"])
-            await reconcile(db, session, receipt.type)
+            if session.get("mode") == "subscription":
+                order = await payment_repo.order_by_reference(
+                    db, session.get("client_reference_id")
+                )
+                if order is not None and order.billing_mode == "subscription":
+                    await recurring_payment_service.recover_checkout(db, gateway, order.id)
+                    subscription_id = stripe_id(session.get("subscription"))
+                    if subscription_id:
+                        for invoice in await gateway.list_invoices(subscription_id):
+                            await recurring_payment_service.reconcile_invoice(
+                                db, gateway, invoice["id"]
+                            )
+            else:
+                await reconcile(db, session, receipt.type)
         elif receipt.type in REFUND_EVENTS and receipt.payload.get("payment_intent"):
-            for order in await payment_repo.by_intent(db, receipt.payload["payment_intent"]):
-                await attention(db, order, REFUND_EVENTS[receipt.type])
+            await attention_for_intent(
+                db,
+                receipt.payload["payment_intent"],
+                REFUND_EVENTS[receipt.type],
+                receipt.payload.get("livemode"),
+            )
         receipt.processed_at, receipt.error_code = utcnow(), None
         await db.commit()
     except AppError:
@@ -267,6 +361,16 @@ async def recheck(db: AsyncSession, gateway, admin_id: int, order_id: int) -> Pa
         raise not_found()
     if order.status == "resolved" and order.cancelled_at is None:
         return order
+    if order.billing_mode == "subscription":
+        from app.services.recurring_payment_service import recheck_order
+
+        order = await recheck_order(db, gateway, order_id)
+        await record(
+            db, Actor("admin", admin_id).event("payment_order.recheck", "payment_order", order_id)
+        )
+        await db.commit()
+        return order
+    await db.commit()
     sessions = (
         await gateway.find_sessions(order.reference, order.link_id)
         if order.reference and order.link_id
@@ -352,6 +456,13 @@ async def cancel(
     actor: Actor | None = None,
 ) -> PaymentOrder:
     actor = actor or Actor("admin", admin_id)
+    order = await payment_repo.order(db, order_id)
+    if order is not None and order.billing_mode == "subscription":
+        from app.services.recurring_payment_service import cancel_order
+
+        return await cancel_order(db, gateway, order_id, actor)
+    if order is not None and order.tenant_id is not None:
+        await xact_lock(db, subscription_service.TENANT_LOCK, order.tenant_id)
     order = await payment_repo.order(db, order_id, lock=True)
     if order is None:
         raise not_found()
@@ -372,6 +483,7 @@ async def cancel(
         or not order.link_id
     ):
         raise cancel_error("not_allowed")
+    await db.commit()
     try:
         sessions = await cancel_sessions(gateway, order)
         for session in sessions:
@@ -398,6 +510,12 @@ async def cancel(
                 raise cancel_error("unconfirmed")
     except AppError:
         if order.closed_session_ids:
+            closed_ids = list(order.closed_session_ids)
+            with db.no_autoflush:
+                if order.tenant_id is not None:
+                    await xact_lock(db, subscription_service.TENANT_LOCK, order.tenant_id)
+                order = await payment_repo.order(db, order_id, lock=True)
+            order.closed_session_ids = sorted(set(order.closed_session_ids) | set(closed_ids))
             await record(
                 db,
                 AuditEvent(
@@ -411,6 +529,18 @@ async def cancel(
             )
             await db.commit()
         raise
+    closed_ids = list(order.closed_session_ids)
+    with db.no_autoflush:
+        if order.tenant_id is not None:
+            await xact_lock(db, subscription_service.TENANT_LOCK, order.tenant_id)
+        order = await payment_repo.order(db, order_id, lock=True)
+    order.closed_session_ids = sorted(set(order.closed_session_ids) | set(closed_ids))
+    if order.cancelled_at is not None:
+        await db.commit()
+        return order
+    if order.subscription_id is not None or order.paid_at is not None:
+        await db.commit()
+        raise cancel_error("not_allowed")
     order.status, order.reason = "cancelled", None
     order.cancelled_at = utcnow()
     if actor.type == "user":

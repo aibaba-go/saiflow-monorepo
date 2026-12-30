@@ -107,11 +107,26 @@ for bad in 'MONITOR_HOST=dev-monitor.aibaba.asia' 'MONITOR_UPSTREAM=172.16.1.185
   check "Monitor '${bad//$'\n'/ }' is refused" test "$code" -ne 0
   check "Monitor '${bad//$'\n'/ }' refusal names MONITOR_" grep -q MONITOR_ <<<"$out"
 done
+# MRP entry on Caddy (mrp-entry): same rules; the host variable holds two names
+two_hosts='MRP_HOST="dev-mrp-app.aibaba.asia, dev-mrp-admin.aibaba.asia"'
+out="$(args_for 'POSTGRES_USER=u')"
+check "no MRP variables: no MRP override" bash -c '[[ "$1" != *"compose.mrp.yaml"* ]]' _ "$out"
+out="$(args_for "$(printf '%s\nMRP_UPSTREAM=172.16.1.151:18090' "$two_hosts")")"; code=$?
+check "MRP configured: succeeds" test "$code" -eq 0
+check "MRP configured: loads the override" grep -qF -- "-f $work/compose.mrp.yaml" <<<"$out"
+for bad in "$two_hosts" 'MRP_UPSTREAM=172.16.1.151:18090' \
+  "$(printf '%s\nMRP_UPSTREAM=38.60.156.234:18090' "$two_hosts")"; do
+  out="$(args_for "$bad" 2>&1)"; code=$?
+  check "MRP '${bad//$'\n'/ }' is refused" test "$code" -ne 0
+  check "MRP '${bad//$'\n'/ }' refusal names MRP_" grep -q MRP_ <<<"$out"
+done
 check "COMPOSE_FILE with every override" test "$(cf_for "$(printf 'DB_BIND_IP=172.16.1.151
 ARCHERY_HOST=h
 ARCHERY_UPSTREAM=172.16.1.185:9123
 MONITOR_HOST=m
-MONITOR_UPSTREAM=172.16.1.185:18080')")" = "compose.yaml:compose.db-intranet.yaml:compose.archery.yaml:compose.monitor.yaml"
+MONITOR_UPSTREAM=172.16.1.185:18080
+MRP_HOST=p
+MRP_UPSTREAM=172.16.1.151:18090')")" = "compose.yaml:compose.db-intranet.yaml:compose.archery.yaml:compose.monitor.yaml:compose.mrp.yaml"
 
 rm -rf "$work"
 finish

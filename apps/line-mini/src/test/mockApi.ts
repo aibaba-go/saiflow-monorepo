@@ -21,7 +21,11 @@ const key = (r: Request) => `${r.method} ${new URL(r.url).pathname}`;
 
 /** Stub global fetch with handlers keyed "METHOD /path"; unknown routes answer 404. */
 export function mockApi(routes: Record<string, Handler>): MockApi {
-  const table = new Map(Object.entries(routes));
+  const table = new Map<string, Handler>(Object.entries({
+    "GET /api/v1/billing/payments/subscription": () => json(200, { subscription: null, final_ends_at: null, portal_ready: true, portal_reason: null }),
+    "GET /api/v1/billing/payments/invoices": () => json(200, []),
+    ...routes,
+  }));
   const calls: Request[] = [];
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(String(input), init);

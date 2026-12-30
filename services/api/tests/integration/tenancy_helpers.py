@@ -19,6 +19,7 @@ def client_like(api, cookie: str | None = None) -> httpx.AsyncClient:
     c = httpx.AsyncClient(
         transport=api._transport, base_url="https://test", headers=dict(api.headers)
     )
+    c.app = api.app
     if cookie:
         c.cookies.set("saiflow_session", cookie)
     return c

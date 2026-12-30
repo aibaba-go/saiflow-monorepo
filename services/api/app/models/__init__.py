@@ -36,7 +36,14 @@ from app.models.organization import (
     Role,
     VerificationApplication,
 )
-from app.models.payment import PaymentLink, PaymentOrder, StripeEvent
+from app.models.payment import (
+    PaymentLink,
+    PaymentOrder,
+    RecurringSubscription,
+    StripeCustomer,
+    StripeEvent,
+    StripeInvoice,
+)
 from app.models.report import Report, ReportSnapshot, ReportTemplateRef
 from app.models.review import ResultChange, ReviewLevel, ReviewNotice, ReviewRecord, ReviewRound
 from app.models.session import CustomerSession
@@ -95,6 +102,9 @@ __all__ = [
     "PaymentLink",
     "PaymentOrder",
     "StripeEvent",
+    "StripeCustomer",
+    "StripeInvoice",
+    "RecurringSubscription",
     "PlanApplication",
     "QuotaReservation",
     "Reminder",

@@ -132,4 +132,21 @@ check "CI validates the Caddyfile with the Monitor site" bash -c "grep -q 'MONIT
 for var in MONITOR_HOST MONITOR_UPSTREAM; do
   check "env.example lists $var" grep -q "^$var=" "$deploy/env.example"
 done
+# mrp-entry: the optional sites of MRP, a separate product; same rules as Monitor
+mrp="$deploy/compose.mrp.yaml"
+mrp_site="$deploy/caddy-sites/mrp.caddy"
+# shellcheck disable=SC2016
+check "MRP site is named by MRP_HOST" grep -qxF '{$MRP_HOST} {' "$mrp_site"
+# shellcheck disable=SC2016
+check "MRP site proxies to MRP_UPSTREAM" grep -qF 'reverse_proxy {$MRP_UPSTREAM} {' "$mrp_site"
+check "MRP site keeps the original Host" grep -qE '^\s*header_up Host \{host\}$' "$mrp_site"
+check "MRP site sends X-Forwarded-Proto https" grep -qE '^\s*header_up X-Forwarded-Proto https$' "$mrp_site"
+check "MRP override mounts the site into Caddy" grep -qF './caddy-sites/mrp.caddy:/etc/caddy/sites-enabled/mrp.caddy:ro' "$mrp"
+check "MRP override passes both variables" bash -c "grep -qF 'MRP_HOST: \${MRP_HOST:?}' '$mrp' && grep -qF 'MRP_UPSTREAM: \${MRP_UPSTREAM:?}' '$mrp'"
+check "MRP override publishes no ports" bash -c "! grep -v '^ *#' '$mrp' | grep -q 'ports:'"
+check "deploy copies the MRP override" grep -q 'scripts/deploy/compose.mrp.yaml' "$wf/deploy.yml"
+check "CI validates the Caddyfile with the MRP site" bash -c "grep -q 'MRP_UPSTREAM' '$wf/ci.yml' && grep -qF 'caddy-sites/mrp.caddy:/etc/caddy/sites-enabled/mrp.caddy:ro' '$wf/ci.yml'"
+for var in MRP_HOST MRP_UPSTREAM; do
+  check "env.example lists $var" grep -q "^$var=" "$deploy/env.example"
+done
 finish

@@ -6,8 +6,9 @@ from sqlalchemy.exc import DBAPIError
 
 from app.services.audit_service import find_first_broken
 from tests.integration.db_fixtures import login
+from tests.integration.fake_stripe import create_legacy_payment
 from tests.integration.tenancy_helpers import admin_client, approved_org, registered_client, tenant
-from tests.integration.test_payment_orders import create_payment, setup_payment
+from tests.integration.test_payment_orders import setup_payment
 from tests.integration.test_payment_webhooks import notify, session
 
 pytestmark = pytest.mark.integration
@@ -131,7 +132,12 @@ async def test_expiry_requires_active_admin_and_csrf(api, db, line, mail, frozen
         assert (await customer.put(url(tid), json=body)).status_code == 401
     assert (await admin.get(url(999999))).status_code == 404
     assert (await admin.put(url(999999), json=body)).status_code == 404
-    assert (await admin.get(url(tid))).json() == {"final_ends_at": None, "subscription_id": None}
+    assert (await admin.get(url(tid))).json() == {
+        "final_ends_at": None,
+        "subscription_id": None,
+        "editable": True,
+        "reason": None,
+    }
     res = await admin.put(url(tid), json=body)
     assert res.status_code == 409 and res.json()["code"] == "subscription_inactive"
     admin.headers.pop("X-Requested-With")
@@ -242,7 +248,7 @@ async def test_same_plan_renews_after_edited_expiry(
             f"/api/v1/admin/plan-applications/{application.json()['id']}/approve"
         )
     else:
-        order, reference = await create_payment(owner, tid)
+        order, reference = await create_legacy_payment(owner, tid)
         fake.sessions["cs_paid"] = session(reference)
         res = await notify(api)
         record = (await owner.get("/api/v1/billing/payments", headers=tenant(tid))).json()[0]

@@ -3,8 +3,8 @@ doc_id: DES-002
 title: "SaiFlow — 数据模型"
 type: data-model
 status: active
-version: 2.28.0
-updated: 2026-12-12
+version: 2.29.0
+updated: 2026-12-24
 owner: Product Engineering
 source: "PRD-001 v3.3 §3, §4, §4.9; ADR-008"
 related: [ADR-008, DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, DM-DocumentTemplate, DM-Tenant, DM-Subscription]
@@ -36,7 +36,12 @@ erDiagram
     DM-Tenant |o--o{ DM-PaymentOrder : "支付记录或未知付款"
     DM-User |o--o{ DM-PaymentOrder : "发起"
     DM-Plan |o--o{ DM-PaymentOrder : "档位快照"
-    DM-Subscription |o--o| DM-PaymentOrder : "开通一次"
+    DM-Subscription |o--o| DM-PaymentOrder : "首次付款开通"
+    DM-Tenant ||--o{ DM-StripeCustomer : "按模式绑定 Customer"
+    DM-StripeCustomer ||--o{ DM-RecurringSubscription : "自动续费关系"
+    DM-PaymentOrder ||--o| DM-RecurringSubscription : "首次订单"
+    DM-RecurringSubscription |o--o{ DM-StripeInvoice : "发票证据"
+    DM-Subscription |o--o| DM-StripeInvoice : "真实已付款周期"
     DM-Tenant ||--o{ DM-Application : "申请"
     DM-Tenant ||--o{ DM-PlanReminder : "提醒"
     DM-Tenant ||--o| DM-FreeQuota : "免费额度"
@@ -80,9 +85,12 @@ erDiagram
 | `DM-Plan` | 套餐目录：四档、每月扫描配额与成员人数上限（Kinder 固定 1）、按月价与按年价（泰铢，未设定 = 联系我们）、适用的租户类型 | PostgreSQL | 全局 | 1:N 订阅 | 四档固定；数值由平台 admin 修改，立即对已有订阅生效 |
 | `DM-Subscription` | 订阅段：档位、开通周期（按月 / 按年）、开始与结束时间、来源（自动开通 / admin 设定 / 批准申请 / 在线支付）；开通留存独立的段，最终到期日按连续覆盖计算 | PostgreSQL | 租户 | N:1 套餐；0..1 申请；1:N 到期日变更记录 | 个人与游客建立时自动开通一个月 Kinder；组织由 admin 开通、批准申请或核对在线支付后开通；调整最终到期日只修改最后一段的结束时间 |
 | `DM-SubscriptionExpiryChange` | 到期日变更记录：原结束时间、新结束时间；由关联操作日志提供操作者、时间与结果 | PostgreSQL | 租户 | N:1 订阅段；1:1 对应的操作日志 | 与订阅段修改及操作日志同事务提交；仅追加，不修改、不删除（FR-SYS-190） |
-| `DM-PaymentLink` | 套餐 × 周期的 Stripe 一次性支付链接与验证元数据 | PostgreSQL | 平台 | N:1 套餐；复合键为档位与周期 | 配置 → 替换 / 清除；不改变旧订单快照 |
+| `DM-PaymentLink` | 套餐 × 周期的 Stripe 链接与已验证 recurring Price、interval、interval_count 元数据 | PostgreSQL | 平台 | N:1 套餐；复合键为档位与周期 | 配置 → 替换 / 清除；不改变旧订单快照 |
 | `DM-PaymentOrder` | 支付订单与不可变金额、币种、链接、测试属性快照；唯一随机引用与 Stripe 会话标识 | PostgreSQL | 租户或平台（未知付款） | N:0..1 租户 / 发起人；1:0..1 订阅，唯一关联 | 待支付 → 确认中 / 已开通 / 支付失败 / 已过期；核实未付款后可取消并保留首次取消时间、客户或管理员身份及来源与已关闭会话 ID；取消不改变订阅和额度；异常、退款、争议及取消后付款 → 待人工处理 → 已处理，订阅不自动撤销 |
-| `DM-StripeEvent` | 已验签的 Stripe 通知收据，仅保存事件类型与 Session / PaymentIntent 标识，不保存客户资料或完整载荷 | PostgreSQL（jsonb） | 平台 | Stripe 事件 ID 唯一；按标识核对付款 | 先持久化 → 处理成功；失败保留并可重试，不丢失通知 |
+| `DM-StripeCustomer` | 租户 × 模式绑定的 Stripe Customer 与创建幂等证据 | PostgreSQL | 租户 | N:1 租户；租户 × 模式唯一 | 持久预留 → 创建中 / 待核实 → 就绪；不按邮箱复用 |
+| `DM-RecurringSubscription` | Stripe 自动续费关系、原 Price 快照、取消状态与已付款覆盖 | PostgreSQL | 租户 | N:1 Customer；1:1 首次订单；1:N 发票 | 同租户跨模式最多一个阻塞关系；终止经外部核实才解除阻塞；取消不删除已付款权益 |
+| `DM-StripeInvoice` | 发票金额、PaymentIntent 证据与实际服务周期 | PostgreSQL | 租户或平台（未知关系） | N:0..1 自动续费关系；0..1 唯一权益段 | 外部读取 → 付款核实 / 待人工处理；每张发票只开通一次；退款、争议不自动撤销权益 |
+| `DM-StripeEvent` | 已验签的 Stripe 通知收据，仅保存事件类型与 Session / PaymentIntent / Subscription / Invoice 标识，不保存客户资料或完整载荷 | PostgreSQL（jsonb） | 平台 | Stripe 事件 ID 唯一；按标识核对付款 | 先持久化 → 处理成功；失败保留并可重试，不丢失通知 |
 | `DM-Application` | 续费与开通申请、建组织申请、企业认证申请（各有自己的记录） | PostgreSQL | 租户或用户 | N:1 目标租户 | 待审批 → 已批准 / 已驳回（同一对象同时最多一条待审批） |
 | `DM-PlanReminder` | 提醒的发送记录：到期提醒、用量提醒、组织免费额度到期提醒；记录租户、类型与节点、对应的到期时间或自然月、收件人、时间与邮件结果（同一租户、类型、周期、节点只一次） | PostgreSQL | 租户 | N:1 租户、收件用户；1:1 站内通知 | 发送时写入；只回写邮件结果 |
 | `DM-FreeQuota` | 一次性免费额度及其余量（OCR 扫描次数） | PostgreSQL | 租户（每个租户至多一份，个人租户在用户注册时发放；数量取系统参数；识别时先于月扫描配额扣减，PRD OQ-28） | 1:1 租户 | 个人：注册时发放，不过期，订阅到期期间暂停；组织：成立时发放，1 个月后作废 |
@@ -190,7 +198,8 @@ erDiagram
 ## 链接
 
 - 存储边界：[`adr/ADR-008-vps-docker-hosting.md`](./adr/ADR-008-vps-docker-hosting.md)（取代 [`ADR-007`](./adr/ADR-007-v3-storage-boundary.md)）
-- 在线支付：[`ADR-014`](adr/ADR-014-stripe-one-time-payments.md)，迁移 0030 / 0031；PaymentOrder 增加 nullable `cancelled_at`、nullable `cancelled_by_admin_id`（AdminAccount 外键）与 non-null JSONB `closed_session_ids`（默认空数组），保留部分关闭失败证据；迁移 0034 增加客户取消身份，客户 DTO 展示付款截止时间、续付/取消资格与取消来源，不公开具体取消操作者；客户与管理员取消身份仅后台可见，关闭会话列表不对外返回；有取消或关闭证据时拒绝降级 0031。金额按货币最小单位用整数保存，付款与通知不保存卡信息、客户邮箱或完整通知载荷；存在在线支付订阅时拒绝降级。
+- 自动续费：[`ADR-015`](adr/ADR-015-stripe-recurring-subscriptions.md)，迁移 0035 增加 StripeCustomer（tenant_id × livemode 及外部 Customer 唯一）、RecurringSubscription（首次订单唯一、外部关系唯一、blocking tenant_id 跨模式部分唯一）和 StripeInvoice（外部账单 × livemode 唯一、非空本地权益关联唯一）；PaymentOrder 新增 billing_mode（旧行 one_time）、Price、Checkout 状态、稳定键、请求快照及首次请求时间。网络调用前提交意图，账单绑定与精确 S/E 权益原子提交；未知创建和外部状态保留阻断，存在自动续费证据时拒绝降级。仅关联 StripeInvoice 的权益禁止本地编辑到期时间。
+- 历史一次性支付：[`ADR-014`](adr/ADR-014-stripe-one-time-payments.md)，迁移 0030 / 0031；PaymentOrder 增加 nullable `cancelled_at`、nullable `cancelled_by_admin_id`（AdminAccount 外键）与 non-null JSONB `closed_session_ids`（默认空数组），保留部分关闭失败证据；迁移 0034 增加客户取消身份，客户 DTO 展示付款截止时间、续付/取消资格与取消来源，不公开具体取消操作者；客户与管理员取消身份仅后台可见，关闭会话列表不对外返回；有取消或关闭证据时拒绝降级 0031。金额按货币最小单位用整数保存，付款与通知不保存卡信息、客户邮箱或完整通知载荷；存在在线支付订阅时拒绝降级。
 - 架构：[`Architecture.md`](./Architecture.md)
 - PRD：[`../10-product/PRD-SaiFlow.md`](../10-product/PRD-SaiFlow.md)
 - 术语：[`../10-product/Glossary.md`](../10-product/Glossary.md)
@@ -199,6 +208,7 @@ erDiagram
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.29.0 | 2026-12-24 | Product Engineering | 增加租户 Customer、自动续费关系、发票证据与持久 Checkout 尝试；按真实已付款周期关联唯一权益段（迁移 0035，ADR-015） |
 | 2.28.0 | 2026-12-12 | Product Engineering | 支付订单保留客户取消身份与来源、付款期限和操作资格（迁移 0034，FR-SYS-180/197） |
 | 2.27.0 | 2026-12-11 | Product Engineering | 新增订阅到期日变更记录，关联订阅段与原有操作日志（迁移 0033，FR-SYS-188..190） |
 | 2.26.0 | 2026-12-10 | Product Engineering | 新增下游处理记录、处理尝试与仅追加变更历史；接入应用增加重试上限快照来源（迁移 0032，FR-ENTRY-030..041） |
