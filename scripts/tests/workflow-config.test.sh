@@ -51,6 +51,7 @@ check "frontend Dockerfile accepts VITE_LINE_LOGIN" grep -q "^ARG VITE_LINE_LOGI
 # shellcheck disable=SC2016  # literal Dockerfile text
 check "frontend Dockerfile passes VITE_LINE_LOGIN to the build" grep -qF 'ENV VITE_LINE_LOGIN=$VITE_LINE_LOGIN' "$docker_file"
 # invoice-receipt-dashboards: the mock-data dashboards and their switch are gone
+# shellcheck disable=SC2016  # expanded by the inner bash
 check "no build switch for mock-data dashboards" bash -c '! grep -qi "DEMO_DASHBOARDS" "$1" "$2"' _ "$wf" "$docker_file"
 check "deploy input defaults to test (AC-FR-PLAT-005-08)" grep -qE '^        default: test$' "$wf"
 check "target is a required choice" grep -qE '^        type: choice$' "$wf"
