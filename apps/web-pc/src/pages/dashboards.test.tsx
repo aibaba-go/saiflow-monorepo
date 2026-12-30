@@ -1,6 +1,6 @@
 /** The invoice and receipt dashboards (FR-REPORT-024, 030, 033..039, 044; FR-SYS-211). */
-import { screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { configure, screen, waitFor, within } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Expense, Overview, Row, Rows, Sales } from "../dashboards/api";
 import { useDashboards } from "../dashboards/store";
@@ -91,6 +91,14 @@ const lastQuery = (api: MockApi, path: string) => {
 };
 const region = (name: string) => screen.findByRole("region", { name });
 const menuLabels = async () => within(await screen.findByRole("menu")).getAllByRole("link").map((a) => a.getAttribute("aria-label"));
+
+// The pages load as their own chunk and render slowly in jsdom, much slower while every
+// package's tests run at once: load them before the first test and wait longer.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+beforeAll(async () => {
+  configure({ asyncUtilTimeout: 20_000 });
+  await import("./DashboardPages");
+});
 
 beforeEach(() => {
   localStorage.clear();

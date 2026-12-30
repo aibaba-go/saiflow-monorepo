@@ -1,7 +1,7 @@
 /** Payments, attention list, directory, template mapping and the own tax ID
  * (FR-REPORT-026, 028, 031, 032, 038, 040..044, FR-SYS-211). */
-import { screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { configure, screen, waitFor, within } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AttentionGroup, BusinessDocument, InvoiceLink } from "../dashboards/documents";
 import { bangkokToday, isoOf } from "../dashboards/dates";
@@ -62,6 +62,14 @@ function setup(routes: Parameters<typeof signedIn>[0] = {}, tenant: UsableTenant
     { tenants },
   );
 }
+
+// The pages load as their own chunk and render slowly in jsdom, much slower while every
+// package's tests run at once: load them before the first test and wait longer.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+beforeAll(async () => {
+  configure({ asyncUtilTimeout: 20_000 });
+  await import("./DashboardPages");
+});
 
 beforeEach(() => {
   localStorage.clear();
