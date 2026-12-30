@@ -3,13 +3,14 @@
 
 `on_official` runs in the confirming transaction but inside a savepoint: whatever goes wrong
 is recorded as state FAILED and never stops the confirmation. `rebuild` computes the same
-rows again and keeps what people entered (direction, counterparty, receipt choice, payments,
-link states)."""
+rows again and keeps what people entered (direction, counterparty, receipt choice, unpaid
+choice, payments, link states)."""
 
 import logging
 from collections import Counter
+from collections.abc import Iterable, Sequence
 
-from sqlalchemy import and_, case, delete, func, literal, select, update
+from sqlalchemy import and_, case, delete, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -17,6 +18,7 @@ from app.business import direction as directions
 from app.business.fields import NONE
 from app.business.project import extract, number_key, tax_id
 from app.clock import utcnow
+from app.locks import xact_lock
 from app.models import (
     BusinessDocument,
     DocumentPayment,
@@ -31,6 +33,7 @@ from app.models import (
 from app.ocr import states
 from app.services import counterparty_service
 
+PAYMENT_LOCK = 4207012
 log = logging.getLogger("app.business")
 
 COPIED = (
@@ -39,6 +42,7 @@ COPIED = (
     "payment_term",
     "due_date",
     "due_source",
+    "paid_at_issue",
     "salesman",
     "seller_name",
     "seller_tax_id",
@@ -218,46 +222,110 @@ async def on_official(db: AsyncSession, job: OcrJob) -> None:
         await project(db, job_id, tenant_id, official_at)
 
 
-async def on_results_deleted(db: AsyncSession, job: OcrJob) -> None:
-    """The document leaves the dashboards. Its payments move to another scan of the same
-    document if there is one; payments this receipt proved are removed."""
-    job_id = job.id
-    doc = (
-        await db.execute(
-            select(
-                BusinessDocument.tenant_id,
-                BusinessDocument.doc_type,
-                BusinessDocument.direction,
-                BusinessDocument.doc_no_key,
-                issuer_key().label("issuer"),
-            )
-            .where(BusinessDocument.job_id == job_id)
-            .with_for_update()
+async def lock_payments(db: AsyncSession, tenant_id: int) -> None:
+    """Payments of an organization change one transaction at a time."""
+    await xact_lock(db, PAYMENT_LOCK, tenant_id)
+
+
+async def scans(db: AsyncSession, job_id: str) -> Sequence[BusinessDocument]:
+    """All scans of the same document (FR-REPORT-027), the counted one first; a document
+    without a number is alone. Empty when the job has no row."""
+    me = (
+        select(
+            BusinessDocument.tenant_id,
+            BusinessDocument.doc_type,
+            BusinessDocument.direction,
+            BusinessDocument.doc_no_key,
+            issuer_key().label("issuer"),
         )
-    ).one_or_none()
-    if doc is None:
-        return
-    await db.execute(delete(DocumentPayment).where(DocumentPayment.receipt_job_id == job_id))
-    heir = await db.scalar(
-        select(BusinessDocument.job_id)
-        .where(
-            BusinessDocument.tenant_id == doc.tenant_id,
-            BusinessDocument.doc_type == doc.doc_type,
-            BusinessDocument.direction == doc.direction,
-            BusinessDocument.doc_no_key == doc.doc_no_key,
-            BusinessDocument.state == "OK",
-            BusinessDocument.job_id != job_id,
-            issuer_key() == doc.issuer,
-        )
-        .order_by(BusinessDocument.official_at.desc(), BusinessDocument.job_id.desc())
-        .limit(1)
-        .with_for_update()
+        .where(BusinessDocument.job_id == job_id)
+        .subquery()
     )
-    mine = DocumentPayment.document_job_id == job_id
+    same = and_(
+        BusinessDocument.doc_type == me.c.doc_type,
+        BusinessDocument.direction == me.c.direction,
+        BusinessDocument.doc_no_key == me.c.doc_no_key,
+        issuer_key() == me.c.issuer,
+    )
+    rows = await db.scalars(
+        select(BusinessDocument)
+        .join(me, BusinessDocument.tenant_id == me.c.tenant_id)
+        .where(or_(BusinessDocument.job_id == job_id, same))
+        .order_by(
+            (BusinessDocument.state == "OK").desc(),
+            BusinessDocument.official_at.desc(),
+            BusinessDocument.job_id.desc(),
+        )
+        .execution_options(populate_existing=True)
+    )
+    return rows.all()
+
+
+async def reopen_links(db: AsyncSession, receipt_ids: Iterable[str], invoice_no_key: str) -> None:
+    """The payment these receipts proved is gone, so its suggestion is open again."""
+    for receipt_id in set(receipt_ids):
+        await db.execute(
+            update(ReceiptInvoiceLink)
+            .where(
+                ReceiptInvoiceLink.receipt_job_id.in_(
+                    [s.job_id for s in await scans(db, receipt_id)]
+                ),
+                ReceiptInvoiceLink.invoice_no_key == invoice_no_key,
+            )
+            .values(status="SUGGESTED", updated_at=utcnow())
+        )
+
+
+async def on_results_deleted(db: AsyncSession, job: OcrJob) -> None:
+    """The document leaves the dashboards. What people entered moves to another scan of the
+    same document if there is one; otherwise its payments, and those it proved, are removed."""
+    job_id, tenant_id = job.id, job.tenant_id
+    if not await db.scalar(
+        select(BusinessDocument.job_id).where(BusinessDocument.job_id == job_id)
+    ):
+        return
+    await lock_payments(db, tenant_id)
+    papers = await scans(db, job_id)
+    doc = next(s for s in papers if s.job_id == job_id)
+    heir = next((s for s in papers if s.job_id != job_id and s.state == "OK"), None)
+    paid = DocumentPayment.document_job_id == job_id
+    proved = DocumentPayment.receipt_job_id == job_id
     if heir is not None:
-        await db.execute(update(DocumentPayment).where(mine).values(document_job_id=heir))
+        await db.execute(update(DocumentPayment).where(paid).values(document_job_id=heir.job_id))
+        await db.execute(update(DocumentPayment).where(proved).values(receipt_job_id=heir.job_id))
+        decided = await db.execute(
+            select(ReceiptInvoiceLink.invoice_no_key, ReceiptInvoiceLink.status).where(
+                ReceiptInvoiceLink.receipt_job_id == job_id,
+                ReceiptInvoiceLink.status != "SUGGESTED",
+            )
+        )
+        for key, status in decided.all():
+            await db.execute(
+                update(ReceiptInvoiceLink)
+                .where(
+                    ReceiptInvoiceLink.receipt_job_id == heir.job_id,
+                    ReceiptInvoiceLink.invoice_no_key == key,
+                    ReceiptInvoiceLink.status == "SUGGESTED",
+                )
+                .values(status=status)
+            )
+        await db.execute(
+            update(BusinessDocument)
+            .where(BusinessDocument.job_id == heir.job_id)
+            .values(
+                unpaid_manual=heir.unpaid_manual or doc.unpaid_manual,
+                receipt_standalone=heir.receipt_standalone or doc.receipt_standalone,
+            )
+        )
     else:
-        await db.execute(delete(DocumentPayment).where(mine))
+        receipts = await db.scalars(
+            select(DocumentPayment.receipt_job_id).where(
+                paid, DocumentPayment.receipt_job_id.is_not(None)
+            )
+        )
+        if doc.doc_no_key is not None:
+            await reopen_links(db, [r for r in receipts if r], doc.doc_no_key)
+        await db.execute(delete(DocumentPayment).where(or_(paid, proved)))
     await db.execute(delete(BusinessDocument).where(BusinessDocument.job_id == job_id))
 
 

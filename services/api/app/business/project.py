@@ -25,6 +25,7 @@ class Extracted:
     payment_term: str | None = None
     due_date: date | None = None
     due_source: str = due.NONE
+    paid_at_issue: bool = False
     invoice_refs: list[str] = field(default_factory=list)
     salesman: str | None = None
     seller_name: str | None = None
@@ -127,6 +128,9 @@ def extract(doc_type: str, structured: Any, mapping: dict[str, str]) -> Extracte
         out.invoice_refs = [r for r in refs if number_key(r) != own]
     out.due_date, out.due_source = due.resolve(
         out.doc_date, values.get("due_date"), out.payment_term
+    )
+    out.paid_at_issue = due.paid_at_issue(
+        out.doc_date, out.due_date, out.payment_term, receipt=doc_type == RECEIPT
     )
 
     if out.base_amount is None and out.total_amount is not None:

@@ -2,8 +2,9 @@
 
 `business_documents` is computed from the confirmed result and can be rebuilt at any time;
 the confirmed result stays the original. What a person entered is kept by a rebuild:
-`direction_manual`, `counterparty_manual`, `receipt_standalone`, the payments, the link
-states and the counterparties. Duplicates, payment state and aging are never stored.
+`direction_manual`, `counterparty_manual`, `receipt_standalone`, `unpaid_manual`, the payments,
+the link states and the counterparties. Duplicates, payment state and aging are never
+stored.
 
 Only organizations have rows, so guest claiming (claim_service) never touches them."""
 
@@ -148,6 +149,8 @@ class BusinessDocument(Base):
     payment_term: Mapped[str | None] = mapped_column(Text)
     due_date: Mapped[date | None] = mapped_column(Date)
     due_source: Mapped[str] = mapped_column(Text, server_default="NONE")
+    # cash terms or a receipt that is not due later: paid on its own date (FR-REPORT-044)
+    paid_at_issue: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     salesman: Mapped[str | None] = mapped_column(Text)
     seller_name: Mapped[str | None] = mapped_column(Text)
     seller_tax_id: Mapped[str | None] = mapped_column(Text)
@@ -164,6 +167,8 @@ class BusinessDocument(Base):
 
     direction: Mapped[str] = mapped_column(Text, server_default="UNKNOWN")
     direction_manual: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # a person said such a document is not paid after all; one flagged scan counts for all
+    unpaid_manual: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     # a receipt whose invoice reference a person overruled (FR-REPORT-028)
     receipt_standalone: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     counterparty_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("counterparties.id"))

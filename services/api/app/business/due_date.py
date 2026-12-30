@@ -23,6 +23,14 @@ def term_days(term: str | None) -> int | None:
     return 0 if _CASH.search(text) else None
 
 
+def paid_at_issue(day: date | None, due: date | None, term: str | None, *, receipt: bool) -> bool:
+    """Paid on its own date (FR-REPORT-044): a receipt, or an invoice on cash terms, that is
+    not due later. `due` is the printed or derived due date."""
+    if day is None or (due is not None and due > day):
+        return False
+    return receipt or bool(_CASH.search(term or ""))
+
+
 def resolve(day: date | None, printed: date | None, term: str | None) -> tuple[date | None, str]:
     if printed is not None:
         return printed, PRINTED
