@@ -10,6 +10,14 @@ from app.models.billing import (
     Subscription,
     SubscriptionExpiryChange,
 )
+from app.models.business_document import (
+    BusinessDocument,
+    Counterparty,
+    CounterpartyName,
+    DocumentPayment,
+    ReceiptInvoiceLink,
+    TemplateReportMapping,
+)
 from app.models.data_source import DataSource, ReportSourceRef
 from app.models.document import Export, File, OcrJob, OcrRawResult, ResultVersion
 from app.models.email_code import EmailCode
@@ -63,6 +71,12 @@ __all__ = [
     "AdminAccount",
     "AdminSession",
     "AuditLog",
+    "BusinessDocument",
+    "Counterparty",
+    "CounterpartyName",
+    "DocumentPayment",
+    "ReceiptInvoiceLink",
+    "TemplateReportMapping",
     "DataSource",
     "ReportSourceRef",
     "DocumentTemplate",

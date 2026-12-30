@@ -225,7 +225,7 @@ async def test_system_templates_read_only(api, line, db):  # FR-TEMPLATE-001
     await login(api, line)
     items = (await api.get(URL)).json()["items"]
     system = [t for t in items if t["scope"] == "system"]
-    assert sorted(t["code"] for t in system) == ["billing_note", "tax_invoice"]
+    assert sorted(t["code"] for t in system) == ["billing_note", "receipt", "tax_invoice"]
     assert all(not t["can_manage"] and not t["deletable"] for t in system)
     tax = next(t for t in system if t["code"] == "tax_invoice")
     detail = (await api.get(f"{URL}/{tax['id']}")).json()

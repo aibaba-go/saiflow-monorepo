@@ -279,7 +279,8 @@ async def test_seeded_options(api, line, store, sm, ai_settings, llm, db):  # AC
     await login(api, line)
     job = await recognised(api, store, sm, ai_settings, llm)
     body = (await api.get(f"{JOBS}/{job['id']}/template-options")).json()
-    assert sorted(t["code"] for t in body["templates"]) == ["billing_note", "tax_invoice"]
+    codes = sorted(t["code"] for t in body["templates"])
+    assert codes == ["billing_note", "receipt", "tax_invoice"]
     assert body["generic"] is True
 
 
@@ -336,9 +337,9 @@ async def test_low_score_stays_free_form(
     result = (await api.get(f"{JOBS}/{job['id']}/result")).json()
     assert result["template"] is None and result["mapping"] is None  # free-form, no error
     body = (await api.get(f"{JOBS}/{job['id']}/template-options")).json()
-    assert [o["code"] for o in body["templates"]] == ["billing_note", "tax_invoice"]
-    assert [o["score"] for o in body["templates"]] == [0.55, 0.3]
-    assert [o["recommended"] for o in body["templates"]] == [True, False]
+    assert [o["code"] for o in body["templates"]] == ["billing_note", "tax_invoice", "receipt"]
+    assert [o["score"] for o in body["templates"]] == [0.55, 0.3, None]
+    assert [o["recommended"] for o in body["templates"]] == [True, False, False]
     assert body["generic"] is True and body["last_failure"] is None
 
 

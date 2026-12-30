@@ -131,6 +131,8 @@ def _seed_templates(conn) -> None:
     _migration("0009_ocr_scan_flow.py").seed_templates(conn)
     # 0014: the seeded system templates are granted to every plan (FR-TEMPLATE-006)
     _migration("0014_template_management.py").grant_system_templates(conn)
+    # 0037: the Receipt template and the report mappings of the system templates
+    _migration("0037_receipt_template.py").seed(conn)
 
 
 async def _truncate_all(engine) -> None:
@@ -162,7 +164,7 @@ async def _truncate_all(engine) -> None:
                 "('free_quota_organization', '100')"
             )
         )
-        # seed rows written by 0009 (the two system templates)
+        # seed rows written by 0009 and 0037 (the system templates)
         await conn.run_sync(_seed_templates)
         # seed rows written by 0008 (OCR and LLM settings)
         from app.services.ocr_settings_service import DEFAULTS as OCR_DEFAULTS

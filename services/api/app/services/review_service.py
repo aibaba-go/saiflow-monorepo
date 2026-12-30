@@ -14,7 +14,7 @@ from app.errors import AppError
 from app.models import OcrJob, ResultVersion, ReviewRecord, ReviewRound, TemplateMapping, User
 from app.ocr import states
 from app.permissions import Permission
-from app.services import review_settings_service, sync_service
+from app.services import business_document_service, review_settings_service, sync_service
 from app.services.session_service import Principal
 from app.services.tenant_access import TenantContext, not_found
 
@@ -65,6 +65,7 @@ async def on_confirm(
     if level == 0:
         job.review_status, job.official_at = states.CONFIRMED, now
         await sync_service.on_official(db, job)
+        await business_document_service.on_official(db, job)
         return None
     last = (
         await db.execute(
@@ -366,6 +367,7 @@ async def decide(
         rnd.status, rnd.closed_at = "APPROVED", now
         job.review_status, job.official_at = states.CONFIRMED, now
         await sync_service.on_official(db, job)
+        await business_document_service.on_official(db, job)
     job.updated_at = now
     await db.flush()
     if entered_l2:

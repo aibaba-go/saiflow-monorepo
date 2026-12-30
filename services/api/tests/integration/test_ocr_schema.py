@@ -50,12 +50,12 @@ async def _job(conn, tenant_id: int, key: str | None = None) -> str:
 
 async def test_seed_templates_once(db_engine):
     async with db_engine.begin() as conn:
-        assert await conn.scalar(text(f"select count(*) from {S}.document_templates")) == 2
+        assert await conn.scalar(text(f"select count(*) from {S}.document_templates")) == 3
         codes = (await conn.execute(text(f"select code from {S}.document_templates"))).scalars()
-        assert set(codes) == {"tax_invoice", "billing_note"}
-        assert await conn.scalar(text(f"select count(*) from {S}.document_template_versions")) == 2
+        assert set(codes) == {"tax_invoice", "billing_note", "receipt"}
+        assert await conn.scalar(text(f"select count(*) from {S}.document_template_versions")) == 3
         await conn.run_sync(_migration().seed_templates)
-        assert await conn.scalar(text(f"select count(*) from {S}.document_template_versions")) == 2
+        assert await conn.scalar(text(f"select count(*) from {S}.document_template_versions")) == 3
         missing = await conn.scalar(
             text(
                 f"select count(*) from {S}.document_templates t where t.current_version_id is null"
@@ -178,7 +178,7 @@ def test_downgrade_0009_refuses_with_files_and_round_trips_when_empty(db_setting
     assert down.returncode == 0, down.stderr
     up = _alembic(db_settings_session, "upgrade", "head")
     assert up.returncode == 0, up.stderr
-    assert asyncio.run(run(f"select count(*) from {S}.document_template_versions")) == 2
+    assert asyncio.run(run(f"select count(*) from {S}.document_template_versions")) == 3
 
 
 async def test_0010_moves_an_old_billing_note_to_the_new_version(db_engine):

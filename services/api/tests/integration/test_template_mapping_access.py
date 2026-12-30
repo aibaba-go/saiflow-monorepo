@@ -81,7 +81,7 @@ async def test_exact_plan_grant(api, line, db):  # no higher-plan inheritance
     ids = await usable_ids(api)
     assert adv["id"] in ids and starter["id"] not in ids
     # seeded universal templates stay usable
-    assert len(ids) == 3
+    assert len(ids) == 4
 
 
 async def test_named_user_only_in_personal_tenant(api, line, db):
@@ -127,7 +127,7 @@ async def test_expired_subscription(api, line, db):  # AC-009-05
     )
     ids = await usable_ids(api)
     assert plan["id"] not in ids and named["id"] not in ids
-    assert len(ids) == 2  # the universal seeded templates only
+    assert len(ids) == 3  # the universal seeded templates only
     await subscribe(db, me["tenant_id"], "advance")
     assert {plan["id"], named["id"]} <= await usable_ids(api)
 
@@ -142,11 +142,11 @@ async def test_disabled_and_ungranted_not_offered(api, line, store, sm, ai_setti
     await db.commit()
     job = await recognised(api, store, sm, ai_settings, llm)
     body = (await api.get(f"{JOBS}/{job['id']}/template-options")).json()
-    assert [t["code"] for t in body["templates"]] == ["tax_invoice"]
+    assert [t["code"] for t in body["templates"]] == ["tax_invoice", "receipt"]
     # an own draft-only template is not offered either
     await api.post("/api/v1/managed-templates", json={"content": content(code="draft_only")})
     body = (await api.get(f"{JOBS}/{job['id']}/template-options")).json()
-    assert [t["code"] for t in body["templates"]] == ["tax_invoice"]
+    assert [t["code"] for t in body["templates"]] == ["tax_invoice", "receipt"]
 
 
 async def test_own_template_usable_after_activation(api, line, db):
@@ -240,7 +240,7 @@ async def test_conversion_marks_applied(api, line, store, sm, ai_settings, llm, 
             await db.execute(text("select code, applied_at is not null from document_templates"))
         ).all()
     )
-    assert rows == {"tax_invoice": True, "billing_note": False}
+    assert rows == {"tax_invoice": True, "billing_note": False, "receipt": False}
     assert (await api.get(f"{JOBS}/{job['id']}/result")).json()["template"] is not None
 
 

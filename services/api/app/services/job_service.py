@@ -34,7 +34,7 @@ from app.models import (
 from app.ocr import states
 from app.ocr.failure_reasons import public_code
 from app.permissions import Permission
-from app.services import audit_service, metering_service, sync_service
+from app.services import audit_service, business_document_service, metering_service, sync_service
 from app.services.admin_query_service import like_literal
 from app.services.audit_service import AuditEvent
 from app.services.session_service import Principal
@@ -471,6 +471,7 @@ async def delete_results(
     if job.status not in states.TERMINAL:
         raise AppError(409, "job_not_terminal", "error.job_not_terminal")
     await sync_service.on_results_deleted(db, job)
+    await business_document_service.on_results_deleted(db, job)
     job.current_mapping_id = job.pending_mapping_id = job.confirmed_version_id = None
     job.confirmed_at = job.confirmed_by_user_id = job.official_at = None
     job.review_status, job.updated_at = "UNREVIEWED", utcnow()

@@ -230,6 +230,23 @@ async def _sync_worker(loop: bool) -> int:
         await engine.dispose()
 
 
+async def _report_rebuild(tenant_id: int | None, failed_only: bool) -> int:
+    """Compute the invoice and receipt summary again from the confirmed results (ADR-016)."""
+    from app.services import business_document_service
+
+    engine = create_engine(load_settings())
+    try:
+        counts = await business_document_service.rebuild(
+            create_sessionmaker(engine), tenant_id, failed_only=failed_only
+        )
+        print(
+            "report rebuild: " + (", ".join(f"{k} {n}" for k, n in sorted(counts.items())) or "0")
+        )
+        return 1 if counts["FAILED"] else 0
+    finally:
+        await engine.dispose()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -246,6 +263,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("sync-worker-run-once", help="process one result synchronization pass")
     sub.add_parser("sync-worker-loop", help="synchronize official results until stopped")
     sub.add_parser("dev-seed", help="local only: create or update the fixed dev account")
+    rebuild = sub.add_parser("report-rebuild", help="recompute the invoice and receipt summary")
+    rebuild.add_argument("--tenant", type=int, help="only this organization (tenant ID)")
+    rebuild.add_argument("--failed", action="store_true", help="only documents that failed")
     return parser
 
 
@@ -261,6 +281,8 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(_smtp_check(args.to))
     if args.command == "dev-seed":
         return asyncio.run(_dev_seed())
+    if args.command == "report-rebuild":
+        return asyncio.run(_report_rebuild(args.tenant, args.failed))
     if args.command == "audit-verify":
         return asyncio.run(_audit_verify())
     if args.command in ADMIN_COMMANDS:
