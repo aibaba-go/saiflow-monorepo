@@ -80,7 +80,7 @@ async def test_balance(org, db):  # AC-FR-REPORT-029-01
     assert [x["doc_no"] for x in body["latest"]] == ["RC-1", "IV-1", "S-1"]
 
 
-async def test_discount_and_vat(org, db):  # AC-FR-REPORT-029-02, 034-02
+async def test_discount_and_vat(org, db):  # AC-FR-REPORT-029-02, AC-FR-REPORT-034-02
     await official(
         db, org, invoice("D", base="85678.85", vat="5997.52", total="91676.37", discount="1748.55")
     )
@@ -126,7 +126,7 @@ async def test_only_official_invoices_and_receipts(org, db):  # AC-FR-REPORT-025
 # ---------------------------------------------------------------- payable and receivable
 
 
-async def test_payable_and_aging(org, db):  # AC-FR-REPORT-033-01, 033-02, 028-01
+async def test_payable_and_aging(org, db):  # AC-FR-REPORT-033-01, AC-FR-REPORT-033-02, 028-01
     bought = await official(db, org, invoice())
     await official(db, org, receipt(), "receipt")
     owed = (await get(org, "expense", AUG))["owed"]
@@ -254,7 +254,7 @@ async def test_comparison(org, db):  # AC-FR-REPORT-037-01
 # ---------------------------------------------------------------- scans of the same paper
 
 
-async def test_duplicates(org, db):  # AC-FR-REPORT-027-01
+async def test_duplicates(org, store, db):  # AC-FR-REPORT-027-01, AC-FR-REPORT-027-02
     data = plain("D", "2026-07-01", "85678.85")
     first, second = await official(db, org, data), await official(db, org, data)
     body = await get(org, "expense", JUL)
@@ -262,6 +262,10 @@ async def test_duplicates(org, db):  # AC-FR-REPORT-027-01
     assert (body["duplicate_groups"], body["duplicate_scans"]) == (1, 2)
     row = (await get(org, "expense/documents", JUL, duplicates=True))["items"][0]
     assert (row["job_id"], row["scan_job_ids"]) == (second.id, [second.id, first.id])
+    r = await org.owner.client.delete(f"/api/v1/ocr/jobs/{second.id}/results", headers=org.h)
+    assert r.status_code in (200, 204), r.text
+    body = await get(org, "expense", JUL)
+    assert (body["amount"]["value"], body["duplicate_groups"]) == ("85678.85", 0)
 
 
 # ---------------------------------------------------------------- who sees what
@@ -269,17 +273,17 @@ async def test_duplicates(org, db):  # AC-FR-REPORT-027-01
 
 async def test_member_without_data_browse(api, line, org, db):  # AC-FR-REPORT-024-01
     clerk = await join(api, line, db, org, "CLERK", ["report_view", "verify_own", "export"])
-    await official(db, org, plain("BOSS", "2026-07-01", "1000.00", seller=("Secret", None)))
+    await official(db, org, plain("BOSS-1", "2026-07-01", "1000.00", seller=("Secret", None)))
     await official(db, org, invoice("U", "2026-07-01", buyer=("Someone", CUSTOMER)))
     mine = plain("MINE", "2026-07-02", "10.00", seller=("Known", None))
     await official(db, org, mine, user_id=clerk.user_id)
-    proof = receipt("P", seller=("Secret", None), refs="BOSS")
+    proof = receipt("P", seller=("Secret", None), refs="BOSS-1")
     await official(db, org, proof, "receipt", user_id=clerk.user_id)
 
     assert (await get(org, "expense", JUL))["amount"]["value"] == "1010.00"
     for view in ("overview", "expense"):
         r = await ask(org, view, JUL, clerk)
-        assert "1000.00" not in r.text and "BOSS" not in r.text
+        assert "1000.00" not in r.text and "BOSS-1" not in r.text
     assert (await get(org, "expense", JUL, clerk))["amount"]["value"] == "10.00"
     rows = await get(org, "expense/documents", JUL, clerk)
     assert [(x["doc_no"], x["can_edit"]) for x in rows["items"]] == [("MINE", True)]
@@ -293,7 +297,9 @@ async def test_member_without_data_browse(api, line, org, db):  # AC-FR-REPORT-0
     assert [r[0] for r in sheet[1:]] == ["MINE"]
 
 
-async def test_who_is_refused(api, line, org, db):  # AC-FR-REPORT-024-02, 024-03, 039-02
+async def test_who_is_refused(
+    api, line, org, db
+):  # AC-FR-REPORT-024-02, 024-03, AC-FR-REPORT-039-02
     await official(db, org, invoice())
     plain_member = await join(api, line, db, org, "M", ["verify_own", "data_browse", "export"])
     viewer = await join(api, line, db, org, "V", ["report_view", "data_browse"])
@@ -340,7 +346,7 @@ async def test_slow_query(org, monkeypatch):
 
 
 async def test_attention_reasons(org, db):  # FR-REPORT-038
-    await official(db, org, invoice("OK"))
+    await official(db, org, invoice("OK-1"))
     await official(db, org, invoice("U", buyer=("Someone", CUSTOMER)))
     usd = invoice("USD", total=None)
     job = await official(db, org, usd)
@@ -352,13 +358,13 @@ async def test_attention_reasons(org, db):  # FR-REPORT-038
     await db.execute(
         text("update business_documents set state = 'FAILED' where job_id = :j"), {"j": failed.id}
     )
-    await official(db, org, receipt("R1", refs="NOWHERE"), "receipt")
+    await official(db, org, receipt("R1", refs="NOWHERE-1"), "receipt")
     s = ("Supplier S", "0105500000002")
-    await official(db, org, receipt("R2", seller=s, refs="OK"), "receipt")
-    paid = await official(db, org, invoice("PAID"))
+    await official(db, org, receipt("R2", seller=s, refs="OK-1"), "receipt")
+    paid = await official(db, org, invoice("PAID-1"))
     await pay(db, org, paid.id, "216682.60")
-    await official(db, org, receipt("R3", seller=s, refs="PAID"), "receipt")  # nothing to do
-    alone = await official(db, org, receipt("R4", seller=s, refs="OK"), "receipt")
+    await official(db, org, receipt("R3", seller=s, refs="PAID-1"), "receipt")  # nothing to do
+    alone = await official(db, org, receipt("R4", seller=s, refs="OK-1"), "receipt")
     await db.execute(
         text("update business_documents set receipt_standalone = true where job_id = :j"),
         {"j": alone.id},

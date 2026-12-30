@@ -3,7 +3,7 @@ the dashboards and 数据浏览; changing also needs 核验他人单据. After a
 it concerns find their counterparty again. The operation log has IDs only."""
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from sqlalchemy import any_, case, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -276,19 +276,17 @@ async def create(db: AsyncSession, ctx: TenantContext, entry: Entry) -> dict:
     return await _result(db, ctx, party.id)
 
 
-async def _printed(db: AsyncSession, party_id: int, number: str) -> bool:
-    """Whether documents of the entry carry this tax ID."""
-    printed = case(
-        (BusinessDocument.direction == SALES, BusinessDocument.buyer_tax_id),
-        else_=BusinessDocument.seller_tax_id,
-    )
-    return bool(
-        await db.scalar(
-            select(BusinessDocument.job_id)
-            .where(BusinessDocument.counterparty_id == party_id, printed == number)
-            .limit(1)
+async def _printed(db: AsyncSession, party_id: int) -> tuple[set[str], set[str]]:
+    """The name keys and tax IDs on the documents of an entry."""
+    sold = BusinessDocument.direction == SALES
+    name = case((sold, BusinessDocument.buyer_name), else_=BusinessDocument.seller_name)
+    number = case((sold, BusinessDocument.buyer_tax_id), else_=BusinessDocument.seller_tax_id)
+    rows = (
+        await db.execute(
+            select(name, number).where(BusinessDocument.counterparty_id == party_id).distinct()
         )
-    )
+    ).all()
+    return {name_key(n) for n, _ in rows if n}, {t for _, t in rows if t}
 
 
 async def save(db: AsyncSession, ctx: TenantContext, party_id: int, entry: Entry) -> dict:
@@ -298,9 +296,13 @@ async def save(db: AsyncSession, ctx: TenantContext, party_id: int, entry: Entry
     await _claim_tax_ids(db, ctx, entry, party_id)
     names, numbers = await _state(db, party)
     extra = party.other_tax_ids if entry.other_tax_ids is None else entry.other_tax_ids
-    old = party.tax_id
-    if old is not None and old != entry.tax_id and await _printed(db, party_id, old):
-        extra = [*extra, old]  # a corrected number: its documents must still be found
+    # after a correction the documents with the old name or number must still be found
+    printed_names, printed_numbers = await _printed(db, party_id)
+    if party.tax_id != entry.tax_id and party.tax_id in printed_numbers:
+        extra = [*extra, party.tax_id]
+    old_name = name_key(party.name)
+    if old_name in printed_names - {name_key(n) for n in (entry.name, *entry.other_names)}:
+        entry = replace(entry, other_names=[*entry.other_names, party.name])
     party.name, party.tax_id = entry.name, entry.tax_id
     party.other_tax_ids = [t for t in dict.fromkeys(extra) if t != entry.tax_id]
     party.is_supplier, party.is_customer = entry.is_supplier, entry.is_customer

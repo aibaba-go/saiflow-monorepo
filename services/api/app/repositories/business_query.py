@@ -119,7 +119,8 @@ where s.rn = 1
   and (
     s.doc_type = 'INVOICE' or s.standalone
     or not exists (
-      select 1 from saiflow_v3.receipt_invoice_links l where l.receipt_job_id = s.job_id
+      select 1 from saiflow_v3.receipt_invoice_links l
+      where l.receipt_job_id = any(s.all_job_ids)
     )
   )
 """
@@ -133,7 +134,12 @@ select s.job_id, s.direction, s.issuer, s.standalone, s.owner_id, s.doc_no, s.do
     where p.receipt_job_id = any(s.all_job_ids)
   ), 0) as used
 from seen s
-join saiflow_v3.receipt_invoice_links l on l.receipt_job_id = s.job_id
+cross join lateral (
+  select distinct on (x.invoice_no_key) x.invoice_no_key, x.invoice_no
+  from saiflow_v3.receipt_invoice_links x
+  where x.receipt_job_id = any(s.all_job_ids)
+  order by x.invoice_no_key, x.receipt_job_id
+) l
 where s.rn = 1 and s.doc_type = 'RECEIPT'
   and not exists (
     select 1 from saiflow_v3.receipt_invoice_links o
@@ -170,6 +176,20 @@ left join saiflow_v3.template_report_mappings k
   on k.template_id = t.id and k.status = 'CONFIRMED'
 where j.tenant_id = :tenant and j.official_at is not null and k.template_id is null
   and not exists (select 1 from saiflow_v3.business_documents b where b.job_id = j.id)
+  and (cast(:submitter as bigint) is null or j.created_by_user_id = :submitter)
+union all
+-- official, but never summarized (from before the dashboards) or by an older mapping
+select 'failed', j.id, b.doc_type, b.doc_no, b.doc_date, b.seller_name, b.buyer_name, null,
+  k.template_id, null, j.created_by_user_id, j.official_at
+from saiflow_v3.ocr_jobs j
+join saiflow_v3.result_versions r on r.id = j.confirmed_version_id
+join saiflow_v3.template_mappings m on m.id = r.mapping_id
+join saiflow_v3.template_report_mappings k
+  on k.template_id = m.template_id and k.status = 'CONFIRMED'
+left join saiflow_v3.business_documents b on b.job_id = j.id
+where j.tenant_id = :tenant and j.official_at is not null
+  and case when b.job_id is null then k.doc_type <> 'NONE'
+    else b.state <> 'FAILED' and b.mapping_revision is distinct from k.revision end
   and (cast(:submitter as bigint) is null or j.created_by_user_id = :submitter)
 order by official_at desc, job_id
 """

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { App, Button, Checkbox, Form, Input, Modal, Result, Segmented, Select, Space, Table, Tag } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { ConfirmButton } from "../components/ConfirmButton";
@@ -142,6 +142,11 @@ function Directory({ tenant }: { tenant: CurrentTenant }) {
   const [editing, setEditing] = useState<Counterparty | "new" | null>(null);
   const [merging, setMerging] = useState<Counterparty | null>(null);
   const query = useCounterparties(id, { q, ...(role === "all" ? {} : { role }), ...(missing ? { without_tax_id: true } : {}), page, page_size: PAGE });
+  const total = query.data?.total;
+  useEffect(() => {
+    // the last company of the last page was merged or deleted
+    if (total !== undefined && !query.isPlaceholderData && page > 1 && (page - 1) * PAGE >= total) setPage(Math.max(Math.ceil(total / PAGE), 1));
+  }, [total, query.isPlaceholderData, page]);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: counterpartyKey(id) });
     void queryClient.invalidateQueries({ queryKey: dashboardKeys.all(id) });

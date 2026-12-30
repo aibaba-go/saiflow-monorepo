@@ -106,7 +106,8 @@ async def load(db: AsyncSession, job_id: str) -> Paper | None:
                 .execution_options(populate_existing=True)
             )
         ).all()
-        paper.links = {r.invoice_no_key: r for r in rows if r.receipt_job_id == main.job_id}
+        # one scan may miss a number another one has; what the paper says counts
+        paper.links = {r.invoice_no_key: r for r in rows}
         for r in rows:
             if paper.statuses.get(r.invoice_no_key, SUGGESTED) == SUGGESTED:
                 paper.statuses[r.invoice_no_key] = r.status
@@ -273,13 +274,18 @@ async def visible(db: AsyncSession, ctx: TenantContext, job_id: str) -> OcrJob:
 # ---------------------------------------------------------------- changing
 
 
-async def _open(db: AsyncSession, ctx: TenantContext, job_id: str) -> tuple[OcrJob, Paper]:
-    """The document for a change: the caller may verify it, and nobody else is changing
-    payments of the organization until this transaction ends."""
+async def _editable(db: AsyncSession, ctx: TenantContext, job_id: str) -> OcrJob:
+    """The caller may verify the document, and nobody else is changing payments of the
+    organization until this transaction ends."""
     await report_service.require(db, ctx, "view")
     job = await job_service.job_access(db, ctx, job_id, for_update=True)
     job_service.require_edit(ctx, job)
     await documents.lock_payments(db, ctx.tenant_id)
+    return job
+
+
+async def _open(db: AsyncSession, ctx: TenantContext, job_id: str) -> tuple[OcrJob, Paper]:
+    job = await _editable(db, ctx, job_id)
     paper = await load(db, job_id)
     if paper is None:
         raise not_found()
@@ -472,7 +478,8 @@ async def set_direction(
         return job
     values: dict = {"direction": direction, "direction_manual": True}
     if changed:
-        if paper.payments or paper.used:  # money paid is not money received
+        # money paid is not money received; an unknown direction must stay correctable
+        if paper.doc.direction != directions.UNKNOWN and (paper.payments or paper.used):
             raise conflict("document_has_payments")
         values["counterparty_manual"] = False  # the other party is now the other side
     await _set(db, [job_id], **values)
@@ -503,7 +510,10 @@ async def set_counterparty(
 
 
 async def retry(db: AsyncSession, ctx: TenantContext, job_id: str) -> OcrJob:
-    job, paper = await _open(db, ctx, job_id)
-    await documents.project(db, job_id, ctx.tenant_id, paper.doc.official_at)
+    """Also for an official document that was never summarized."""
+    job = await _editable(db, ctx, job_id)
+    if job.official_at is None:
+        raise not_found()
+    await documents.project(db, job_id, ctx.tenant_id, job.official_at)
     await _audit(db, ctx, "retry", job_id)
     return job

@@ -265,7 +265,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("dev-seed", help="local only: create or update the fixed dev account")
     rebuild = sub.add_parser("report-rebuild", help="recompute the invoice and receipt summary")
     rebuild.add_argument("--tenant", type=int, help="only this organization (tenant ID)")
-    rebuild.add_argument("--failed", action="store_true", help="only documents that failed")
+    rebuild.add_argument(
+        "--failed",
+        action="store_true",
+        help="only what is not up to date: failed, never computed, or of an older mapping",
+    )
     return parser
 
 

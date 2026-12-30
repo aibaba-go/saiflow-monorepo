@@ -199,3 +199,25 @@ def test_receipt_ignores_a_reference_to_itself():
     x = extract("RECEIPT", result(document__refs="iv-1, INV-9"), FIELDS)
     assert x.invoice_refs == ["INV-9"]
     assert extract("INVOICE", result(document__refs="INV-9"), FIELDS).invoice_refs == []
+
+
+def test_unreadable_optional_values():
+    """A due date nobody can read must not make a receipt look paid; VAT nobody can read must
+    not inflate the amount before VAT."""
+    head = {"no": "1", "date": "2026-07-01", "due": "29 ก.ย. 2569"}
+    parties = {"seller": {"name": "S"}, "buyer": {"name": "B"}}
+    data = {
+        "document": head,
+        **parties,
+        "summary": {"vat": "7.00", "base": None, "total": "107.00"},
+    }
+    found = extract("RECEIPT", data, FIELDS)
+    assert (found.paid_at_issue, found.due_date, found.issues) == (False, None, [])
+    data["summary"]["vat"] = "7.001"
+    assert extract("INVOICE", data, FIELDS).issues == ["invalid_vat_amount"]
+    data["summary"]["base"] = "100.00"  # printed, so VAT is not needed for it
+    assert extract("INVOICE", data, FIELDS).issues == []
+
+
+def test_references_need_a_digit():
+    assert split_refs("-, N/A, ไม่มี, IV-1") == ["IV-1"]

@@ -129,9 +129,9 @@ async def _fallbacks(
     current version still has is not kept: there, the person chose another field."""
     current = rules.header_fields(await _groups(db, tpl) or [])
     out = {}
-    for key in fields:
+    for key in {**(row.fallbacks or {}), **row.fields, **fields}:
         older = [*(row.fallbacks or {}).get(key, []), row.fields.get(key)]
-        paths = [p for p in dict.fromkeys(older) if p and p not in current and p != fields[key]]
+        paths = [p for p in dict.fromkeys(older) if p and p not in current]
         if paths:
             out[key] = paths
     return out

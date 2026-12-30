@@ -144,6 +144,8 @@ class BusinessDocument(Base):
     template_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("document_templates.id"), index=True
     )
+    # of template_report_mappings; another one = this row waits to be computed again
+    mapping_revision: Mapped[int | None] = mapped_column(Integer)
     doc_type: Mapped[str | None] = mapped_column(Text)
     state: Mapped[str] = mapped_column(Text)
     issues: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")

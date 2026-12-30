@@ -3,8 +3,8 @@ doc_id: DES-003
 title: "SaiFlow — API 规范"
 type: api
 status: active
-version: 2.10.0
-updated: 2026-12-24
+version: 2.11.0
+updated: 2026-12-30
 owner: Product Engineering
 source: "services/api（FastAPI 导出的 OpenAPI）"
 related: [STD-004, FR-PLAT-004]
@@ -24,6 +24,26 @@ doc_source: generated
 ## Stripe 自动续费与客户门户接口导航（FR-SYS-173～207）
 
 客户接口为 `/api/v1/billing/payments`（创建与列表）、`/result`（只读结果）、`/{id}/resume`、`/{id}/cancel`、`/{id}/recheck`；在同一前缀下增加 `GET /subscription`、`GET /invoices`（只读历史）、`POST /subscription/sync`（显式核对）和 `POST /portal`（无请求体／查询参数、当前租户绑定、响应 no-store）。平台管理员保留链接与订单管理，增加 `/api/v1/admin/payment-subscriptions`、`/api/v1/admin/payment-invoices` 及关系 `/{id}/recheck`。写操作要求当前会话与 CSRF 请求头。通知接收于 `/api/v1/payments/stripe/webhook`，仅用 Stripe 原始请求签名授权。参数、状态与响应的唯一契约见生成的 `openapi.json`；安全与配置决策见 [ADR-015](adr/ADR-015-stripe-recurring-subscriptions.md)。
+
+## 发票与收据 Dashboard 接口导航（FR-REPORT-024～044、FR-SYS-211）
+
+金额与百分比均为字符串。除组织税号与模板映射外，访问条件同"报表查看"；修改单据还须能核验该单据。
+
+| 分组 | 路径与方法 |
+|------|------------|
+| Dashboard | `GET /api/v1/business-dashboards/{overview,expense,sales}`、`GET …/{view}/documents`、`GET …/{view}/export`、`GET …/attention` |
+| 单据与付款 | `GET/PATCH /api/v1/business-documents/{job_id}`、`POST …/payments`、`DELETE …/payments/{id}`、`POST …/links/{发票号}/confirm`、`POST …/links/{发票号}/ignore`、`POST …/retry` |
+| 往来方目录 | `GET/POST /api/v1/counterparties`、`PUT/DELETE …/{id}`、`POST …/{id}/merge` |
+| 本组织税号 | `PUT /api/v1/organizations/{tenant_id}/tax-id` |
+| 模板报表映射 | `GET/PUT /api/v1/managed-templates/{id}/report-mapping`、`GET/PUT /api/v1/admin/templates/{id}/report-mapping` |
+
+| 状态 / 错误码 | 含义 |
+|----------------|------|
+| 422 `payment_exceeds_unpaid` / `payment_exceeds_receipt` | 超过未付金额或收据剩余金额，详情含当前金额 |
+| 409 `document_not_counted` / `document_has_payments` | 单据未计入，或已有付款记录，不能执行 |
+| 409 `counterparty_tax_id_taken` / `counterparty_in_use` | 税号已被其他往来方使用；仍有单据使用该往来方 |
+| 409 `report_mapping_broken` | 新版本缺少已映射字段，带 `confirm: true` 重试后启用，映射待重新确认 |
+| 503 `query_timeout` | 统计查询超过 10 秒 |
 
 ## 数据同步管理接口导航（FR-ENTRY-010/011）
 
@@ -68,6 +88,7 @@ doc_source: generated
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.11.0 | 2026-12-30 | Product Engineering | `invoice-receipt-dashboards`：增加 Dashboard、付款、往来方、组织税号与模板报表映射接口导航 |
 | 2.10.0 | 2026-12-24 | Product Engineering | 增加自动续费关系、发票、显式同步与客户门户接口导航（ADR-015），字段契约由 OpenAPI 生成 |
 | 2.9.0 | 2026-12-10 | Product Engineering | 增加 Stripe 一次性支付客户、后台与独立通知接口导航，契约仍由 OpenAPI 生成 |
 | 2.8.0 | 2026-12-06 | Product Engineering | 同步库只读账号为可选，未另配时复用写入账号的只读会话 |

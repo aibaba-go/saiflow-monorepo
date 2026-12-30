@@ -121,6 +121,7 @@ def upgrade() -> None:
         sa.Column("job_id", sa.Text(), _fk("ocr_jobs.id"), primary_key=True),
         sa.Column("tenant_id", sa.BigInteger(), _fk("tenants.id"), nullable=False),
         sa.Column("template_id", sa.BigInteger(), _fk("document_templates.id")),
+        sa.Column("mapping_revision", sa.Integer()),
         sa.Column("doc_type", sa.Text()),
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("issues", ARRAY(sa.Text()), server_default="{}", nullable=False),

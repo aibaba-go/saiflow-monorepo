@@ -111,6 +111,7 @@ async def _project(db: AsyncSession, job_id: str, tenant_id: int, official_at) -
                 TemplateReportMapping.doc_type,
                 TemplateReportMapping.fields,
                 TemplateReportMapping.fallbacks,
+                TemplateReportMapping.revision,
                 TemplateReportMapping.status,
                 Organization.tax_id,
             )
@@ -147,7 +148,7 @@ async def _project(db: AsyncSession, job_id: str, tenant_id: int, official_at) -
         await db.execute(
             update(BusinessDocument)
             .where(BusinessDocument.job_id == job_id)
-            .values(state="EXCLUDED", issues=[], updated_at=now)
+            .values(state="EXCLUDED", issues=[], mapping_revision=row.revision, updated_at=now)
         )
         return "EXCLUDED"
 
@@ -176,6 +177,7 @@ async def _project(db: AsyncSession, job_id: str, tenant_id: int, official_at) -
             "job_id": job_id,
             "tenant_id": tenant_id,
             "template_id": row.template_id,
+            "mapping_revision": row.revision,
             "doc_type": row.doc_type,
             "state": state,
             "issues": issues,
@@ -313,7 +315,8 @@ async def rematch(
 
 
 async def own_tax_id_changed(db: AsyncSession, tenant_id: int, own: str | None) -> None:
-    """Decide sales or expense again, except where a person did (FR-REPORT-026)."""
+    """Decide sales or expense again, except where a person did (FR-REPORT-026). A payment
+    stays with its paper: whoever paid whom, that paper is settled."""
     await counterparty_service.lock(db, tenant_id)
     found = await db.execute(
         select(
@@ -382,20 +385,29 @@ async def on_results_deleted(db: AsyncSession, job: OcrJob) -> None:
         await db.execute(update(DocumentPayment).where(paid).values(document_job_id=heir.job_id))
         await db.execute(update(DocumentPayment).where(proved).values(receipt_job_id=heir.job_id))
         decided = await db.execute(
-            select(ReceiptInvoiceLink.invoice_no_key, ReceiptInvoiceLink.status).where(
+            select(
+                ReceiptInvoiceLink.invoice_no_key,
+                ReceiptInvoiceLink.invoice_no,
+                ReceiptInvoiceLink.status,
+            ).where(
                 ReceiptInvoiceLink.receipt_job_id == job_id,
                 ReceiptInvoiceLink.status != "SUGGESTED",
             )
         )
-        for key, status in decided.all():
+        for link in decided.all():  # the other scan may have missed the number
             await db.execute(
-                update(ReceiptInvoiceLink)
-                .where(
-                    ReceiptInvoiceLink.receipt_job_id == heir.job_id,
-                    ReceiptInvoiceLink.invoice_no_key == key,
-                    ReceiptInvoiceLink.status == "SUGGESTED",
+                insert(ReceiptInvoiceLink)
+                .values(
+                    receipt_job_id=heir.job_id,
+                    invoice_no_key=link.invoice_no_key,
+                    invoice_no=link.invoice_no,
+                    status=link.status,
                 )
-                .values(status=status)
+                .on_conflict_do_update(
+                    index_elements=["receipt_job_id", "invoice_no_key"],
+                    set_={"status": link.status},
+                    where=ReceiptInvoiceLink.status == "SUGGESTED",
+                )
             )
         await db.execute(
             update(BusinessDocument)
@@ -425,7 +437,8 @@ async def rebuild(
     template_id: int | None = None,
 ) -> Counter:
     """Compute the rows of official results again, each in its own transaction; safe to
-    repeat. Returns how many ended in each state (SKIPPED = does not count)."""
+    repeat. Returns how many ended in each state (SKIPPED = does not count). `failed_only`:
+    only what is not up to date, i.e. failed, never computed or of an older mapping."""
     ids = (
         select(OcrJob.id)
         .join(Tenant, and_(Tenant.id == OcrJob.tenant_id, Tenant.kind == "organization"))
@@ -435,8 +448,32 @@ async def rebuild(
     if tenant_id is not None:
         ids = ids.where(OcrJob.tenant_id == tenant_id)
     if failed_only:
-        ids = ids.join(BusinessDocument, BusinessDocument.job_id == OcrJob.id).where(
-            BusinessDocument.state == "FAILED"
+        mapped = (
+            select(ResultVersion.id.label("version_id"), TemplateReportMapping)
+            .join(TemplateMapping, TemplateMapping.id == ResultVersion.mapping_id)
+            .join(
+                TemplateReportMapping,
+                and_(
+                    TemplateReportMapping.template_id == TemplateMapping.template_id,
+                    TemplateReportMapping.status == "CONFIRMED",
+                ),
+            )
+            .subquery()
+        )
+        ids = (
+            ids.outerjoin(BusinessDocument, BusinessDocument.job_id == OcrJob.id)
+            .outerjoin(mapped, mapped.c.version_id == OcrJob.confirmed_version_id)
+            .where(
+                or_(
+                    BusinessDocument.state == "FAILED",
+                    and_(BusinessDocument.job_id.is_(None), mapped.c.doc_type != NONE),
+                    and_(
+                        BusinessDocument.job_id.is_not(None),
+                        mapped.c.revision.is_distinct_from(BusinessDocument.mapping_revision),
+                        mapped.c.revision.is_not(None),
+                    ),
+                )
+            )
         )
     if template_id is not None:
         ids = (

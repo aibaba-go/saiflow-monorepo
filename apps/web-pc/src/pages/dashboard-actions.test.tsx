@@ -110,6 +110,25 @@ describe("mark as paid (FR-REPORT-031)", () => {
     expect(await api.bodies(`POST ${DOC}/j-1/payments`)).toMatchObject([{ amount: "50000" }]);
   });
 
+  it("goes back a page when the last row of the last page is settled", async () => {
+    let documents = 11;
+    const api = setup({
+      [`GET ${DASH}/expense/documents`]: (r) => {
+        const n = Number(new URL(r.url).searchParams.get("page"));
+        const items = n === 1 ? Array.from({ length: 10 }, (_, i) => row({ job_id: `a-${i}`, doc_no: `A-${i}` })) : documents > 10 ? [row()] : [];
+        return json(200, { cutoff: "2026-11-30", page: n, page_size: 10, items, totals: { documents, base: "0.00", discount: "0.00", vat: "0.00", total: "0.00", paid: "0.00", unpaid: "0.00", owed_at_cutoff: "0.00" } });
+      },
+      [`POST ${DOC}/j-1/payments`]: () => { documents = 10; return json(201, doc()); },
+    });
+    renderAt("/dashboard/expense");
+    await userEvent.click(await screen.findByRole("listitem", { name: "2" }));
+    const dialog = await openPayments();
+    const form = await within(dialog).findByRole("form", { name: en("pay.add") });
+    await userEvent.click(within(form).getByRole("button", { name: en("pay.markPaid") }));
+    expect(await screen.findByText("A-0")).toBeInTheDocument();
+    expect(api.count(`POST ${DOC}/j-1/payments`)).toBe(1);
+  });
+
   it("deletes a payment after asking", async () => {
     const api = setup({ [`DELETE ${DOC}/j-1/payments/8`]: () => json(200, doc()) });
     renderAt("/dashboard/expense");
@@ -314,7 +333,7 @@ describe("own tax ID (FR-SYS-211)", () => {
   });
 });
 
-describe("dashboards opened in the personal account", () => {
+describe("dashboards opened in the personal account (AC-FR-REPORT-024-04)", () => {
   it("offers the organizations to open", async () => {
     setup({}, PERSONAL, [PERSONAL, OWNER]);
     renderAt("/dashboard/expense");

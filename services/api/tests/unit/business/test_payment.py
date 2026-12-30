@@ -60,3 +60,23 @@ def test_cash_and_changed_to_unpaid():  # AC-FR-REPORT-044-01, 02
 
 def test_never_below_zero():
     assert look(paid=D("100000.00"), last_paid_on=DAY)[3:] == ("0.00", "PAID")
+
+
+@pytest.mark.parametrize(
+    ("term", "days"),
+    [
+        ("เครดิต 30", 30),
+        ("Credit 45", 45),
+        ("Credit Term: 60", 60),
+        ("2/10 net 30", 30),
+        ("เครดิต", None),
+        ("30", 30),
+    ],
+)
+def test_credit_terms_without_a_day_word(term, days):
+    assert due_date.term_days(term) == days
+
+
+def test_credit_without_days_is_not_paid():
+    assert due_date.paid_at_issue(DAY, None, "เครดิต", receipt=True) is False
+    assert due_date.paid_at_issue(DAY, None, "โอนเงิน", receipt=True) is True

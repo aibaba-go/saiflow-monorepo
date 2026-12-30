@@ -3,8 +3,8 @@ doc_id: OPS-001
 title: "SaiFlow — 部署与运维说明（生产与测试环境）"
 type: guide
 status: active
-version: 1.24.0
-updated: 2026-12-28
+version: 1.25.0
+updated: 2026-12-30
 owner: Product Engineering
 related: [ADR-008, ADR-012, ADR-013, FR-PLAT-005, FR-PLAT-006, FR-ENTRY-025]
 doc_source: manual
@@ -274,6 +274,26 @@ MRP 是独立的产品（仓库 `aibaba-go/mrp-monorepo`），测试环境与 Sa
 - 后台“支付订单”核对通知遗漏、延迟到账或异常；处理说明必填。退款与争议不自动撤销套餐，需要管理员按实际收款结果处理。返回页查询不会开通订阅。
 - 本地模拟与验签测试不等于真实 Stripe TEST 已交付；真实测试付款、外部配置修改及 TEST / Production 发布须另行授权。迁移 0035 在存在自动续费关系或订阅模式订单时拒绝降级；回滚必须兼容新数据库及已有扣款关系，不能恢复旧的新建一次性付款入口。
 
+### 2.13 发票与收据 Dashboard（ADR-016）
+
+首次部署含迁移 0036、0037 的版本后，在该环境执行：
+
+1. 各组织 owner 在"组织"页填写本组织税号；没有税号时单据方向均为未知，不计入金额。
+2. 把部署前已有的正式发票与收据纳入统计（迁移只建表，不处理历史单据）：
+
+   ```bash
+   docker compose exec -T saiflow-be-api python -m app.cli report-rebuild            # 全部；可重复执行
+   docker compose exec -T saiflow-be-api python -m app.cli report-rebuild --failed   # 只处理失败、尚未整理或仍按旧映射整理的
+   docker compose exec -T saiflow-be-api python -m app.cli report-rebuild --tenant <组织 ID>
+   ```
+
+   输出各状态的数量；有 `FAILED` 时退出码为 1，后端日志含任务 ID。未执行时，这些单据会出现在 Dashboard 的"待处理 → 整理失败"。
+3. 抽查一个组织：支出、销售与应付应收的合计对照原单据。
+
+- 顺序不限：先整理后填税号也可以，填写税号时会重新判断方向。人工指定的方向、往来方、付款记录在重新整理时保留。
+- 平台 admin 修改系统模板的报表映射时，会在同一请求中重新整理所有组织的相关单据；单据很多时请求可能超时，但处理会继续。中断时用 `--failed` 补齐。
+- 旧的演示 Dashboard 与构建开关 `VITE_DEMO_DASHBOARDS` 已移除，不需要配置。
+
 ## 3. 部署
 
 部署方式（branch-deploy-flow）：
@@ -372,6 +392,7 @@ ALTER ROLE invoice_export_reader SET statement_timeout = '10s';
 
 - **推荐：** 用 `git revert` 提交一个撤销问题改动的新提交，等 CI 通过后再运行 `Deploy`（工作流总是部署所选分支的最新提交）。
 - **紧急：** 在 VPS 上以 `deploy` 把 `/opt/saiflow/.env` 中的 `IMAGE_TAG` 改回上一个 sha，然后 `cd /opt/saiflow && docker compose up -d`。数据库迁移不会自动回退；含迁移的版本回滚前先确认迁移可逆。
+- **0036、0037 的回退：** 删除报表汇总、往来方、付款记录与模板报表映射；只要已有任何付款记录就主动拒绝执行。预置的 Receipt 模板保留。需要回到旧版本时只回滚镜像：旧镜像不读这些表，重新升级后执行 `report-rebuild --failed` 补齐期间确认的单据。
 - **0020 的回退：** 把后台已保存的引擎 `google_docai` 改回 `google_vision`，并恢复 Vision 的健康记录约束。只要已有任何 Document AI 识别结果就主动拒绝执行，不会删除识别结果。需要回到旧版本时一般只回滚镜像：旧镜像不认识 Document AI，会只用 TextIn；回滚期间不要在旧后台把主引擎选为 Google Cloud Vision（数据库已不再接受它的健康记录，识别会失败）。
 - **0009 的回退：** 删除识别相关的表与两个系统模板。只要还有任何上传文件记录就主动拒绝执行，不会删除原件或识别结果。需要回到旧版本时只回滚镜像；旧镜像没有识别服务，先执行 `docker compose stop saiflow-be-ocr`。
 - **0008 的回退：** 删除 OCR 与大模型配置七项（已修改的值随之丢失，重新升级后恢复为默认值）。需要回到旧版本时一般只回滚镜像，不必回退数据库。
@@ -426,6 +447,7 @@ docker compose exec -T saiflow-be-api python -m app.cli audit-verify   # 操作�
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 1.25.0 | 2026-12-30 | Product Engineering | `invoice-receipt-dashboards`：§2.13 填写组织税号与 `report-rebuild`，§4 迁移 0036、0037 的回退 |
 | 1.24.0 | 2026-12-28 | Product Engineering | `mrp-entry`：§2.11.2 MRP 测试环境的 Caddy 入口（`MRP_HOST`、`MRP_UPSTREAM`） |
 | 1.23.0 | 2026-12-24 | Product Engineering | §2.12 自动续费 Price、默认客户门户、发票通知与迁移 0035 的发布/回滚边界（ADR-015） |
 | 1.22.0 | 2026-12-17 | Product Engineering | `monitor-entry`：§2.11.1 自研 Monitor 监控服务的 Caddy 入口（`MONITOR_HOST`、`MONITOR_UPSTREAM`）；生产在 Monitor 部署后启用 |

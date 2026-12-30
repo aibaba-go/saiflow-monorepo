@@ -41,6 +41,13 @@ export function DocumentsCard({ tenant, view, period, canExport }: { tenant: num
   const [paging, setPaging] = useState({ scope, page: 1 });
   const page = paging.scope === scope ? paging.page : 1; // a new list starts at its first page
   const rows = useRows(tenant, view, period, drill, page);
+  const count = rows.data?.totals.documents;
+  useEffect(() => {
+    // the last row of the last page was settled: go to the page that is last now
+    if (count !== undefined && !rows.isPlaceholderData && page > 1 && (page - 1) * PAGE_SIZE >= count) {
+      setPaging({ scope, page: Math.max(Math.ceil(count / PAGE_SIZE), 1) });
+    }
+  }, [count, rows.isPlaceholderData, page, scope]);
   const owed = isOwed(drill);
   const download = useSubmit(() => downloadRows(view, period, drill, lang));
   const card = useRef<HTMLElement>(null);

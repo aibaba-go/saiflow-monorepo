@@ -60,7 +60,8 @@ def number_key(value: str | None) -> str:
 def split_refs(value: str | None) -> list[str]:
     found: dict[str, str] = {}
     for part in _REFS.split(value or ""):
-        if key := number_key(part):
+        key = number_key(part)
+        if any(c.isdigit() for c in key):  # not "-" or "N/A"
             found.setdefault(key, part.strip())
     return list(found.values())
 
@@ -140,10 +141,16 @@ def extract(
         out.doc_date, values.get("due_date"), out.payment_term
     )
     out.paid_at_issue = due.paid_at_issue(
-        out.doc_date, out.due_date, out.payment_term, receipt=doc_type == RECEIPT
+        out.doc_date,
+        out.due_date,
+        out.payment_term,
+        receipt=doc_type == RECEIPT,
+        unreadable="due_date" in invalid,
     )
 
     if out.base_amount is None and out.total_amount is not None:
+        if "vat_amount" in invalid:  # the total alone would count the VAT as turnover
+            out.issues.append("invalid_vat_amount")
         out.base_amount = out.total_amount - (out.vat_amount or Decimal(0))
     if "discount_amount" in values:
         out.discount_amount = abs(values["discount_amount"])
