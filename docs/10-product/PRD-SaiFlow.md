@@ -3,8 +3,8 @@ doc_id: PRD-001
 title: "SaiFlow — 泰国 SME 制造企业单据数字化录入系统（PRD）"
 type: prd
 status: active
-version: 3.19.0
-updated: 2026-12-24
+version: 3.20.0
+updated: 2026-12-30
 owner: Product
 source: "PRD-SaiFlow.md v2.2.2; 2026-10-20 ~ 2026-10-21 业务流程重新梳理（多入口录入 + 大模型模板匹配与结构化转换 + 存储边界调整）"
 tags: [ocr, llm, data-entry, excel-import, thai-sme, erp, document-digitization, reporting, review]
@@ -451,7 +451,7 @@ flowchart TB
 | 方式 | 说明 | 实施顺序 |
 |------|------|----------|
 | **A. 直接查询 PostgreSQL** | 后端直接在 PostgreSQL 中查询、统计表单数据（含 jsonb）并生成报表 | **优先实现** |
-| **B. 报表汇总表** | 在 PostgreSQL 内把正式业务数据整理为报表汇总表，再查询汇总表（v3.3.0 起取代 Dataflow ETL，`ADR-008`） | 后续实现（优先级与触发条件见 OQ-8） |
+| **B. 报表汇总表** | 在 PostgreSQL 内把正式业务数据整理为报表汇总表，再查询汇总表（v3.3.0 起取代 Dataflow ETL，`ADR-008`） | 发票与收据 Dashboard 采用（`ADR-016`，变更 `invoice-receipt-dashboards`）；其他报表仍用方式 A |
 
 → `EPIC-07`
 
@@ -637,10 +637,10 @@ flowchart TB
 | OQ-2 | V2.0 必须优先集成哪些特定的泰国本地 ERP 系统？ | Product | V2.0 |
 | OQ-3 | 详细的竞品功能可用性矩阵（ZTrus/TNS-AS）？ | Product | 否 |
 | OQ-4 | 归档文档的 PDPA 数据保留期限和删除策略？ | Legal | 是（投产前） |
-| OQ-5 | V2.0 运营报表必须提供哪些指标、统计口径、筛选维度与导出格式？ | Product / Management | 是（EPIC-07 实施前） |
+| OQ-5 | **部分决议（2026-12-30）：** 固定的总览、支出、销售 Dashboard 的指标、口径与导出见变更 `invoice-receipt-dashboards`；其余未决。原问题：V2.0 运营报表必须提供哪些指标、统计口径、筛选维度与导出格式？ | Product / Management | 是（EPIC-07 实施前） |
 | OQ-6 | ~~哪些单据处理流程默认采用无需复核、一级复核或二级复核？各级复核人员的权限如何配置？~~ **已决（2026-11-07，`review-flow`）：** 组织 owner 按模板（含“通用结果”）设置 0/1/2 级，默认 0 级；个人租户不复核；复核人为角色持有“一级复核”/“二级复核”的成员，不能是确认人，二级复核人也不能是一级复核人；退回回到待核验 | Product / Management | 否 |
 | OQ-7 | TextIn **及 Google Document AI OCR（处理器位于 asia-southeast1 新加坡）** 的区域、数据跨境处理依据、认证方式、限流、调用参数是否已通过安全与法务确认？GCS 业务桶与备份桶位于泰国境外（新加坡）是否可接受（`ADR-008`）？ | Product / Security / Legal | 是（投产前） |
-| OQ-8 | 报表汇总表（报表方式 B）的优先级？在什么条件下（数据量、报表复杂度、3-way matching 关联查询）从直接查询切换或补充为汇总表？汇总的频率（准实时 / 定时批量）？ | Product / Engineering | 否（方式 A 先行） |
+| OQ-8 | **部分决议（2026-12-30，`ADR-016`）：** 发票与收据 Dashboard 采用汇总表，单据成为正式业务数据时即时更新；其余未决。原问题：报表汇总表（报表方式 B）的优先级？在什么条件下（数据量、报表复杂度、3-way matching 关联查询）从直接查询切换或补充为汇总表？汇总的频率（准实时 / 定时批量）？ | Product / Engineering | 否（方式 A 先行） |
 | OQ-9 | 模板审批、版本回滚和字段映射的默认治理规则是什么？ | Product / Management | 是（EPIC-08 实施前；推迟到 P1） |
 
 ### 7.2 本版新增
@@ -735,6 +735,7 @@ flowchart TB
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 3.20.0 | 2026-12-30 | Product Engineering | 发票与收据 Dashboard 采用报表汇总表，部分决议 OQ-5、OQ-8（ADR-016） |
 | 3.19.0 | 2026-12-24 | Product Engineering | 在线支付改为月/年自动扣费，接入到期取消的 Stripe 客户门户，按已付款真实周期授予权益并保留历史覆盖（ADR-015） |
 | 3.18.0 | 2026-12-10 | Product Engineering | 平台管理员取消未付款订单，保留订阅与额度，客户手动重新付款 |
 | 3.17.0 | 2026-12-10 | Product Engineering | PC 与 LINE Mini 按周期设价分流，共用 Stripe 回跳、保留未设价周期的线下申请（FR-SYS-032、053、175、183～185） |

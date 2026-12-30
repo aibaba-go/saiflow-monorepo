@@ -3,8 +3,8 @@ doc_id: DES-002
 title: "SaiFlow — 数据模型"
 type: data-model
 status: active
-version: 2.29.0
-updated: 2026-12-24
+version: 2.30.0
+updated: 2026-12-30
 owner: Product Engineering
 source: "PRD-001 v3.3 §3, §4, §4.9; ADR-008"
 related: [ADR-008, DM-FormDocument, DM-ExtractionPayload, DM-OcrJob, DM-DocumentTemplate, DM-Tenant, DM-Subscription]
@@ -65,6 +65,12 @@ erDiagram
     DM-DataSource ||--o{ DM-ReportSourceRef : "被引用"
     DM-Report ||--o{ DM-ReportTemplateRef : "引用"
     DM-DocumentTemplate ||--o{ DM-ReportTemplateRef : "被引用"
+    DM-OcrJob ||--o| DM-BusinessDocument : "整理"
+    DM-Tenant ||--o{ DM-Counterparty : "往来方"
+    DM-Counterparty |o--o{ DM-BusinessDocument : "对方"
+    DM-BusinessDocument ||--o{ DM-DocumentPayment : "付款"
+    DM-BusinessDocument ||--o{ DM-ReceiptInvoiceLink : "收据引用发票"
+    DM-DocumentTemplate ||--o| DM-TemplateReportMapping : "报表映射"
     DM-Tenant ||--o{ DM-OperationLog : "审计"
     DM-AdminAccount ||--o{ DM-OperationLog : "admin 操作"
 ```
@@ -115,6 +121,11 @@ erDiagram
 | `DM-HomepagePreference` | 用户在当前租户的自选报表首页；无记录时使用个人或组织内置基础首页 | PostgreSQL | 用户 × 租户 | N:1 用户、租户；0..1 报表 | 设置 → 替换 / 恢复默认（删除偏好）；所选报表失效只回退显示，不删除偏好；每次读取重新检查授权与发布状态 |
 | `DM-DataSource` | 组织 PostgreSQL 数据源的连接配置；密码用绑定租户与数据源 ID 的 AES-GCM 密文保存，主密钥只在服务器环境变量中 | PostgreSQL | 组织租户 | N:1 租户；1:N 报表引用 | 创建 → 修改 / 停用 → 删除；有草稿或发布引用时禁止删除 |
 | `DM-ReportSourceRef` | 报表草稿与发布配置对 SQL 数据源的引用；与模板引用分开保护删除 | PostgreSQL | 组织租户（随报表） | N:1 报表、数据源 | 随保存 / 发布重写；撤销发布或删除报表时移除对应引用 |
+| `DM-BusinessDocument` | 发票或收据整理后的标准表头字段，供 Dashboard 统计；含人工指定的方向与往来方（ADR-016） | PostgreSQL | 租户 | 1:1 识别任务；N:1 往来方 | 成为正式业务数据时建立 → 可重建（保留人工指定）→ 删除识别结果时删除 |
+| `DM-DocumentPayment` | 付款记录：日期、金额与来源（手工或收据） | PostgreSQL | 租户 | N:1 业务单据；0..1 来源收据 | 记录 → 删除；单据删除时转归同组重复单据，没有则删除 |
+| `DM-ReceiptInvoiceLink` | 收据所引用的发票号与付款建议状态 | PostgreSQL | 租户 | N:1 收据 | 待确认 → 已确认 / 已忽略 |
+| `DM-Counterparty` | 供应商与客户的名称、税号、身份与其他名称 | PostgreSQL | 租户 | 1:N 业务单据 | 自动或手工建立 → 修改 / 合并 → 没有单据时可删除 |
+| `DM-TemplateReportMapping` | 模板的单据类型与标准字段映射 | PostgreSQL | 模板（1:1） | 1:1 文档格式模板 | 建议 → 已确认；模板新版本缺少已映射字段时退回建议 |
 | `DM-SyncTarget` | 同步库连接配置与最近检查；口令按同步库 ID 绑定加密 | PostgreSQL | 平台 | 1:N 同步规则 | 创建 → 修改 / 停用 → 删除；被规则引用时不可删除 |
 | `DM-SyncRule` | 模板到同步库的当前写入规则，可限定租户；保存生成版本 | PostgreSQL（配置为 jsonb） | 平台 | N:1 同步库、模板；0..1 租户；1:N 规则版本、同步记录 | 启用 ↔ 暂停 / 停用 → 删除中（清理同步库数据后连同版本、同步记录删除）；同步库绑定创建后不可改 |
 | `DM-SyncRuleVersion` | 每次保存的不可变规则配置 | PostgreSQL（jsonb） | 平台 | N:1 同步规则；被同步记录与当前状态引用 | 保存时追加，不修改 |
@@ -208,6 +219,7 @@ erDiagram
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 2.30.0 | 2026-12-30 | Product Engineering | 新增 BusinessDocument、DocumentPayment、ReceiptInvoiceLink、Counterparty 与 TemplateReportMapping（ADR-016） |
 | 2.29.0 | 2026-12-24 | Product Engineering | 增加租户 Customer、自动续费关系、发票证据与持久 Checkout 尝试；按真实已付款周期关联唯一权益段（迁移 0035，ADR-015） |
 | 2.28.0 | 2026-12-12 | Product Engineering | 支付订单保留客户取消身份与来源、付款期限和操作资格（迁移 0034，FR-SYS-180/197） |
 | 2.27.0 | 2026-12-11 | Product Engineering | 新增订阅到期日变更记录，关联订阅段与原有操作日志（迁移 0033，FR-SYS-188..190） |

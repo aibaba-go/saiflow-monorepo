@@ -3,8 +3,8 @@ doc_id: EPIC-07
 title: "EPIC-07 — 运营报表"
 type: epic
 status: in-review
-version: 0.1.0
-updated: 2026-10-06
+version: 0.2.0
+updated: 2026-12-30
 owner: Product Engineering
 priority: P1
 source: "PRD-001 §1.2, §3.1 场景 3, §4.7"
@@ -22,6 +22,8 @@ related: [DM-Document, DM-OperationLog, API-9]
 - **关键实体：** `DM-Document`、`DM-OperationLog`、待定义的 `DM-ReportDefinition`。
 
 > 当前尚未确定具体指标、统计口径、时间粒度、筛选维度和导出格式。它们必须先解决 PRD OQ-5，才能将本 Epic 从 `in-review` 改为 `active` 并开始实现。
+
+> 固定的总览、支出、销售 Dashboard（FR-REPORT-024～043）见变更 [`invoice-receipt-dashboards`](../../../openspec/changes/invoice-receipt-dashboards/proposal.md)，归档后以 `openspec/specs/business-dashboards/spec.md` 为准。
 
 ## 2. 需求
 
@@ -75,4 +77,5 @@ Feature: EPIC-07 运营报表
 
 | 版本 | 日期 | 作者 | 变更 |
 |------|------|------|------|
+| 0.2.0 | 2026-12-30 | Product Engineering | 链接发票与收据 Dashboard 的需求 |
 | 0.1.0 | 2026-10-06 | Product Engineering | 根据产品定位新增运营报表 Epic；指标口径待管理层确认 |
